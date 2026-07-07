@@ -1,0 +1,33 @@
+{
+    "Profile": "Profile",
+    "profile.title": "Profile",
+    "profile.info.title": "Profile Information",
+    "profile.info.description": "Update your account's profile information and email address.",
+    "profile.info.fields.name": "Name",
+    "profile.info.fields.email": "Email",
+    "profile.info.email_unverified": "Your email address is unverified.",
+    "profile.info.email_resend_link": "Click here to re-send the verification email.",
+    "profile.info.email_verification_sent": "A new verification link has been sent to your email address.",
+    "profile.info.saving": "Saving...",
+    "profile.info.save_btn": "Save",
+    "profile.info.saved_success": "Saved.",
+
+    "profile.password.title": "Update Password",
+    "profile.password.description": "Ensure your account is using a long, random password to stay secure.",
+    "profile.password.fields.current": "Current Password",
+    "profile.password.fields.new": "New Password",
+    "profile.password.fields.confirm": "Confirm Password",
+    "profile.password.saving": "Saving...",
+    "profile.password.save_btn": "Save",
+    "profile.password.saved_success": "Saved.",
+
+    "profile.delete.title": "Delete Account",
+    "profile.delete.description": "Once your account is deleted, all of its resources and data will be permanently deleted.",
+    "profile.delete.trigger_btn": "Delete Account",
+    "profile.delete.modal_title": "Are you sure you want to delete your account?",
+    "profile.delete.modal_description": "Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.",
+    "profile.delete.fields.password": "Password",
+    "profile.delete.fields.password_placeholder": "Password",
+    "profile.delete.cancel_btn": "Cancel",
+    "profile.delete.confirm_btn": "Delete Account"
+}

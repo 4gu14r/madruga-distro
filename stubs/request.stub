@@ -1,0 +1,28 @@
+<?php
+
+namespace {{ namespace }};
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use App\Traits\ResolvesAttributesFromSchema;
+{{ extraImports }}
+
+class {{ class }} extends FormRequest
+{
+
+    use ResolvesAttributesFromSchema;
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+{{ rules }}
+        ];
+    }
+
+{{ prepare }}
+}

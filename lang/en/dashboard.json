@@ -1,0 +1,47 @@
+{
+    "dashboard.title": "Dashboard",
+    "dashboard.header": "Dashboard",
+
+    "dashboard.audit.title": "📊 Audit",
+    "dashboard.audit.card.creations": "Creations",
+    "dashboard.audit.card.updates": "Updates",
+    "dashboard.audit.card.deletions": "Deletions",
+    "dashboard.audit.card.failed.logins": "Failed Logins",
+    "dashboard.audit.card.suspicious": "Suspicious Attempts",
+    "dashboard.audit.period.today": "Today",
+    "dashboard.audit.period.last.hour": "Last hour",
+
+    "dashboard.welcome.title": "👋 Welcome!",
+    "dashboard.welcome.message": "Dashboard loaded at :datetime",
+
+    "dashboard.module.summary": "Module Summary",
+    "dashboard.module.total.accumulated": "Total Accumulated",
+    "dashboard.module.recent.activity": "Recent Activity",
+    "dashboard.module.this.week": "+:count this week",
+    "dashboard.module.operating": "Module operating at full capacity.",
+    "dashboard.module.records.in.system": "Records in system",
+    "dashboard.module.updated.now": "Updated just now",
+    "dashboard.module.detailed.view": ":module - Detailed View",
+
+    "dashboard.module.last.7.days": "Last 7 days: :value",
+    "dashboard.module.last.7.days.label": "Last 7 days:",
+
+    "dashboard.component.records.volume": "Record Volume",
+    "dashboard.component.growth.new": "+:count new",
+    "dashboard.component.no.movement": "No movement",
+    "dashboard.component.distribution.by": "Distribution by :field",
+    "dashboard.component.total.in": "Total in :field",
+
+    "dashboard.module.registration.history": "Registration History (Timeline)",
+    "dashboard.module.registrations": "Registrations",
+    "dashboard.weekdays.mon": "Mon",
+    "dashboard.weekdays.tue": "Tue",
+    "dashboard.weekdays.wed": "Wed",
+    "dashboard.weekdays.thu": "Thu",
+    "dashboard.weekdays.fri": "Fri",
+
+    "dashboard.module.compact.label": "Compact",
+    "dashboard.module.accumulated": "Accumulated",
+    "dashboard.module.general.summary": "General Module Summary",
+    "dashboard.module.recent": "Recent: :value"
+}

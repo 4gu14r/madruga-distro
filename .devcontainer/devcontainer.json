@@ -1,0 +1,30 @@
+{
+    "name": "Lalavel",
+    "dockerComposeFile": "../docker-compose.yaml",
+    "service": "app",
+    "workspaceFolder": "/workspace",
+
+    "remoteUser": "laravel",
+    "shutdownAction": "stopCompose",
+
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "php.validate.executablePath": "/usr/local/bin/php"
+            },
+            "extensions": [
+                "bmewburn.vscode-inteliphense-client",
+                "onecentlin.laravel-blade",
+                "amiralizadeh9480.laravel-extra-intellisense",
+                "xdebug.php-debug",
+                "Vue.volar",
+                "esbenp.prettier-vscode",
+                "DEVSENSE.phptools-vscode",
+                "bmewburn.vscode-intelephense-client"
+            ]
+        }
+    },
+
+    // Faz o forward da porta do servidor embutido para sua máquina local
+    "forwardPorts": [8000, 5193 ,3306]
+}

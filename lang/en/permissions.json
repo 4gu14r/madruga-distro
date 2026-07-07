@@ -1,0 +1,17 @@
+{
+    "Permissions": "Permissions",
+    "permissions.label.admin": "Admin",
+    "permissions.label.user": "User",
+    "permissions.title": "Permissions",
+    "permissions.manage_title": "Manage Permissions",
+    "permissions.role_permissions_label": "Role Permissions",
+    "permissions.instruction_helper": "Select the permissions for this role",
+    "permissions.saving": "Saving...",
+    "permissions.save_btn": "Save Permissions",
+    "permissions.updated_success": "Updated permissions successfully!",
+    "permissions.categories.user": "User Permissions",
+    "permissions.user.list": "List Users",
+    "permissions.user.create": "Create User",
+    "permissions.user.edit": "Edit User",
+    "permissions.user.delete": "Delete User"
+}

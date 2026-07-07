@@ -1,0 +1,18 @@
+{
+    "Users": "Users",
+    "users.title": "Users Management",
+    "users.management_heading": "Manage Users",
+    "users.fields.name": "Name",
+    "users.fields.email": "Email",
+    "users.fields.roles": "Role",
+    "users.no_roles": "No roles assigned",
+    "user.message.update.success": "User updated successfully!",
+    "user.validation.super_admin_restriction": "You cannot modify the roles of a Super Admin user.",
+
+    "Roles Modal": "Roles Modal",
+    "users.modal.title": "Edit user roles",
+    "users.modal.description": "Select the roles for this user",
+    "actions.save.changes": "Save Changes",
+    "actions.saving": "Saving...",
+    "actions.cancel": "Cancel"
+}

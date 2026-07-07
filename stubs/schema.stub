@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Schemas;
+
+use App\Traits\HasSchemaLogic;
+use App\Services\ModuleGenerator\Support\FieldDefinition;
+
+class {{ class }}
+{
+    use HasSchemaLogic;
+
+    /**
+     * Define the fields for this module.
+     */
+    public static function fields(): array
+    {
+        return [
+            {{ fieldsList }}
+        ];
+    }
+}

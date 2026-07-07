@@ -1,0 +1,9 @@
+                                <div class="{{ gridClass }}">
+                                    <label class="flex items-center mt-4 cursor-pointer">
+                                        <Checkbox v-model:checked="form.{{ name }}" />
+                                        <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">
+                                            {{ __('{{ label }}') }}
+                                        </span>
+                                    </label>
+                                    <InputError class="mt-2" :message="form.errors.{{ name }}" />
+                                </div>

@@ -1,0 +1,26 @@
+{
+
+    "Filters": "Filters",
+    "global.filters.any": "Select any value",
+    "global.filters.active": "Filters Active",
+    "global.action.reset": "Reset Filters",
+    "global.filter.start": "Start",
+    "global.filter.end": "End",
+
+    "Pagination": "Pagination",
+    "global.pagination.previous": "Previous",
+    "global.pagination.next": "Next",
+    "global.pagination.showing": "Showing",
+    "global.pagination.to": "to",
+    "global.pagination.of": "of",
+    "global.pagination.results": "results",
+    "global.pagination.start": "Start",
+    "global.pagination.end": "End",
+
+    "Select": "Select",
+    "global.select.any": "Select an option",
+
+    
+    "auth.logout": "Logout"
+
+}

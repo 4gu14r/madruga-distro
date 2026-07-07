@@ -1,0 +1,22 @@
+<?php
+
+namespace {{ namespace }};
+
+{{ factoryImport }}
+use Illuminate\Database\Eloquent\Model;
+use \Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class {{ class }} extends Model
+{
+    {{ factory }}
+
+    protected $fillable = [
+{{ fillable }}
+    ];
+
+    protected $casts = [
+{{ casts }}
+    ];
+
+{{ relations }}
+}

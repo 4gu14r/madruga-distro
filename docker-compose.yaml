@@ -1,0 +1,39 @@
+services:
+
+  db:
+    container_name: laravel_db
+    image: mysql:9.0
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD}"]
+      timeout: 1s
+      retries: 3
+    environment:
+      MYSQL_DATABASE: laravel
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    restart: always
+    volumes:
+      - db_data:/var/lib/mysql
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel_app
+    volumes:
+      - .:/workspace:cached
+    working_dir: /workspace
+    ports:
+      - "8000:8000"
+      - "5173:5173"
+    stdin_open: true
+    tty: true
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+volumes:
+  db_data:

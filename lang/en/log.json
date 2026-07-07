@@ -1,0 +1,41 @@
+{
+    "audit.activity.history": "Activity History",
+    "audit.description": "Track all changes, creations, deletions, and authentication events within the platform.",
+    "audit.search.placeholder": "Search in",
+    "audit.no.logs": "No audit logs found.",
+    
+    "audit.show.title": "Audit Log",
+    "audit.show.details.title": "Audit Log Details",
+    "audit.show.back.button": "Back to list",
+    "audit.show.event.info": "Event Information",
+
+    "audit.field.id": "ID",
+    "audit.field.user": "User",
+    "audit.field.action": "Action",
+    "audit.field.ip.address": "IP Address",
+    "audit.field.date": "Date / Time",
+    "audit.field.description": "Description",
+
+    "audit.enums.created": "Created",
+    "audit.enums.updated": "Updated",
+    "audit.enums.deleted": "Deleted",
+    "audit.enums.auth": "Auth",
+    
+    "audit.show.subject.type": "Affected Model (Type)",
+    "audit.show.subject.id": "Record ID",
+    "audit.show.changed.fields": "Changed Fields",
+    "audit.show.field": "Field",
+    "audit.show.before": "Before (Old Value)",
+    "audit.show.after": "After (New Value)",
+
+    "user.login.success": "Login successful",
+    "user.login.failed": "Login failed",
+    "user.login.failed.email": "Failed try to login with email: :email",
+    
+    "log.created.message": ":model created",
+    "log.created.message.detail": "Created :model",
+    "log.updated.message": ":model updated",
+    "log.updated.message.detail": "Updated :model",
+    "log.deleted.message": ":model deleted",
+    "log.deleted.message.detail": "Deleted :model"
+}
