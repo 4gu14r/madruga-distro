@@ -40,7 +40,7 @@ class ControllerGenerator
         $enumOptionsLines = [];
 
         foreach ($fields as $field) {
-            if (!empty($field->is_foreign) && !empty($field->relation) && !str_contains((string)$field->relation, ',')) {
+            if (!empty($field->is_foreign) && !empty($field->relation) && !str_contains((string)$field->relation, ',') && empty($field->is_lookup)) {
                 $relatedModel = Str::studly($field->relation);
                 $relationKey = Str::plural($field->relation);
                 $relationDataLines[] = "'{$relationKey}' => \\App\\Models\\{$relatedModel}::all(),";

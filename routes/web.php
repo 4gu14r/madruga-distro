@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/lookups.php';
 
 foreach (glob(__DIR__ . '/modules/*.php') as $file) {
     Route::middleware('web')->group($file);

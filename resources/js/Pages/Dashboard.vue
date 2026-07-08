@@ -25,12 +25,24 @@ const props = withDefaults(defineProps<Props>(), {
     })
 });
 
+const safeTitleLower = (title: any): string => {
+    if (!title) return '';
+    if (typeof title === 'object') {
+        return String(title.key || '').toLowerCase();
+    }
+    return String(title).toLowerCase();
+};
+
 // Processing and restructuring of modules
 const hasExplodedCarousel = computed(() => {
-    // Keeping the logic intact
     const detailed = props.widgets.modules?.filter((m: any) => m.display_type === 'detailed') || [];
     if (detailed.length === 0) return null;
-    return detailed[0].components?.find((c: any) => c.type === 'number' || c.type === 'card' || c.title?.toLowerCase().includes('total'));
+    
+    return detailed[0].components?.find((c: any) => 
+        c.type === 'number' || 
+        c.type === 'card' || 
+        safeTitleLower(c.title).includes('total')
+    ) || null;
 });
 
 // Banner logic
@@ -43,7 +55,6 @@ const topBannerComponent = computed(() => hasExplodedCarousel.value);
 // at the top (KPI bar style), same as audit_widget.
 // ==========================================================
 const groupedNormalsBanner = computed(() => {
-    // If a single module "exploded banner" already exists, do not change this flow
     if (hasExplodedCarousel.value) return null;
 
     const detailed = props.widgets.modules?.filter((m: any) => m.display_type === 'detailed') || [];
@@ -75,7 +86,6 @@ const groupedNormalsBanner = computed(() => {
     const unifiedModules = Object.values(groupedModulesMap);
     const normals = unifiedModules.filter((m: any) => !m.components || m.components.length <= 1);
 
-    // Rule: only becomes a banner if there are MORE THAN 2 normal modules
     if (normals.length > 2) {
         return normals.map((mod: any) => {
             const comp = mod.components?.[0] || {};
@@ -96,13 +106,12 @@ const groupedNormalsBanner = computed(() => {
 const sortedDetailedCards = computed(() => {
     const detailed = props.widgets.modules?.filter((m: any) => m.display_type === 'detailed') || [];
     
-    // CASE 1: If there is only a single module with carousel on the entire screen
     if (hasExplodedCarousel.value) {
         const singleModule = detailed[0];
         const banner = topBannerComponent.value;
         
         const remainingComponents = banner 
-            ? singleModule.components.filter((c: any) => c.title !== banner.title)
+            ? singleModule.components.filter((c: any) => String(c.title) !== String(banner.title))
             : singleModule.components;
 
         return [{
@@ -113,7 +122,6 @@ const sortedDetailedCards = computed(() => {
         }];
     }
     
-    // CASE 2: Multiple modules on screen (Grouping)
     const groupedModulesMap: { [key: string]: any } = {};
     
     detailed.forEach((mod: any) => {
@@ -139,23 +147,19 @@ const sortedDetailedCards = computed(() => {
 
     const unifiedModules = Object.values(groupedModulesMap);
     
-    // We consider carousel any unified module that has MORE THAN 1 component
     const carousels = unifiedModules.filter((m: any) => m.components && m.components.length > 1);
     const normals = unifiedModules.filter((m: any) => !m.components || m.components.length <= 1);
     
-    // NEW: if the grouped banner is active (>2 normals), these normal
-    // modules LEAVE the grid (since they are already shown in the top banner)
     const orderedNormals = groupedNormalsBanner.value
         ? []
         : [...normals].sort((a, b) => {
-            const typeA = a.components?.[0]?.type || '';
-            const typeB = b.components?.[0]?.type || '';
+            const typeA = String(a.components?.[0]?.type || '');
+            const typeB = String(b.components?.[0]?.type || '');
             return typeA.localeCompare(typeB);
         });
     
     const finalCards: any[] = [];
     
-    // 1. Adds the single component modules first
     orderedNormals.forEach((mod) => {
         finalCards.push({
             ...mod,
@@ -163,7 +167,6 @@ const sortedDetailedCards = computed(() => {
         });
     });
     
-    // 2. Processes modules with multiple components
     carousels.forEach((mod) => {
         if (mod.components.length <= 1) {
             mod.components.forEach((comp: any, idx: number) => {
@@ -189,7 +192,6 @@ const compactModules = computed(() =>
     props.widgets.modules?.filter((m: any) => m.display_type !== 'detailed') || []
 );
 
-// Carousel slides state
 const activeSlides = ref<Record<string, number>>({});
 
 const initSlide = (moduleName: string) => {
@@ -216,7 +218,6 @@ const prevSlide = (moduleName: string, max: number) => {
     }
 };
 
-// DYNAMIC GRID DECISION
 const getCardGridClass = (index: number) => {
     if (hasExplodedCarousel.value) return 'md:col-span-2';
     
@@ -241,8 +242,6 @@ const isModuleExpanded = (module: any, index: number) => {
 
     if (total <= 2) return true;
 
-    // When there are exactly 3 modules,
-    // only the first remains expanded.
     if (total === 3) {
         return index === 0;
     }
@@ -292,7 +291,7 @@ const isModuleExpanded = (module: any, index: number) => {
                         </div>
                         <div>
                             <span class="block text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest">
-                                {{ typeof topBannerComponent.title === 'object' && topBannerComponent.title?.key ? $t(topBannerComponent.title.key, topBannerComponent.title.params) : $t(topBannerComponent.title || '') }}
+                                {{ typeof topBannerComponent.title === 'object' && topBannerComponent.title?.key ? $t(topBannerComponent.title.key, topBannerComponent.title.params) : $t(String(topBannerComponent.title || '')) }}
                             </span>
                             <h4 class="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
                                 {{ topBannerComponent.value || '0.00' }}
@@ -304,16 +303,11 @@ const isModuleExpanded = (module: any, index: number) => {
                             {{ $t('dashboard.module.last.7.days.label') }} {{ topBannerComponent.recent || topBannerComponent.value }}
                         </span>
                         <span class="text-[10px] bg-green-500 text-white font-bold px-1.5 py-0.5 rounded">
-                            ↑ {{ typeof topBannerComponent.growth === 'object' && topBannerComponent.growth?.key ? $t(topBannerComponent.growth.key, topBannerComponent.growth.params) : $t(topBannerComponent.growth || '') }}
+                            ↑ {{ typeof topBannerComponent.growth === 'object' && topBannerComponent.growth?.key ? $t(topBannerComponent.growth.key, topBannerComponent.growth.params) : $t(String(topBannerComponent.growth || '')) }}
                         </span>
                     </div>
                 </div>
 
-                <!-- 
-                    NEW: Grouped banner of normal modules (>2 without carousel).
-                    Same visual style as audit_widget, but populated by 
-                    single-component detailed modules.
-                -->
                 <div v-if="groupedNormalsBanner" 
                     class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 sm:rounded-xl p-4 flex-none"
                 >
@@ -327,7 +321,7 @@ const isModuleExpanded = (module: any, index: number) => {
                             <div class="flex items-center gap-2">
                                 <span v-if="item.icon" class="text-base text-gray-400">{{ item.icon }}</span>
                                 <span class="block text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest">
-                                    {{ typeof item.title === 'object' && item.title?.key ? $t(item.title.key, item.title.params) : $t(item.title || '') }}
+                                    {{ typeof item.title === 'object' && item.title?.key ? $t(item.title.key, item.title.params) : $t(String(item.title || '')) }}
                                 </span>
                             </div>
                             <div class="flex items-baseline gap-2 mt-1">
@@ -335,7 +329,7 @@ const isModuleExpanded = (module: any, index: number) => {
                                     {{ item.value }}
                                 </span>
                                 <span v-if="item.growth" class="text-[10px] bg-green-500 text-white font-bold px-1.5 py-0.5 rounded">
-                                    ↑ {{ typeof item.growth === 'object' && item.growth?.key ? $t(item.growth.key, item.growth.params) : $t(item.growth || '') }}
+                                    ↑ {{ typeof item.growth === 'object' && item.growth?.key ? $t(item.growth.key, item.growth.params) : $t(String(item.growth || '')) }}
                                 </span>
                             </div>
                             <span v-if="item.recent" class="text-[10px] text-gray-400 dark:text-slate-500 block mt-0.5">
@@ -358,7 +352,7 @@ const isModuleExpanded = (module: any, index: number) => {
                             <div class="flex items-center gap-2">
                                 <span class="text-lg text-gray-400">{{ module.icon }}</span>
                                 <h3 class="text-sm font-medium text-gray-900 dark:text-gray-200">
-                                    {{ module.isExplodedBase ? $t('dashboard.module.detailed.view', { module: $t(module.module) }) : $t(module.module) }}
+                                    {{ module.isExplodedBase ? $t('dashboard.module.detailed.view', { module: $t(String(module.module)) }) : $t(String(module.module)) }}
                                 </h3>
                             </div>
                             
@@ -382,16 +376,16 @@ const isModuleExpanded = (module: any, index: number) => {
                                     v-show="idx === (activeSlides[module.module] || 0)"
                                 >
                                     <p class="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-3">
-                                        {{ typeof component.title === 'object' && component.title?.key ? $t(component.title.key, component.title.params) : $t(component.title || '') }}
+                                        {{ typeof component.title === 'object' && component.title?.key ? $t(component.title.key, component.title.params) : $t(String(component.title || '')) }}
                                     </p>
                                     
                                     <ChartRenderer 
                                         :type="component.type" :series="component.series" :labels="component.labels"
                                         :categories="component.categories"
-                                        :title="typeof component.title === 'object' && component.title?.key ? $t(component.title.key, component.title.params) : $t(component.title || '')"
+                                        :title="typeof component.title === 'object' && component.title?.key ? $t(component.title.key, component.title.params) : $t(String(component.title || ''))"
                                         :value="component.value"
                                         :recent="component.recent"
-                                        :growth="typeof component.growth === 'object' && component.growth?.key ? $t(component.growth.key, component.growth.params) : $t(component.growth || '')"
+                                        :growth="typeof component.growth === 'object' && component.growth?.key ? $t(component.growth.key, component.growth.params) : $t(String(component.growth || ''))"
                                         :icon="component.icon"
                                     />
                                 </div>
@@ -447,7 +441,7 @@ const isModuleExpanded = (module: any, index: number) => {
                             <div class="w-full">
                                 <ChartRenderer 
                                     type="line" 
-                                    :title="$t(module.module)"
+                                    :title="$t(String(module.module))"
                                     :value="module.total_records ?? 10"
                                     :series="[{ name: $t('dashboard.module.registrations'), data: [2, 4, 3, 7, Number(module.total_records ?? 10)] }]" 
                                     :categories="[$t('dashboard.weekdays.mon'), $t('dashboard.weekdays.tue'), $t('dashboard.weekdays.wed'), $t('dashboard.weekdays.thu'), $t('dashboard.weekdays.fri')]"
@@ -471,7 +465,7 @@ const isModuleExpanded = (module: any, index: number) => {
                             <div class="flex items-center gap-2">
                                 <span class="text-base text-gray-400">{{ module.icon }}</span>
                                 <h3 class="text-xs font-medium text-gray-800 dark:text-slate-200">
-                                    {{ $t(module.module) }}
+                                    {{ $t(String(module.module)) }}
                                 </h3>
                             </div>
                             <span class="text-[9px] bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 px-1.5 py-0.5 rounded uppercase tracking-wider font-semibold">

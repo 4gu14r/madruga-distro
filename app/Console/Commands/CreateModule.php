@@ -31,10 +31,11 @@ use App\Services\ModuleGenerator\Support\NavigationGenerator;
 use App\Services\ModuleGenerator\Support\TranslationGenerator;
 use App\Services\ModuleGenerator\Support\SchemaGenerator;
 use App\Services\ModuleGenerator\Support\EnumGenerator;
+use App\Services\ModuleGenerator\Support\LookupRegistrar;
 
 class CreateModule extends Command
 {
-    protected $signature = 'make:module {name?} {--fields=}';
+    protected $signature = 'make:module {name?} {--fields=} {--lookup : Generate a lightweight lookup/auxiliary table (Model, migration, factory) with no CRUD pages, meant to be selected from another module\'s form via SelectCreatable}';
     protected $description = 'Create a complete module with CRUD, validation, factory, seeder, dynamic search, and automated tests';
 
     public function handle(): int
@@ -68,6 +69,15 @@ class CreateModule extends Command
         }
 
         try {
+            if ($this->option('lookup')) {
+                $this->generateLookupLayer($modelName, $fields);
+
+                $this->comment("Finalizing integration...");
+                $this->info("Lookup module [{$modelName}] created successfully!");
+                $this->line("  It has no CRUD pages. Use it as a foreign key in another module and reference it as: --fields=\"{$this->foreignFieldHint($modelName)}\"");
+                return 0;
+            }
+
             $this->generateDatabaseLayer($modelName, $fields);
             $this->generateBusinessLayer($modelName, $fields);
             $this->generateFrontendLayer($modelName, $fields);
@@ -81,6 +91,28 @@ class CreateModule extends Command
             $this->line($e->getTraceAsString());
             return 1;
         }
+    }
+
+    /**
+     * Lean path used by --lookup: only the database layer (Model, migration,
+     * factory, seeder) is generated. No Controller, Policy, Requests, Tests,
+     * Schema, Views, web route or navigation entry — this table only exists
+     * to be selected from another module's form.
+     */
+    protected function generateLookupLayer(string $modelName, array $fields): void
+    {
+        $this->generateDatabaseLayer($modelName, $fields);
+
+        $registrar = new LookupRegistrar();
+        $registrar->register($modelName, $fields);
+        $registrar->ensureInfrastructure();
+    }
+
+    protected function foreignFieldHint(string $modelName): string
+    {
+        $singular = Str::snake(Str::singular($modelName));
+
+        return "{$singular}_id:integer:{$singular}";
     }
 
     protected function generateDatabaseLayer(string $modelName, array $fields): void

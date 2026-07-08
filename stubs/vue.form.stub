@@ -10,6 +10,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import SelectCreatable from '@/Components/SelectCreatable.vue';
 import DateInput from '@/Components/DateInput.vue';
 import DateTimeInput from '@/Components/DateTimeInput.vue';
 
@@ -21,6 +22,7 @@ interface Props {
         label: string; 
         type: string;
         is_foreign: boolean;
+        is_lookup?: boolean;
         relation?: string;
         relation_display_form?: string;
         is_currency?: boolean;
@@ -88,7 +90,18 @@ const destroy = () => {
                                 >
                                     <InputLabel :for="field.name" :value="__('{{ module }}.field.' + field.name.replaceAll('_', '.'))" />
 
-                                    <template v-if="field.is_foreign">
+                                    <template v-if="field.is_lookup">
+                                        <SelectCreatable
+                                            :id="field.name"
+                                            v-model="(form as any)[field.name]"
+                                            :endpoint="`/lookups/${field.relation}`"
+                                            :display-field="field.relation_display_form || 'name'"
+                                            :module="field.relation"
+                                            class="mt-1 block w-full"
+                                        />
+                                    </template>
+
+                                    <template v-else-if="field.is_foreign">
                                         <SelectInput 
                                             :id="field.name" 
                                             v-model="(form as any)[field.name]" 

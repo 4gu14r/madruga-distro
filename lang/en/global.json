@@ -20,7 +20,18 @@
     "Select": "Select",
     "global.select.any": "Select an option",
 
-    
+    "SelectCreatable": "SelectCreatable",
+    "global.select_creatable.search_placeholder": "Search or type to create...",
+    "global.select_creatable.loading": "Loading...",
+    "global.select_creatable.no_results": "No results found",
+    "global.select_creatable.create": "Create \":value\"",
+    "global.select_creatable.manage": "Manage options",
+    "global.select_creatable.delete": "Delete",
+    "global.select_creatable.confirm_delete": "Delete \":item\"? This cannot be undone.",
+    "global.select_creatable.load_error": "Could not load options.",
+    "global.select_creatable.create_error": "Could not create this option.",
+    "global.select_creatable.delete_error": "Could not delete this option.",
+
     "auth.logout": "Logout"
 
 }

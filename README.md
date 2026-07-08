@@ -97,6 +97,35 @@ Isso permite que o gerador crie:
 - Traduções para as opções.
 - Factory escolhendo uma opção válida.
 
+### 4. Tabelas de apoio (lookup): `--lookup`
+
+Nem toda tabela precisa de tela própria. Para uma tabela que só existe para alimentar uma chave estrangeira em outro módulo (ex.: `Category`, `Brand`, `Status`), gere ela com a flag `--lookup`:
+
+```bash
+php artisan make:module Category --fields="name:string" --lookup
+```
+
+Isso gera **apenas** Model, migration, factory e seeder. Não são criadas Controller, Policy, Requests, Testes, Schema, telas Vue (`Index.vue`/`Form.vue`), rota web nem item de menu.
+
+Na primeira vez que você usar `--lookup`, o gerador também cria (uma única vez, reaproveitado por todas as próximas tabelas lookup):
+
+- `app/Http/Controllers/Api/LookupController.php` — controller genérico que atende qualquer tabela lookup.
+- `routes/lookups.php` — rotas `GET/POST/DELETE /lookups/{key}`, incluídas em `routes/web.php`.
+- `config/lookups.php` — registro de quais models são lookup, sua tabela e qual coluna é exibida (a primeira entre `name`, `title`, `label`, `description`, ou o primeiro campo informado).
+
+Depois de criar a tabela lookup, use-a normalmente como chave estrangeira em um módulo completo:
+
+```bash
+php artisan make:module Product --fields='[
+  {"name":"name","type":"string"},
+  {"name":"category_id","type":"integer","relation":"name"}
+]'
+```
+
+Como `category` está registrada em `config/lookups.php`, o gerador detecta isso automaticamente e troca o `<SelectInput>` estático por um `<SelectCreatable>`: um combobox com busca (server-side, com limite de itens carregados por vez), criação de novo item sem sair da página e exclusão inline — tudo via `/lookups/category`. Você não precisa fazer nada além de gerar as duas tabelas nessa ordem (lookup primeiro, módulo completo depois).
+
+> Se quiser tratar `category` como lookup **e** também dar a ela seu próprio CRUD completo mais tarde, é só rodar `make:module Category --fields="..."` de novo sem `--lookup` — o gerador vai criar a Controller/Views normalmente por cima do que já existe.
+
 ## Sintaxe recomendada: JSON
 
 A forma mais segura e completa é passar `--fields` como um array JSON:

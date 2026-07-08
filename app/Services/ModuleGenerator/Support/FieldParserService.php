@@ -69,6 +69,11 @@ class FieldParserService
         $attributeToShow = in_array(strtolower($displayAttrRaw), $invalidValues) ? null : $displayAttrRaw;
         $relationMethod = ($isForeign && $attributeToShow) ? str_replace('_id', '', $name) : null;
 
+        // If the related model was generated as a "lookup" module (php artisan make:module X --lookup),
+        // it's registered in config/lookups.php. We use that to switch the form field from a plain
+        // <SelectInput> to the self-contained <SelectCreatable> (search + create + delete inline).
+        $isLookup = $relationMethod && !empty(config("lookups.{$relationMethod}"));
+
         $explicitHide = ($format === 'hide');
         $explicitShow = ($format === 'show');
         $shouldShow = ($name === 'id') ? $explicitShow : !$explicitHide;
@@ -96,6 +101,7 @@ class FieldParserService
             is_phone: $isPhone,
             is_cep: $isCep,
             is_foreign: $isForeign,
+            is_lookup: $isLookup,
             is_nullable: str_contains($field['type'] ?? '', '?'),
             show_in_index: $shouldShow,
             show_in_filter: $isForeign ? false : $shouldShow,

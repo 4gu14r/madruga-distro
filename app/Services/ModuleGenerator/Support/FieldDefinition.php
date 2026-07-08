@@ -13,6 +13,7 @@ class FieldDefinition
         public ?string $relation_display_form = null,
         public ?string $format = null,
         public bool $is_foreign = false,
+        public bool $is_lookup = false,
         public bool $is_nullable = false,
         public bool $show_in_index = true,
         public bool $show_in_form = true,

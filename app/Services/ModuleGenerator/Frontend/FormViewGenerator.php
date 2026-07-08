@@ -26,7 +26,7 @@ class FormViewGenerator
         }
 
         foreach ($fields as $field) {
-            if (!empty($field['is_foreign']) && !empty($field['relation'])) {
+            if (!empty($field['is_foreign']) && !empty($field['relation']) && empty($field['is_lookup'])) {
                 $relationPlural = Str::plural($field['relation']);
                 $extraPropsLines[] = "    {$relationPlural}?: Array<any>;";
             }
@@ -134,6 +134,14 @@ class FormViewGenerator
 
         if (in_array($type, ['datetime', 'timestamp'])) {
             return "<DateTimeInput id=\"{$name}\" v-model=\"form.{$name}\" class=\"mt-1 block w-full\" />";
+        }
+
+        if (!empty($field['is_foreign']) && !empty($field['relation']) && !empty($field['is_lookup'])) {
+            $lookupKey = $field['relation'];
+            $displayField = $field['relation_display_form'] ?? 'name';
+            $moduleKey = Str::snake($lookupKey);
+
+            return "<SelectCreatable id=\"{$name}\" v-model=\"form.{$name}\" endpoint=\"/lookups/{$lookupKey}\" display-field=\"{$displayField}\" module=\"{$moduleKey}\" class=\"mt-1 block w-full\" />";
         }
 
         if (!empty($field['is_foreign']) && !empty($field['relation'])) {
