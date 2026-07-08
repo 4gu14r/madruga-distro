@@ -14,12 +14,13 @@ class NavigationGenerator
         if (!File::exists($path)) return;
 
         $pluralSnake = Str::snake(Str::plural($modelName));
-        $singularLower = Str::lower(Str::singular($modelName));
+        
+        $singularSnakeLower = Str::snake(Str::singular($modelName));
 
         $route = $pluralSnake . '.index';
-        $label = $singularLower; 
+        $label = $singularSnakeLower;
         
-        $permission = $singularLower . '.action.list'; 
+        $permission = $singularSnakeLower . '.action.list'; 
 
         $content = File::get($path);
 
