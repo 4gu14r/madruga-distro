@@ -1,0 +1,30 @@
+services:
+  app:
+    container_name: laravel_app_dev
+    volumes:
+      - .:/workspace:cached
+      - /workspace/node_modules
+      - /workspace/vendor
+    stdin_open: true
+    tty: true
+    ports:
+      - "${APP_PORT:-8000}:8000"
+      - "${VITE_PORT:-5173}:5173"
+    develop:
+      watch:
+        - action: sync
+          path: ./resources
+          target: /workspace/resources
+        - action: sync
+          path: ./app
+          target: /workspace/app
+        - action: sync
+          path: ./routes
+          target: /workspace/routes
+        - action: sync
+          path: ./config
+          target: /workspace/config
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./composer.json
