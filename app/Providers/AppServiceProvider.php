@@ -13,6 +13,8 @@ use App\Listeners\LogAuthenticationAttempts;
 use App\Traits\ResolvesClientIp;
 use Spatie\Activitylog\Models\Activity;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use App\Models\TransitionItem;
+use App\Observers\TransitionItemObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        TransitionItem::observe(TransitionItemObserver::class);
+
         Vite::prefetch(concurrency: 3);
 
         if (str_contains(request()->getHost(), 'ngrok-free.dev')) {
@@ -105,8 +109,6 @@ class AppServiceProvider extends ServiceProvider
                                             try {
                                                 $relatedModel = $activity->subject->$relationName()->getRelated()->find($value);
 
-                                                // CHANGE IS HERE:
-                                                // We keep the $key (e.g. task_id) and overwrite the value with the display name (e.g. "Task Name")
                                                 if ($relatedModel && isset($relatedModel->$displayColumn)) {
                                                     $attributeChanges[$changeKey][$key] = $relatedModel->$displayColumn;
                                                 }
