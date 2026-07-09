@@ -43,5 +43,7 @@
     "dashboard.module.compact.label": "Compact",
     "dashboard.module.accumulated": "Accumulated",
     "dashboard.module.general.summary": "General Module Summary",
-    "dashboard.module.recent": "Recent: :value"
+    "dashboard.module.recent": "Recent: :value",
+    "dashboard.module.records_label": "Records"
+
 }
