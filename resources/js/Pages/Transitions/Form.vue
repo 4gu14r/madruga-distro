@@ -122,6 +122,20 @@ const handlePriceInput = (event: Event, globalIndex: number) => {
     input.value = formatted;
 };
 
+// CORREÇÃO: Função mapeia o preço de venda caso seja transação de saída/venda
+const handleProductChange = (localIndex: number) => {
+    const globalIndex = getGlobalIndex(localIndex);
+    const item = form.items[globalIndex];
+
+    if (!isPurchase.value && item.product_id) {
+        const selectedProduct = props.products?.find(p => String(p.id) === String(item.product_id));
+        
+        if (selectedProduct && selectedProduct.sale_price !== undefined) {
+            item.unit_price = formatAsCurrency(selectedProduct.sale_price);
+        }
+    }
+};
+
 const addItem = () => {
     form.items.push({ product_id: '', quantity: 1, unit_price: formatAsCurrency(0) });
     currentPage.value = totalPages.value;
@@ -142,7 +156,6 @@ const getItemError = (globalIndex: number, field: string) => {
 
     if (!rawError) return null;
 
-    // Se a mensagem contiver o nosso separador "|", nós a traduzimos dinamicamente
     if (rawError.includes('|')) {
         const [translationKey, jsonParams] = rawError.split('|');
         try {
@@ -153,7 +166,6 @@ const getItemError = (globalIndex: number, field: string) => {
         }
     }
 
-    // Faz o replace inteligente para erros nos itens da tabela (ex: items.0.product.id)
     const dotField = field.replaceAll('_', '.');
     rawError = rawError
         .replace(`items.${globalIndex}.${field}`, __('transition.item.field.' + dotField))
@@ -311,9 +323,11 @@ const destroy = () => {
                                     >
                                         <div class="md:col-span-5">
                                             <InputLabel :for="'product_' + getGlobalIndex(localIndex)" :value="__('transition.item.field.product.id')" class="block md:hidden mb-1" />
+                                            
                                             <SelectInput
                                                 :id="'product_' + getGlobalIndex(localIndex)"
                                                 v-model="item.product_id"
+                                                @update:modelValue="handleProductChange(localIndex)"
                                                 :options="(props.products ?? []).map(p => ({ value: p.id, label: p.name || p.id }))"
                                                 class="block w-full"
                                             />
