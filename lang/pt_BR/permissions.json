@@ -1,0 +1,17 @@
+{
+    "Permissions": "Permissões",
+    "permissions.label.admin": "Administrador",
+    "permissions.label.user": "Usuário",
+    "permissions.title": "Permissões",
+    "permissions.manage_title": "Gerenciar Permissões",
+    "permissions.role_permissions_label": "Permissões da Função",
+    "permissions.instruction_helper": "Selecione as permissões para esta função",
+    "permissions.saving": "Salvando...",
+    "permissions.save_btn": "Salvar Permissões",
+    "permissions.updated_success": "Permissões atualizadas com sucesso!",
+    "permissions.categories.user": "Permissões de Usuários",
+    "permissions.user.list": "Listar Usuários",
+    "permissions.user.create": "Criar Usuário",
+    "permissions.user.edit": "Editar Usuário",
+    "permissions.user.delete": "Excluir Usuário"
+}

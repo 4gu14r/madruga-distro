@@ -1,0 +1,33 @@
+{
+    "Profile": "Perfil",
+    "profile.title": "Perfil",
+    "profile.info.title": "Informações do Perfil",
+    "profile.info.description": "Atualize as informações do seu perfil e o endereço de e-mail da sua conta.",
+    "profile.info.fields.name": "Nome",
+    "profile.info.fields.email": "E-mail",
+    "profile.info.email_unverified": "Seu endereço de e-mail ainda não foi verificado.",
+    "profile.info.email_resend_link": "Clique aqui para reenviar o e-mail de verificação.",
+    "profile.info.email_verification_sent": "Um novo link de verificação foi enviado para o seu endereço de e-mail.",
+    "profile.info.saving": "Salvando...",
+    "profile.info.save_btn": "Salvar",
+    "profile.info.saved_success": "Salvo.",
+
+    "profile.password.title": "Alterar Senha",
+    "profile.password.description": "Utilize uma senha longa e segura para proteger sua conta.",
+    "profile.password.fields.current": "Senha Atual",
+    "profile.password.fields.new": "Nova Senha",
+    "profile.password.fields.confirm": "Confirmar Senha",
+    "profile.password.saving": "Salvando...",
+    "profile.password.save_btn": "Salvar",
+    "profile.password.saved_success": "Salvo.",
+
+    "profile.delete.title": "Excluir Conta",
+    "profile.delete.description": "Ao excluir sua conta, todos os seus dados e recursos serão removidos permanentemente.",
+    "profile.delete.trigger_btn": "Excluir Conta",
+    "profile.delete.modal_title": "Tem certeza de que deseja excluir sua conta?",
+    "profile.delete.modal_description": "Ao excluir sua conta, todos os seus dados e recursos serão removidos permanentemente. Digite sua senha para confirmar a exclusão definitiva da conta.",
+    "profile.delete.fields.password": "Senha",
+    "profile.delete.fields.password_placeholder": "Senha",
+    "profile.delete.cancel_btn": "Cancelar",
+    "profile.delete.confirm_btn": "Excluir Conta"
+}

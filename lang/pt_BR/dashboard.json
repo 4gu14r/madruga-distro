@@ -1,0 +1,31 @@
+{
+    "dashboard.title": "Dashboard de Estoque",
+    "dashboard.kpi.stock_value": "Valor em Estoque",
+    "dashboard.kpi.low_stock": "Estoque Baixo",
+    "dashboard.kpi.dead_stock": "Estoque Parado",
+    "dashboard.kpi.transitions_7d": "Movimentações (7d)",
+    "dashboard.kpi.active_suppliers": "Fornecedores Ativos",
+    
+    "dashboard.hero.revenue_title": "Faturamento Total",
+    "dashboard.hero.revenue_subtitle": "Análise de Vendas",
+    "dashboard.hero.spending_title": "Gasto Total",
+    "dashboard.hero.spending_subtitle": "Análise de Reposição",
+    "dashboard.hero.prev": "Anterior",
+    "dashboard.hero.next": "Próximo",
+    
+    "dashboard.chart.movement_trend_title": "Entradas x Saídas (14 dias)",
+    "dashboard.chart.top_suppliers_title": "Melhores Fornecedores (30 dias)",
+    
+    "dashboard.trend.purchases": "Entradas",
+    "dashboard.trend.sales": "Saídas",
+    
+    "dashboard.list.top_selling_title": "Produtos Mais Vendidos",
+    "dashboard.list.top_selling_empty": "Nenhuma venda registrada.",
+    "dashboard.list.least_selling_title": "Produtos Menos Vendidos",
+    "dashboard.list.least_selling_empty": "Nenhuma venda registrada.",
+    
+    "dashboard.unit.pieces": "unid.",
+    
+    "dashboard.period.weekly": "Semanal",
+    "dashboard.period.monthly": "Mensal"
+}

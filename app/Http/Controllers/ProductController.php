@@ -20,14 +20,15 @@ class ProductController extends Controller
      * Display a listing of the resource.
      */
     public function index(Request $request): Response
-    {   
+    {
         Gate::authorize('viewAny', Product::class);
 
         $searchableColumns = [
-  'id' => 'id',
-  'name' => 'name',
-  'category_id' => 'category.name',
-];
+            'id' => 'id',
+            'name' => 'name',
+            'sale_price' => 'sale.price',
+            'category_id' => 'category.name',
+        ];
 
         $items = Product::query()
             ->with(['category'])
@@ -38,14 +39,14 @@ class ProductController extends Controller
         $items = Product::formatCollection($items);
 
         return Inertia::render('Products/Index', [
-            'items'            => $items,
-            'filters'          => $request->all(),
-            'rangeLimits'      => ProductSchema::rangeLimits(Product::class),
-            'advancedFields'   => ProductSchema::fields(),
+            'items' => $items,
+            'filters' => $request->all(),
+            'rangeLimits' => ProductSchema::rangeLimits(Product::class),
+            'advancedFields' => ProductSchema::fields(),
             'searchableFields' => ProductSchema::searchable(),
             'can' => [
                 'create' => Auth::user()->can('create', Product::class),
-                'edit'   => Auth::user()->can('product.action.edit'),
+                'edit' => Auth::user()->can('product.action.edit'),
                 'delete' => Auth::user()->can('product.action.delete'),
             ]
         ]);
@@ -59,11 +60,11 @@ class ProductController extends Controller
         Gate::authorize('create', Product::class);
 
         return Inertia::render('Products/Form', [
-            'isEdit'         => false,
+            'isEdit' => false,
             'advancedFields' => ProductSchema::fields(),
             'can' => [
                 'create' => Auth::user()->can('create', Product::class),
-                'edit'   => Auth::user()->can('product.action.edit'),
+                'edit' => Auth::user()->can('product.action.edit'),
                 'delete' => Auth::user()->can('product.action.delete'),
             ]
 
@@ -78,13 +79,13 @@ class ProductController extends Controller
         Gate::authorize('create', Product::class);
 
         $data = $request->validated();
-        
+
         Product::create($data);
 
         return redirect()->route('products.index')
             ->with('success', 'product.message.create.success');
     }
-    
+
     /**
      * Show the form for editing the specified resource.
      */
@@ -97,12 +98,12 @@ class ProductController extends Controller
         Gate::authorize('update', $item);
 
         return Inertia::render('Products/Form', [
-            'item'           => $item,
-            'isEdit'         => true,
+            'item' => $item,
+            'isEdit' => true,
             'advancedFields' => ProductSchema::fields(),
             'can' => [
                 'create' => Auth::user()->can('create', Product::class),
-                'edit'   => Auth::user()->can('update', $item),
+                'edit' => Auth::user()->can('update', $item),
                 'delete' => Auth::user()->can('delete', $item),
             ]
 
@@ -115,7 +116,7 @@ class ProductController extends Controller
     public function update(UpdateProductRequest $request, $id): RedirectResponse
     {
         $item = Product::query()
-            ->findOrFail($id); 
+            ->findOrFail($id);
 
         Gate::authorize('update', $item);
 
@@ -132,7 +133,7 @@ class ProductController extends Controller
     public function destroy($id): RedirectResponse
     {
         $item = Product::query()
-            ->findOrFail($id); 
+            ->findOrFail($id);
 
         Gate::authorize('delete', $item);
 
@@ -150,7 +151,7 @@ class ProductController extends Controller
         Gate::authorize('delete', Product::class);
 
         $ids = $request->input('ids', []);
-        
+
         Product::query()
             ->whereIn('id', $ids)
             ->delete();

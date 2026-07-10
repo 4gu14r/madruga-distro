@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Schemas\AuditLogSchema;
+use App\Traits\InteractsWithQueries;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Activitylog\Models\Activity;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class AuditLogController extends Controller
 {
+    // Nós trazemos a trait para dentro do Controller ou simulamos a chamada dela!
+    // Como a model Activity não tem a trait, nós a executamos manualmente aqui de forma super limpa:
+
     /**
      * Display a listing of the resource.
      */
@@ -19,73 +22,58 @@ class AuditLogController extends Controller
     {
         $currentLocale = app()->getLocale();
 
-        // 1. Changed from 'log_name' to 'action' to match the parameter sent by the FilterPanel
-        $filters = $request->only([
-            'search', 'field', 'created_at_min', 'created_at_max', 'action', 'page'
-        ]);
+        // 1. Iniciamos a query com o causer
+        $query = Activity::with('causer')->latest();
 
-        $query = Activity::with('causer');
+        // 2. Mapeamos os campos virtuais de busca para o interpretador da Trait saber onde procurar
+        $searchableColumns = [
+            'id'          => 'activity_log.id',
+            'user'        => 'causer.name', // A Trait resolve relações com "." automaticamente!
+            'action'      => 'activity_log.description',
+            'description' => 'activity_log.description',
+        ];
 
-        // --- DYNAMIC TEXT FILTERS ---
-        if (!empty($filters['search']) && !empty($filters['field'])) {
-            $search = $filters['search'];
-            
-            match ($filters['field']) {
-                // Direct search by ID
-                'id' => $query->where('id', $search),
+        // 3. Captura os filtros da request
+        $filters = $request->all();
 
-                // Search the causer or the mocked name in JSON properties
-                'user' => $query->where(function (Builder $q) use ($search) {
-                    $q->whereHas('causer', function (Builder $rel) use ($search) {
-                        $rel->where('name', 'like', "%{$search}%");
-                    })->orWhere('properties->user_name', 'like', "%{$search}%");
-                }),
-                
-                // The "Action" is actually stored in the 'description' column or mapped via log_name
-                'action' => $query->where(function (Builder $q) use ($search) {
-                    $q->where('description', 'like', "%{$search}%")
-                      ->orWhere('log_name', 'like', "%{$search}%");
-                }),
-                
-                // The description can be in the description column, subject_type, or custom properties
-                'description' => $query->where(function (Builder $q) use ($search) {
-                    $q->where('description', 'like', "%{$search}%")
-                      ->orWhere('subject_type', 'like', "%{$search}%")
-                      ->orWhere('properties->email_attempted', 'like', "%{$search}%");
-                }),
-                
-                default => null
-            };
+        // Caso o usuário queira buscar por "auth" ou ações específicas passadas pelo FilterPanel
+        if (!empty($filters['action'])) {
+            if ($filters['action'] === 'auth') {
+                $query->where('log_name', 'auth');
+            } else {
+                $query->where('description', $filters['action']);
+            }
+            // Remove o 'action' temporariamente para a Trait não tentar tratá-lo como coluna física
+            unset($filters['action']); 
         }
 
-        // --- ADVANCED FILTERS ---
-        // Intercepts the action chosen in the FilterPanel select and maps it to the correct Spatie column
-        $query->when(!empty($filters['action']), function (Builder $q) use ($filters) {
-            $selectedValue = $filters['action'];
+        // 4. Se houver ordenação especial por usuário (que exige Join por não ser coluna física direta)
+        $sort = $request->input('sort', 'id');
+        $direction = $request->input('direction', 'desc');
 
-            if ($selectedValue === 'auth') {
-                // If the user filtered by 'auth', search in the log_name column
-                $q->where('log_name', 'auth');
-            } else {
-                // If filtered by 'created', 'updated' or 'deleted', search in the description column
-                $q->where('description', $selectedValue);
-            }
-        });
+        if ($sort === 'user') {
+            $query->leftJoin('users', 'activity_log.causer_id', '=', 'users.id')
+                ->select('activity_log.*')
+                ->orderByRaw("COALESCE(users.name, JSON_UNQUOTE(JSON_EXTRACT(activity_log.properties, '$.user_name'))) {$direction}");
+            
+            // Removemos para a Trait não tentar ordenar novamente
+            unset($filters['sort']);
+        }
 
-        $query->when(!empty($filters['created_at_min']), function (Builder $q) use ($filters) {
-            $q->whereDate('created_at', '>=', $filters['created_at_min']);
-        });
+        // 5. Instanciamos uma model temporária para usar os recursos da Trait de forma estática/dinâmica
+        // Usamos uma classe anônima que estende o Activity do Spatie para ganhar o comportamento da sua Trait!
+        $helperModel = new class extends Activity {
+            use InteractsWithQueries;
+        };
 
-        $query->when(!empty($filters['created_at_max']), function (Builder $q) use ($filters) {
-            $q->whereDate('created_at', '<=', $filters['created_at_max']);
-        });
+        // 6. Aplicamos os filtros usando a Trait!
+        $query = $helperModel->scopeApplyFilters($query, $filters, $searchableColumns);
 
-        $logs = $query->latest()
-            ->paginate($request->input('perPage', 10))
+        // 7. Paginação e formatação rápida de retorno
+        $logs = $query->paginate($request->input('perPage', 10))
             ->withQueryString()
             ->through(function ($activity) use ($currentLocale) {
                 $properties = $activity->properties ?? [];
-
                 return [
                     'id' => $activity->id,
                     'user' => $properties['user_name'] ?? $activity->causer?->name ?? 'system',
@@ -100,14 +88,14 @@ class AuditLogController extends Controller
                             ]
                         ],
                         default => isset($properties['email_attempted'])
-                        ? [
-                            'key' => 'user.login.failed',
-                            'params' => ['email' => $properties['email_attempted']]
-                        ]
-                        : [
-                            'key' => $activity->description,
-                            'params' => []
-                        ],
+                            ? [
+                                'key' => 'user.login.failed',
+                                'params' => ['email' => $properties['email_attempted']]
+                            ]
+                            : [
+                                'key' => $activity->description,
+                                'params' => []
+                            ],
                     },
                     'created_at_formatted' => $activity->created_at
                         ? $activity->created_at->locale($currentLocale)->isoFormat('L LT')

@@ -4,5 +4,11 @@
     "transition.item.field.transition.id": "Transition",
     "transition.item.field.product.id": "Product",
     "transition.item.field.quantity": "Quantity",
-    "transition.item.field.unit.price": "Unit Price"
+    "transition.item.field.unit.price": "Unit Price",
+    "transitionitem.add": "Add new item",
+    "transitionitem.action": "Action",
+    "transitionitem.field.transition.id": "Transition",
+    "transitionitem.field.product.id": "Product",
+    "transitionitem.field.quantity": "Quantity",
+    "transitionitem.field.unit.price": "Unit Price"
 }

@@ -88,7 +88,7 @@ const closeModal = () => {
                         @keyup.enter="deleteUser"
                     />
 
-                    <InputError :message="form.errors.password" class="mt-2" />
+                    <InputError class="mt-2" :message="form.errors.password ? __(form.errors.password) : null" />
                 </div>
 
                 <div class="mt-6 flex justify-end">

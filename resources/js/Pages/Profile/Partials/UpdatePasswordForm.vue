@@ -65,7 +65,7 @@ const updatePassword = () => {
                 />
 
                 <InputError
-                    :message="form.errors.current_password"
+                    :message="form.errors.current_password ? __(form.errors.current_password) : null"
                     class="mt-2"
                 />
             </div>
@@ -85,7 +85,10 @@ const updatePassword = () => {
                     autocomplete="new-password"
                 />
 
-                <InputError :message="form.errors.password" class="mt-2" />
+                <InputError 
+                    :message="form.errors.password ? __(form.errors.password) : null" 
+                    class="mt-2" 
+                />
             </div>
 
             <div>
@@ -103,7 +106,7 @@ const updatePassword = () => {
                 />
 
                 <InputError
-                    :message="form.errors.password_confirmation"
+                    :message="form.errors.password_confirmation ? __(form.errors.password_confirmation) : null"
                     class="mt-2"
                 />
             </div>

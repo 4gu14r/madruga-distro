@@ -1,38 +1,116 @@
 <script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
-import { CurrencyDollarIcon, ExclamationTriangleIcon, ArrowsRightLeftIcon, TruckIcon } from '@heroicons/vue/20/solid';
+import { trans as __ } from 'laravel-vue-i18n';
+import { router } from '@inertiajs/vue3';
+import {
+    CurrencyDollarIcon,
+    ExclamationTriangleIcon,
+    ArrowsRightLeftIcon,
+    TruckIcon,
+    ArchiveBoxXMarkIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    BanknotesIcon,
+    ShoppingCartIcon,
+} from '@heroicons/vue/20/solid';
 
 interface Props {
     widgets: {
         kpis: {
             stock_value: number;
             low_stock_count: number;
+            low_stock_threshold: number;
             recent_transitions: number;
             active_suppliers: number;
+            dead_stock_count: number;
+            dead_stock_days: number;
         };
-        stock_by_category: { labels: string[]; values: number[] };
         movement_trend: { labels: string[]; purchases: number[]; sales: number[] };
         top_suppliers: { labels: string[]; values: number[] };
-        low_stock: { name: string; quantity: number }[];
-        dead_stock: { name: string; days_idle: number | null }[];
+        top_selling: { name: string; quantity_sold: number; revenue: number }[];
+        least_selling: { name: string; quantity_sold: number; revenue: number }[];
+        // Widget principal: faturamento (vendas) e gasto com reposição de estoque (compras)
+        revenue: {
+            weekly: { labels: string[]; values: number[] };
+            monthly: { labels: string[]; values: number[] };
+        };
+        spending: {
+            weekly: { labels: string[]; values: number[] };
+            monthly: { labels: string[]; values: number[] };
+        };
     };
 }
 
 const props = defineProps<Props>();
 
-// Calcula dinamicamente o teto baseado na maior quantidade da lista de low_stock
-const maxLowStockValue = computed(() => {
-    if (!props.widgets.low_stock || props.widgets.low_stock.length === 0) {
-        return 5; // Valor padrão de fallback caso a lista venha vazia
-    }
-    return Math.max(...props.widgets.low_stock.map(item => item.quantity));
-});
-
 const money = (v: number) => (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+// ---- Widget principal (faturamento x gasto) ----
+// Um único período (Semanal/Mensal) controla os dois lados do carrossel.
+const heroPeriod = ref<'weekly' | 'monthly'>('weekly');
+const heroSlide = ref<0 | 1>(0); // 0 = faturamento, 1 = gasto com estoque
+
+const heroSlides = computed(() => [
+    {
+        title: __('dashboard.hero.revenue_title'),
+        subtitle: __('dashboard.hero.revenue_subtitle'),
+        color: '#10B981',
+        icon: BanknotesIcon,
+        data: props.widgets.revenue?.[heroPeriod.value],
+    },
+    {
+        title: __('dashboard.hero.spending_title'),
+        subtitle: __('dashboard.hero.spending_subtitle'),
+        color: '#EF4444',
+        icon: ShoppingCartIcon,
+        data: props.widgets.spending?.[heroPeriod.value],
+    },
+]);
+
+const currentHeroSlide = computed(() => heroSlides.value[heroSlide.value]);
+
+const heroTotal = computed(() => {
+    const values = currentHeroSlide.value.data?.values ?? [];
+    return values.reduce((sum, v) => sum + v, 0);
+});
+
+const heroOptions = computed(() => ({
+    chart: { toolbar: { show: false }, fontFamily: 'ui-sans-serif, system-ui, sans-serif' },
+    colors: [currentHeroSlide.value.color],
+    stroke: { curve: 'smooth', width: 3 },
+    xaxis: {
+        categories: currentHeroSlide.value.data?.labels ?? [],
+        labels: { style: { colors: '#94a3b8', fontSize: '11px' } },
+    },
+    yaxis: { labels: { style: { colors: '#94a3b8' }, formatter: (v: number) => money(v) } },
+    grid: { borderColor: '#334155' },
+    tooltip: { theme: 'dark', y: { formatter: (v: number) => money(v) } },
+    fill: {
+        type: 'gradient',
+        gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] },
+    },
+}));
+
+const heroSeries = computed(() => [
+    { name: currentHeroSlide.value.title, data: currentHeroSlide.value.data?.values ?? [] },
+]);
+
+const goToSlide = (index: 0 | 1) => {
+    heroSlide.value = index;
+};
+
+const nextSlide = () => {
+    heroSlide.value = heroSlide.value === 0 ? 1 : 0;
+};
+
+const prevSlide = () => {
+    heroSlide.value = heroSlide.value === 0 ? 1 : 0;
+};
+
+// ---- Gráficos existentes ----
 const trendOptions = computed(() => ({
     chart: { toolbar: { show: false }, fontFamily: 'ui-sans-serif, system-ui, sans-serif' },
     colors: ['#3B82F6', '#EF4444'],
@@ -45,111 +123,150 @@ const trendOptions = computed(() => ({
 }));
 
 const trendSeries = computed(() => [
-    { name: 'Entradas', data: props.widgets.movement_trend.purchases },
-    { name: 'Saídas', data: props.widgets.movement_trend.sales },
+    { name: __('dashboard.trend.purchases'), data: props.widgets.movement_trend.purchases },
+    { name: __('dashboard.trend.sales'), data: props.widgets.movement_trend.sales },
 ]);
 
-const categoryOptions = computed(() => ({
-    chart: { fontFamily: 'ui-sans-serif, system-ui, sans-serif' },
-    colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4'],
-    labels: props.widgets.stock_by_category.labels,
-    legend: { position: 'bottom', fontSize: '12px' },
-    tooltip: { theme: 'dark', y: { formatter: (v: number) => money(v) } },
-}));
-
 const supplierOptions = computed(() => ({
-    chart: { toolbar: { show: false }, fontFamily: 'ui-sans-serif, system-ui, sans-serif' },
+    chart: { 
+        toolbar: { show: false }, 
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        events: {
+            dataPointSelection: (event: any, chartContext: any, config: any) => {
+                const supplierName = config.w.globals.labels[config.dataPointIndex];
+                
+                const params = {
+                    created_at_min: getPastDateString(30),
+                    direction: 'asc',
+                    field: 'supplier_id',
+                    page: 1,
+                    search: supplierName,
+                    sort: 'id',
+                    type: 'PURCHASE'
+                };
+                router.get('/transitions', params);
+            }
+        }
+    },
     colors: ['#3B82F6'],
     plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '55%' } },
     xaxis: { categories: props.widgets.top_suppliers.labels, labels: { style: { colors: '#94a3b8' } } },
     dataLabels: { enabled: false },
     grid: { borderColor: '#334155' },
     tooltip: { theme: 'dark', y: { formatter: (v: number) => money(v) } },
+    cursor: 'pointer' 
 }));
 
 const getPastDateString = (daysAgo: number) => {
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
-    
-    date.setHours(0, 0, 0, 0); 
-    
+    date.setHours(0, 0, 0, 0);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    
     return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
 </script>
 
 <template>
-    <Head title="Dashboard de estoque" />
+    <Head :title="__('dashboard.title')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                Dashboard de estoque
+                {{ __('dashboard.title') }}
             </h2>
         </template>
 
         <div class="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
 
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <Link 
-                    href="/transitions" 
+            <!-- KPIs ROW -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <Link
+                    href="/transitions"
                     :data="{ direction: 'asc', field: 'supplier_id', page: 1, type: 'PURCHASE' }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-blue-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
                     <div class="flex items-center gap-2 text-blue-400 mb-2">
                         <CurrencyDollarIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Valor em estoque</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.stock_value') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ money(widgets.kpis.stock_value) }}
                     </p>
                 </Link>
 
-                <Link 
-                    href="/stocks" 
-                    :data="{ direction: 'asc', field: 'quantity', page: 1, quantity_max: maxLowStockValue, sort: 'quantity' }"
+                <Link
+                    href="/stocks"
+                    :data="{ direction: 'asc', field: 'quantity', page: 1, quantity_max: widgets.kpis.low_stock_threshold, sort: 'quantity' }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-red-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
                     <div class="flex items-center gap-2 text-red-400 mb-2">
                         <ExclamationTriangleIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Produtos em ruptura</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.low_stock') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ widgets.kpis.low_stock_count }}
                     </p>
                 </Link>
 
-                <Link 
-                    href="/transitions" 
-                    :data="{ 
-                        created_at_min: getPastDateString(7), 
-                        direction: 'asc', 
-                        field: 'supplier_id', 
-                        page: 1 
+                <!--
+                    NOTE: ajuste o parâmetro de filtro abaixo (`days_idle_min`) para o nome real
+                    que a tela /stocks aceitar para filtrar por última movimentação.
+                -->
+                <Link
+                    href="/stocks"
+                    :data="{ direction: 'asc', field: 'quantity', page: 1, days_idle_min: widgets.kpis.dead_stock_days }"
+                    class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-amber-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
+                >
+                    <div class="flex items-center gap-2 text-amber-400 mb-2">
+                        <ArchiveBoxXMarkIcon class="w-4 h-4" />
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.dead_stock') }}
+                        </span>
+                    </div>
+                    <p class="text-2xl font-bold text-gray-900 dark:text-white">
+                        {{ widgets.kpis.dead_stock_count }}
+                    </p>
+                </Link>
+
+                <Link
+                    href="/transitions"
+                    :data="{
+                        created_at_min: getPastDateString(7),
+                        direction: 'asc',
+                        field: 'supplier_id',
+                        page: 1
                     }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-green-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
                     <div class="flex items-center gap-2 text-green-400 mb-2">
                         <ArrowsRightLeftIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Transações (7d)</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.transitions_7d') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ widgets.kpis.recent_transitions }}
                     </p>
                 </Link>
-                <Link 
-                    href="/suppliers" 
+
+                <Link
+                    href="/suppliers"
                     :data="{ direction: 'asc', field: 'name', page: 1 }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-purple-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
                     <div class="flex items-center gap-2 text-purple-400 mb-2">
                         <TruckIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Fornecedores ativos</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.active_suppliers') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ widgets.kpis.active_suppliers }}
@@ -157,39 +274,135 @@ const getPastDateString = (daysAgo: number) => {
                 </Link>
             </div>
 
+            <!-- WIDGET PRINCIPAL: FATURAMENTO x GASTO COM ESTOQUE (carrossel, período sincronizado) -->
+            <div class="relative overflow-hidden bg-gradient-to-br from-white to-gray-50 dark:from-[#1f2937]/60 dark:to-[#111827]/60 border border-gray-200 dark:border-gray-700/50 rounded-2xl p-6 shadow-sm">
+                <div class="flex items-start justify-between mb-4 gap-4">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                            :style="{ backgroundColor: currentHeroSlide.color + '20' }"
+                        >
+                            <component :is="currentHeroSlide.icon" class="w-5 h-5" :style="{ color: currentHeroSlide.color }" />
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                {{ currentHeroSlide.subtitle }}
+                            </p>
+                            <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200 mt-0.5">
+                                {{ currentHeroSlide.title }}
+                            </h3>
+                            <p class="text-2xl font-bold mt-1" :style="{ color: currentHeroSlide.color }">
+                                {{ money(heroTotal) }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-end gap-3">
+                        <div class="flex bg-gray-100 dark:bg-gray-800 p-0.5 rounded-lg border dark:border-gray-700/50">
+                            <button
+                                @click="heroPeriod = 'weekly'"
+                                :class="[
+                                    'px-3 py-1 text-xs font-medium rounded-md transition-all',
+                                    heroPeriod === 'weekly'
+                                        ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                                        : 'text-gray-500 hover:text-gray-900 dark:hover:text-gray-300'
+                                ]"
+                            >
+                                {{ __('dashboard.period.weekly') }}
+                            </button>
+                            <button
+                                @click="heroPeriod = 'monthly'"
+                                :class="[
+                                    'px-3 py-1 text-xs font-medium rounded-md transition-all',
+                                    heroPeriod === 'monthly'
+                                        ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                                        : 'text-gray-500 hover:text-gray-900 dark:hover:text-gray-300'
+                                ]"
+                            >
+                                {{ __('dashboard.period.monthly') }}
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button
+                                @click="prevSlide"
+                                class="w-7 h-7 flex items-center justify-center rounded-full border border-gray-200 dark:border-gray-700 text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-400 transition-colors"
+                                :aria-label="__('dashboard.hero.prev')"
+                            >
+                                <ChevronLeftIcon class="w-4 h-4" />
+                            </button>
+                            <button
+                                v-for="(slide, index) in heroSlides"
+                                :key="slide.title"
+                                @click="goToSlide(index as 0 | 1)"
+                                class="w-2 h-2 rounded-full transition-all"
+                                :style="{ backgroundColor: heroSlide === index ? slide.color : '#4b5563' }"
+                                :aria-label="slide.title"
+                            />
+                            <button
+                                @click="nextSlide"
+                                class="w-7 h-7 flex items-center justify-center rounded-full border border-gray-200 dark:border-gray-700 text-gray-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-400 transition-colors"
+                                :aria-label="__('dashboard.hero.next')"
+                            >
+                                <ChevronRightIcon class="w-4 h-4" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <VueApexCharts type="area" height="260" :options="heroOptions" :series="heroSeries" />
+            </div>
+
+            <!-- ENTRADAS X SAÍDAS + PRODUTOS MAIS/MENOS VENDIDOS -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Entradas x saídas (14 dias)</p>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                        {{ __('dashboard.chart.movement_trend_title') }}
+                    </p>
                     <VueApexCharts type="area" height="240" :options="trendOptions" :series="trendSeries" />
                 </div>
-                <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Valor por categoria</p>
-                    <VueApexCharts type="donut" height="240" :options="categoryOptions" :series="widgets.stock_by_category.values" />
+
+                <div class="flex flex-col gap-6">
+                    <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                            {{ __('dashboard.list.top_selling_title') }}
+                        </p>
+                        <div v-if="widgets.top_selling.length === 0" class="text-xs text-gray-400">
+                            {{ __('dashboard.list.top_selling_empty') }}
+                        </div>
+                        <div v-for="item in widgets.top_selling" :key="item.name" class="flex justify-between items-center text-sm py-2 border-b border-gray-100 dark:border-gray-700/30 last:border-0">
+                            <div class="flex flex-col">
+                                <span class="text-gray-700 dark:text-slate-300">{{ item.name }}</span>
+                                <span class="text-[11px] text-gray-400">{{ item.quantity_sold }} {{ __('dashboard.unit.pieces') }}</span>
+                            </div>
+                            <span class="font-semibold text-green-500">{{ money(item.revenue) }}</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                            {{ __('dashboard.list.least_selling_title') }}
+                        </p>
+                        <div v-if="widgets.least_selling.length === 0" class="text-xs text-gray-400">
+                            {{ __('dashboard.list.least_selling_empty') }}
+                        </div>
+                        <div v-for="item in widgets.least_selling" :key="item.name" class="flex justify-between items-center text-sm py-2 border-b border-gray-100 dark:border-gray-700/30 last:border-0">
+                            <div class="flex flex-col">
+                                <span class="text-gray-700 dark:text-slate-300">{{ item.name }}</span>
+                                <span class="text-[11px] text-gray-400">{{ item.quantity_sold }} {{ __('dashboard.unit.pieces') }}</span>
+                            </div>
+                            <span class="font-semibold text-gray-400">{{ money(item.revenue) }}</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
+            <!-- FORNECEDORES -->
             <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Top fornecedores (30 dias)</p>
-                <VueApexCharts type="bar" height="220" :options="supplierOptions" :series="[{ name: 'Comprado', data: widgets.top_suppliers.values }]" />
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Alerta de ruptura</p>
-                    <div v-if="widgets.low_stock.length === 0" class="text-xs text-gray-400">Nenhum produto abaixo do limite.</div>
-                    <div v-for="item in widgets.low_stock" :key="item.name" class="flex justify-between text-sm py-2 border-b border-gray-100 dark:border-gray-700/30 last:border-0">
-                        <span class="text-gray-700 dark:text-slate-300">{{ item.name }}</span>
-                        <span class="font-semibold text-red-500">{{ item.quantity }} un</span>
-                    </div>
-                </div>
-                <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Produtos parados</p>
-                    <div v-if="widgets.dead_stock.length === 0" class="text-xs text-gray-400">Todos os produtos com movimentação recente.</div>
-                    <div v-for="item in widgets.dead_stock" :key="item.name" class="flex justify-between text-sm py-2 border-b border-gray-100 dark:border-gray-700/30 last:border-0">
-                        <span class="text-gray-700 dark:text-slate-300">{{ item.name }}</span>
-                        <span class="text-gray-400 dark:text-slate-500">{{ item.days_idle === null ? 'sem movimento' : `${item.days_idle} dias` }}</span>
-                    </div>
-                </div>
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                    {{ __('dashboard.chart.top_suppliers_title') }}
+                </p>
+                <VueApexCharts type="bar" height="220" :options="supplierOptions" :series="[{ name: __('dashboard.trend.purchases'), data: widgets.top_suppliers.values }]" />
             </div>
 
         </div>

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Transition;
 
-use App\Enums\TransitionTypeEnum; // Ajuste o namespace para o do seu Enum
+use App\Enums\TransitionTypeEnum; 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;

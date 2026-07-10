@@ -265,15 +265,11 @@ const hasChanges = computed(() => crudDetails.value.length > 0);
                         </div>
 
                         <div v-if="log.subject_type" class="sm:col-span-2">
-                            <dt
-                                class="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-slate-500"
-                            >
+                            <dt class="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-slate-500">
                                 {{ $t('audit.show.subject.type') }}
                             </dt>
-                            <dd
-                                class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100"
-                            >
-                                {{ log.subject_type }}
+                            <dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100">
+                                {{ $t(getModuleName() + '.title') }}
                             </dd>
                         </div>
 
