@@ -20,7 +20,7 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function (DashboardService $dashboardService) {
-    $dashboardData = $dashboardService->buildDashboard();
+    $dashboardData = $dashboardService->build();
 
     return Inertia::render('Dashboard', [
         'widgets' => $dashboardData 
