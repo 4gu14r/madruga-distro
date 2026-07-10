@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useForm, Head, Link, router } from '@inertiajs/vue3';
 import { trans as __ } from 'laravel-vue-i18n';
+import { ref, watch } from 'vue'; // Adicionado ref e watch se necessário
 
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -38,22 +39,59 @@ interface Props {
         edit: boolean;
         delete: boolean;
     };
-
 }
 
 const props = defineProps<Props>();
 
+const formatMoney = (value: any): string => {
+    if (value === null || value === undefined || value === '') return 'R$ 0,00';
+    
+    let cleanValue = String(value).replace(/\D/g, '');
+    
+    if (typeof value === 'number' && !Number.isInteger(value)) {
+        cleanValue = Number(value).toFixed(2).replace(/\D/g, '');
+    }
+
+    if (cleanValue === '') cleanValue = '0';
+    
+    const options = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    const result = (Number(cleanValue) / 100).toLocaleString('pt-BR', options);
+    return `R$ ${result}`;
+};
+
+const unformatMoney = (value: string): number => {
+    if (!value) return 0;
+    // Remove "R$", espaços, pontos e troca a vírgula por ponto decimal
+    const clean = value.replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+    return parseFloat(clean) || 0;
+};
+
 const form = useForm({
     name: props.item?.name ?? '',
     category_id: props.item?.category_id ?? '',
-    sale_price: props.item?.sale_price ?? 0,
+    sale_price: props.item?.sale_price ? formatMoney(props.item.sale_price) : 'R$ 0,00',
 });
 
+const handleCurrencyInput = (fieldName: string, event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const formatted = formatMoney(input.value);
+    (form as any)[fieldName] = formatted;
+};
+
 const submit = () => {
+    const payload = { ...form.data() };
+
+    props.advancedFields.forEach(field => {
+        if (field.is_currency && payload[field.name]) {
+            payload[field.name] = unformatMoney(payload[field.name]);
+        }
+    });
+
     if (props.isEdit) {
-        form.put(route('products.update', props.item.id));
+        // Passamos o payload tratado diretamente no método customizado do useForm
+        router.put(route('products.update', props.item.id), payload);
     } else {
-        form.post(route('products.store'));
+        router.post(route('products.store'), payload);
     }
 };
 
@@ -126,6 +164,15 @@ const destroy = () => {
                                             :id="field.name" 
                                             v-model="(form as any)[field.name]" 
                                             class="mt-1 block w-full" 
+                                        />
+                                    </template>
+
+                                    <template v-else-if="field.is_currency">
+                                        <TextInput 
+                                            :id="field.name" 
+                                            :model-value="(form as any)[field.name]" 
+                                            @input="handleCurrencyInput(field.name, $event)"
+                                            class="mt-1 block w-full font-mono text-right" 
                                         />
                                     </template>
 
