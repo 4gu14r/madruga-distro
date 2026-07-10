@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
+// 1. Importamos o seu ícone personalizado do Seu Madruga
+import IconSeuMadruga from '@/Components/Icons/IconSeuMadruga.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import { navigation } from '@/navigation';
@@ -89,9 +90,11 @@ watch(
                 <div class="flex h-16 justify-between">
                     <div class="flex">
                         <div class="flex shrink-0 items-center">
-                            <Link :href="route('dashboard')">
-                                <ApplicationLogo
-                                    class="block h-9 w-auto fill-current text-gray-800 dark:text-gray-200"
+                            <Link :href="route('dashboard')" class="flex items-center py-1">
+                                <img 
+                                    src="/imgs/madruga1.png" 
+                                    alt="Logo Seu Madruga" 
+                                    class="block h-28 w-28 object-contain"
                                 />
                             </Link>
                         </div>

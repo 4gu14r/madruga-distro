@@ -9,7 +9,11 @@ import { Link } from '@inertiajs/vue3';
     >
         <div>
             <Link href="/">
-                <ApplicationLogo class="h-20 w-20 fill-current text-gray-500" />
+                <img 
+                    src="/imgs/madruga1.png" 
+                    alt="Logo Seu Madruga" 
+                    class="block h-56 w-56 object-contain"
+                />
             </Link>
         </div>
 

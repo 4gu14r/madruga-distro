@@ -50,6 +50,26 @@ class ProductSchema
         'is_phone' => false,
         'is_cep' => false,
       ]),
+
+      FieldDefinition::make([
+        'name' => 'sale_price',
+        'type' => 'decimal',
+        'label' => 'product.field.sale.price',
+        'format' => '',
+        'is_foreign' => false,
+        'is_lookup' => false,
+        'is_nullable' => false,
+        'show_in_index' => true,   
+        'show_in_form' => true,    
+        'show_in_filter' => true,
+        'show_in_search' => false,
+        'is_currency' => true,
+        'is_cpf' => false,
+        'is_cnpj' => false,
+        'is_phone' => false,
+        'is_cep' => false,
+      ]),
+
       FieldDefinition::make([
         'name' => 'category_id',
         'type' => 'integer',

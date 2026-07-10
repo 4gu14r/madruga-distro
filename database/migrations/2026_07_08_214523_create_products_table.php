@@ -13,9 +13,9 @@ return new class extends Migration {
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->decimal('sale_price', 8, 2)->default(0.00);
             $table->foreignId('category_id')->constrained('categories')->cascadeOnDelete();
             $table->softDeletes();
-
             $table->timestamps();
         });
     }

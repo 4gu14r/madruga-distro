@@ -21,7 +21,8 @@ class UpdateProductRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string'],
-            'category_id' => ['required', 'exists:categories,id']
+            'category_id' => ['required', 'exists:categories,id'],
+            'sale_price' => 'required|numeric|min:0'
         ];
     }
 

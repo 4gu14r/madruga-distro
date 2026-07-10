@@ -46,6 +46,7 @@ const props = defineProps<Props>();
 const form = useForm({
     name: props.item?.name ?? '',
     category_id: props.item?.category_id ?? '',
+    sale_price: props.item?.sale_price ?? 0,
 });
 
 const submit = () => {

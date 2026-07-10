@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Product;
+use \App\Models\Category;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +20,8 @@ class ProductFactory extends Factory
     {
         return [
             'name' => fake()->word(),
-            'category_id' => \App\Models\Category::inRandomOrder()->first()?->id ?? \App\Models\Category::factory(),
+            'sale_price' => fake()->randomFloat(2, 10, 500),
+            'category_id' => Category::inRandomOrder()->first()?->id ?? Category::factory(),
         ];
     }
 }
