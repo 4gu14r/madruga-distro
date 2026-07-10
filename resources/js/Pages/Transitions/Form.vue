@@ -103,15 +103,12 @@ const form = useForm({
     ],
 });
 
-// REGRA CENTRALIZADA: Verifica se o tipo selecionado corresponde a uma Compra/Entrada
-// (Trata tanto a string do Enum quanto o ID numérico caso venha do banco)
 const isPurchase = computed(() => {
     if (!form.type) return false;
     const currentType = String(form.type).toLowerCase();
     return currentType === 'purchase' || currentType === 'compra' || currentType === '1';
 });
 
-// MONITORAMENTO: Se deixar de ser uma compra, limpa o fornecedor automaticamente
 watch(isPurchase, (newValue) => {
     if (!newValue) {
         form.supplier_id = '';
@@ -141,7 +138,7 @@ const removeItem = (globalIndex: number) => {
 
 const getItemError = (globalIndex: number, field: string) => {
     const targetKey = `items.${globalIndex}.${field}`;
-    const rawError = form.errors[targetKey as keyof typeof form.errors] || null;
+    let rawError = form.errors[targetKey as keyof typeof form.errors] || null;
 
     if (!rawError) return null;
 
@@ -150,16 +147,18 @@ const getItemError = (globalIndex: number, field: string) => {
         const [translationKey, jsonParams] = rawError.split('|');
         try {
             const params = JSON.parse(jsonParams);
-            
-            // O laravel-vue-i18n traduz chaves usando {parametro}
-            // Ex do seu JSON: "Current stock: {stock}"
             return __(translationKey, params);
         } catch (e) {
             return __(translationKey);
         }
     }
 
-    // Se for um erro padrão do Laravel (ex: required), tenta traduzir a chave do erro
+    // Faz o replace inteligente para erros nos itens da tabela (ex: items.0.product.id)
+    const dotField = field.replaceAll('_', '.');
+    rawError = rawError
+        .replace(`items.${globalIndex}.${field}`, __('transition.item.field.' + dotField))
+        .replace(`items.${globalIndex}.${dotField}`, __('transition.item.field.' + dotField));
+
     return __(rawError);
 };
 
@@ -272,7 +271,12 @@ const destroy = () => {
                                         />
                                     </template>
 
-                                    <InputError class="mt-2" :message="(form.errors as any)[field.name]" />
+                                    <InputError 
+                                        class="mt-2" 
+                                        :message="form.errors[field.name]
+                                            ?.replace('transition.field.' + field.name, __('transition.field.' + field.name.replaceAll('_', '.')))
+                                            ?.replace('transition.field.' + field.name.replaceAll('_', '.'), __('transition.field.' + field.name.replaceAll('_', '.')))" 
+                                    />
                                 </div>
                             </div>
 
@@ -313,7 +317,7 @@ const destroy = () => {
                                                 :options="(props.products ?? []).map(p => ({ value: p.id, label: p.name || p.id }))"
                                                 class="block w-full"
                                             />
-                                            <InputError class="mt-1" :message="(form.errors as any)[`items.${getGlobalIndex(localIndex)}.product_id`]" />
+                                            <InputError class="mt-1" :message="getItemError(getGlobalIndex(localIndex), 'product_id')" />
                                         </div>
 
                                         <div class="md:col-span-3">
@@ -340,7 +344,7 @@ const destroy = () => {
                                                 class="block w-full text-right font-mono"
                                                 :mask="null"
                                             />
-                                            <InputError class="mt-1" :message="(form.errors as any)[`items.${getGlobalIndex(localIndex)}.unit_price`]" />
+                                            <InputError class="mt-1" :message="getItemError(getGlobalIndex(localIndex), 'unit_price')" />
                                         </div>
 
                                         <div class="md:col-span-1 text-right md:text-center pt-1 md:pt-2">

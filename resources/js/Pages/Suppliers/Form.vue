@@ -136,7 +136,10 @@ const destroy = () => {
                                         />
                                     </template>
 
-                                    <InputError class="mt-2" :message="(form.errors as any)[field.name]" />
+                                    <InputError 
+                                        class="mt-2" 
+                                        :message="form.errors[field.name]?.replace('supplier.field.' + field.name, __( 'supplier.field.' + field.name.replaceAll('_', '.') ))" 
+                                    />
                                 </div>
                             </div>
 

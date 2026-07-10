@@ -5,6 +5,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { trans as __ } from 'laravel-vue-i18n';
 
 defineProps<{
     status?: string;
@@ -21,24 +22,22 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Forgot Password" />
+        <Head :title="__('auth.forgot_password.title')" />
 
         <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            Forgot your password? No problem. Just let us know your email
-            address and we will email you a password reset link that will allow
-            you to choose a new one.
+            {{ __('auth.forgot_password.description') }}
         </div>
 
         <div
             v-if="status"
             class="mb-4 text-sm font-medium text-green-600 dark:text-green-400"
         >
-            {{ status }}
+            {{ __(status) }}
         </div>
 
         <form @submit.prevent="submit">
             <div>
-                <InputLabel for="email" value="Email" />
+                <InputLabel for="email" :value="__('auth.forgot_password.fields.email')" />
 
                 <TextInput
                     id="email"
@@ -50,7 +49,7 @@ const submit = () => {
                     autocomplete="username"
                 />
 
-                <InputError class="mt-2" :message="form.errors.email" />
+                <InputError class="mt-2" :message="form.errors.email ? __(form.errors.email) : null" />
             </div>
 
             <div class="mt-4 flex items-center justify-end">
@@ -58,7 +57,7 @@ const submit = () => {
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >
-                    Email Password Reset Link
+                    {{ __('auth.forgot_password.submit_btn') }}
                 </PrimaryButton>
             </div>
         </form>

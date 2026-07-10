@@ -138,7 +138,12 @@ const destroy = () => {
                                         />
                                     </template>
 
-                                    <InputError class="mt-2" :message="(form.errors as any)[field.name]" />
+                                    <InputError 
+                                        class="mt-2" 
+                                        :message="form.errors[field.name]
+                                            ?.replace('product.field.' + field.name, __('product.field.' + field.name.replaceAll('_', '.')))
+                                            ?.replace('product.field.' + field.name.replaceAll('_', '.'), __('product.field.' + field.name.replaceAll('_', '.')))" 
+                                    />
                                 </div>
                             </div>
 

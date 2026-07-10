@@ -51,7 +51,7 @@ const form = useForm({
                     autocomplete="name"
                 />
 
-                <InputError class="mt-2" :message="form.errors.name" />
+                <InputError class="mt-2" :message="form.errors.name ? __(form.errors.name) : null" />
             </div>
 
             <div>
@@ -69,7 +69,7 @@ const form = useForm({
                     autocomplete="username"
                 />
 
-                <InputError class="mt-2" :message="form.errors.email" />
+                <InputError class="mt-2" :message="form.errors.email ? __(form.errors.email) : null" />
             </div>
 
             <div v-if="mustVerifyEmail && user.email_verified_at === null">
