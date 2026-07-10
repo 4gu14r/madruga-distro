@@ -2,18 +2,30 @@
     "dashboard.title": "Stock Dashboard",
     "dashboard.kpi.stock_value": "Stock Value",
     "dashboard.kpi.low_stock": "Low Stock Products",
+    "dashboard.kpi.dead_stock": "Dead Stock",
     "dashboard.kpi.transitions_7d": "Transactions (7d)",
     "dashboard.kpi.active_suppliers": "Active Suppliers",
+    
+    "dashboard.hero.revenue_title": "Total Revenue",
+    "dashboard.hero.revenue_subtitle": "Sales Analysis",
+    "dashboard.hero.spending_title": "Total Spending",
+    "dashboard.hero.spending_subtitle": "Replenishment Analysis",
+    "dashboard.hero.prev": "Previous",
+    "dashboard.hero.next": "Next",
+    
     "dashboard.chart.movement_trend_title": "Inflow x Outflow (14 days)",
-    "dashboard.chart.value_by_category_title": "Value by Category",
     "dashboard.chart.top_suppliers_title": "Top Suppliers (30 days)",
+    
     "dashboard.trend.purchases": "Inflow",
     "dashboard.trend.sales": "Outflow",
-    "dashboard.list.low_stock_title": "Low Stock Alert",
-    "dashboard.list.low_stock_empty": "No products below the limit.",
-    "dashboard.list.dead_stock_title": "Dead Stock",
-    "dashboard.list.dead_stock_empty": "All products have recent movement.",
-    "dashboard.list.dead_stock_no_movement": "no movement",
+    
+    "dashboard.list.top_selling_title": "Top Selling Products",
+    "dashboard.list.top_selling_empty": "No sales recorded.",
+    "dashboard.list.least_selling_title": "Least Selling Products",
+    "dashboard.list.least_selling_empty": "No sales recorded.",
+    
     "dashboard.unit.pieces": "pcs",
-    "dashboard.unit.days": "days"
+    
+    "dashboard.period.weekly": "Weekly",
+    "dashboard.period.monthly": "Monthly"
 }
