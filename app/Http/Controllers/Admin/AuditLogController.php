@@ -23,7 +23,7 @@ class AuditLogController extends Controller
         $currentLocale = app()->getLocale();
 
         // 1. Iniciamos a query com o causer
-        $query = Activity::with('causer');
+        $query = Activity::with('causer')->latest();
 
         // 2. Mapeamos os campos virtuais de busca para o interpretador da Trait saber onde procurar
         $searchableColumns = [
