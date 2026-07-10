@@ -1,0 +1,8 @@
+{
+    "transition.item.add": "Adicionar Novo Item",
+    "transition.item.action": "Ação",
+    "transition.item.field.transition.id": "Movimentação",
+    "transition.item.field.product.id": "Produto",
+    "transition.item.field.quantity": "Quantidade",
+    "transition.item.field.unit.price": "Preço Unitário"
+}

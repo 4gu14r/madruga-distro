@@ -89,18 +89,8 @@ watch(
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex h-16 justify-between">
                     <div class="flex">
-                        <div class="flex shrink-0 items-center">
-                            <Link :href="route('dashboard')" class="flex items-center py-1">
-                                <img 
-                                    src="/imgs/madruga1.png" 
-                                    alt="Logo Seu Madruga" 
-                                    class="block h-28 w-28 object-contain"
-                                />
-                            </Link>
-                        </div>
-
                         <div
-                            class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex"
+                            class="hidden space-x-8 sm:-my-px sm:ms-3 sm:flex"
                         >
                             <NavLink
                                 v-for="item in filteredNavigation"
@@ -167,7 +157,7 @@ watch(
                                         v-if="isAdmin"
                                         :href="route('admin.audit-logs.index')"
                                     >
-                                        {{ __('Audit Logs') }}
+                                        {{ __('audit.show.title') }}
                                     </DropdownLink>
 
                                     <DropdownLink
@@ -305,7 +295,7 @@ watch(
                             :href="route('admin.audit-logs.index')"
                             :active="route().current('admin.audit-logs.index')"
                         >
-                            {{ __('Audit Logs') }}
+                            {{ __('audit.show.title')  }}
                         </ResponsiveNavLink>
 
                         <ResponsiveNavLink
