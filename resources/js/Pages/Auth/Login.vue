@@ -77,17 +77,8 @@ const submit = () => {
                 </label>
             </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <Link
-                    v-if="canResetPassword"
-                    :href="route('password.request')"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-gray-400 dark:hover:text-gray-100 dark:focus:ring-offset-gray-800"
-                >
-                    {{ __('auth.login.forgot_password') }}
-                </Link>
-
+            <div class="mt-6 flex items-center justify-end">
                 <PrimaryButton
-                    class="ms-4"
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >
@@ -95,5 +86,26 @@ const submit = () => {
                 </PrimaryButton>
             </div>
         </form>
+
+        <div class="mt-6 border-t border-gray-200 pt-4 text-center dark:border-gray-700">
+            <div class="text-sm text-gray-600 dark:text-gray-400">
+                <span>{{ __('auth.login.no_account') ?? 'Não tem uma conta?' }}</span>
+                <Link
+                    :href="route('register')"
+                    class="ms-1 rounded-md font-semibold text-indigo-600 underline hover:text-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                >
+                    {{ __('auth.login.register_link') ?? 'Cadastre-se' }}
+                </Link>
+            </div>
+
+            <div v-if="canResetPassword" class="mt-2">
+                <Link
+                    :href="route('password.request')"
+                    class="rounded-md text-xs text-gray-500 underline hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-gray-400 dark:hover:text-gray-300"
+                >
+                    {{ __('auth.login.forgot_password') }}
+                </Link>
+            </div>
+        </div>
     </GuestLayout>
 </template>
