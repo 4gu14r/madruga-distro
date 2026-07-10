@@ -1,0 +1,19 @@
+{
+    "dashboard.title": "Painel de Estoque",
+    "dashboard.kpi.stock_value": "Valor do Estoque",
+    "dashboard.kpi.low_stock": "Produtos com Estoque Baixo",
+    "dashboard.kpi.transitions_7d": "Movimentações (7 dias)",
+    "dashboard.kpi.active_suppliers": "Fornecedores Ativos",
+    "dashboard.chart.movement_trend_title": "Entradas x Saídas (14 dias)",
+    "dashboard.chart.value_by_category_title": "Valor por Categoria",
+    "dashboard.chart.top_suppliers_title": "Principais Fornecedores (30 dias)",
+    "dashboard.trend.purchases": "Entradas",
+    "dashboard.trend.sales": "Saídas",
+    "dashboard.list.low_stock_title": "Alerta de Estoque Baixo",
+    "dashboard.list.low_stock_empty": "Nenhum produto abaixo do limite.",
+    "dashboard.list.dead_stock_title": "Estoque Parado",
+    "dashboard.list.dead_stock_empty": "Todos os produtos tiveram movimentação recente.",
+    "dashboard.list.dead_stock_no_movement": "sem movimentação",
+    "dashboard.unit.pieces": "un",
+    "dashboard.unit.days": "dias"
+}

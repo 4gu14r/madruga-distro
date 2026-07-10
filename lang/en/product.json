@@ -26,5 +26,7 @@
     "product.state.no": "No",
     "permissions.categories.product": "Product Permissions",
     "product.field.name": "Name",
-    "product.field.category.id": "Category"
+    "product.field.category.id": "Category",
+    "product.field.sale.price": "Sale Price",
+    "product.field.sale_price": "Sale Price"
 }

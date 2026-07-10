@@ -1,0 +1,41 @@
+{
+    "audit.activity.history": "Histórico de Atividades",
+    "audit.description": "Acompanhe todas as alterações, criações, exclusões e eventos de autenticação da plataforma.",
+    "audit.search.placeholder": "Pesquisar em",
+    "audit.no.logs": "Nenhum registro de auditoria encontrado.",
+
+    "audit.show.title": "Registros",
+    "audit.show.details.title": "Detalhes do Registro de Auditoria",
+    "audit.show.back.button": "Voltar para a lista",
+    "audit.show.event.info": "Informações do Evento",
+
+    "audit.field.id": "ID",
+    "audit.field.user": "Usuário",
+    "audit.field.action": "Ação",
+    "audit.field.ip.address": "Endereço IP",
+    "audit.field.date": "Data / Hora",
+    "audit.field.description": "Descrição",
+
+    "audit.enums.created": "Criado",
+    "audit.enums.updated": "Atualizado",
+    "audit.enums.deleted": "Excluído",
+    "audit.enums.auth": "Autenticação",
+
+    "audit.show.subject.type": "Modelo Afetado (Tipo)",
+    "audit.show.subject.id": "ID do Registro",
+    "audit.show.changed.fields": "Campos Alterados",
+    "audit.show.field": "Campo",
+    "audit.show.before": "Antes (Valor Antigo)",
+    "audit.show.after": "Depois (Valor Novo)",
+
+    "user.login.success": "Login realizado com sucesso",
+    "user.login.failed": "Falha no login",
+    "user.login.failed.email": "Tentativa de login falhou com o e-mail: :email",
+
+    "log.created.message": ":model criado",
+    "log.created.message.detail": ":model criado",
+    "log.updated.message": ":model atualizado",
+    "log.updated.message.detail": ":model atualizado",
+    "log.deleted.message": ":model excluído",
+    "log.deleted.message.detail": ":model excluído"
+}

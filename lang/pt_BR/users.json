@@ -1,0 +1,18 @@
+{
+    "Users": "Usuários",
+    "users.title": "Gerenciamento de Usuários",
+    "users.management_heading": "Gerenciar Usuários",
+    "users.fields.name": "Nome",
+    "users.fields.email": "E-mail",
+    "users.fields.roles": "Perfil",
+    "users.no_roles": "Nenhum perfil atribuído",
+    "user.message.update.success": "Usuário atualizado com sucesso!",
+    "user.validation.super_admin_restriction": "Você não pode alterar os perfis de um Super Administrador.",
+
+    "Roles Modal": "Modal de Perfis",
+    "users.modal.title": "Editar perfis do usuário",
+    "users.modal.description": "Selecione os perfis deste usuário",
+    "actions.save.changes": "Salvar Alterações",
+    "actions.saving": "Salvando...",
+    "actions.cancel": "Cancelar"
+}

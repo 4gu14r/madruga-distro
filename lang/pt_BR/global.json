@@ -1,0 +1,35 @@
+{
+    "Filters": "Filtros",
+    "global.filters.any": "Selecione um valor",
+    "global.filters.active": "Filtros Ativos",
+    "global.action.reset": "Limpar Filtros",
+    "global.filter.start": "Início",
+    "global.filter.end": "Fim",
+
+    "Pagination": "Paginação",
+    "global.pagination.previous": "Anterior",
+    "global.pagination.next": "Próxima",
+    "global.pagination.showing": "Exibindo",
+    "global.pagination.to": "até",
+    "global.pagination.of": "de",
+    "global.pagination.results": "resultados",
+    "global.pagination.start": "Início",
+    "global.pagination.end": "Fim",
+
+    "Select": "Seleção",
+    "global.select.any": "Selecione uma opção",
+
+    "SelectCreatable": "Seleção com Criação",
+    "global.select_creatable.search_placeholder": "Pesquise ou digite para criar...",
+    "global.select_creatable.loading": "Carregando...",
+    "global.select_creatable.no_results": "Nenhum resultado encontrado",
+    "global.select_creatable.create": "Criar \":value\"",
+    "global.select_creatable.manage": "Gerenciar opções",
+    "global.select_creatable.delete": "Excluir",
+    "global.select_creatable.confirm_delete": "Excluir \":item\"? Esta ação não poderá ser desfeita.",
+    "global.select_creatable.load_error": "Não foi possível carregar as opções.",
+    "global.select_creatable.create_error": "Não foi possível criar esta opção.",
+    "global.select_creatable.delete_error": "Não foi possível excluir esta opção.",
+
+    "auth.logout": "Sair"
+}

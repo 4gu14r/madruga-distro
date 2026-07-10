@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
+import { trans as __ } from 'laravel-vue-i18n'; // Importado helper de tradução
 import { CurrencyDollarIcon, ExclamationTriangleIcon, ArrowsRightLeftIcon, TruckIcon } from '@heroicons/vue/20/solid';
 
 interface Props {
@@ -23,10 +24,9 @@ interface Props {
 
 const props = defineProps<Props>();
 
-// Calcula dinamicamente o teto baseado na maior quantidade da lista de low_stock
 const maxLowStockValue = computed(() => {
     if (!props.widgets.low_stock || props.widgets.low_stock.length === 0) {
-        return 5; // Valor padrão de fallback caso a lista venha vazia
+        return 5;
     }
     return Math.max(...props.widgets.low_stock.map(item => item.quantity));
 });
@@ -44,9 +44,10 @@ const trendOptions = computed(() => ({
     tooltip: { theme: 'dark' },
 }));
 
+// Tradução aplicada nos nomes das séries do gráfico de linhas
 const trendSeries = computed(() => [
-    { name: 'Entradas', data: props.widgets.movement_trend.purchases },
-    { name: 'Saídas', data: props.widgets.movement_trend.sales },
+    { name: __('dashboard.trend.purchases'), data: props.widgets.movement_trend.purchases },
+    { name: __('dashboard.trend.sales'), data: props.widgets.movement_trend.sales },
 ]);
 
 const categoryOptions = computed(() => ({
@@ -84,12 +85,12 @@ const getPastDateString = (daysAgo: number) => {
 </script>
 
 <template>
-    <Head title="Dashboard de estoque" />
+    <Head :title="__('dashboard.title')" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                Dashboard de estoque
+                {{ __('dashboard.title') }}
             </h2>
         </template>
 
@@ -103,7 +104,9 @@ const getPastDateString = (daysAgo: number) => {
                 >
                     <div class="flex items-center gap-2 text-blue-400 mb-2">
                         <CurrencyDollarIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Valor em estoque</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.stock_value') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ money(widgets.kpis.stock_value) }}
@@ -117,7 +120,9 @@ const getPastDateString = (daysAgo: number) => {
                 >
                     <div class="flex items-center gap-2 text-red-400 mb-2">
                         <ExclamationTriangleIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Produtos em ruptura</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.low_stock') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ widgets.kpis.low_stock_count }}
@@ -136,12 +141,15 @@ const getPastDateString = (daysAgo: number) => {
                 >
                     <div class="flex items-center gap-2 text-green-400 mb-2">
                         <ArrowsRightLeftIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Transações (7d)</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.transitions_7d') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ widgets.kpis.recent_transitions }}
                     </p>
                 </Link>
+
                 <Link 
                     href="/suppliers" 
                     :data="{ direction: 'asc', field: 'name', page: 1 }"
@@ -149,7 +157,9 @@ const getPastDateString = (daysAgo: number) => {
                 >
                     <div class="flex items-center gap-2 text-purple-400 mb-2">
                         <TruckIcon class="w-4 h-4" />
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Fornecedores ativos</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                            {{ __('dashboard.kpi.active_suppliers') }}
+                        </span>
                     </div>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white">
                         {{ widgets.kpis.active_suppliers }}
@@ -159,35 +169,51 @@ const getPastDateString = (daysAgo: number) => {
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Entradas x saídas (14 dias)</p>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                        {{ __('dashboard.chart.movement_trend_title') }}
+                    </p>
                     <VueApexCharts type="area" height="240" :options="trendOptions" :series="trendSeries" />
                 </div>
                 <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Valor por categoria</p>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                        {{ __('dashboard.chart.value_by_category_title') }}
+                    </p>
                     <VueApexCharts type="donut" height="240" :options="categoryOptions" :series="widgets.stock_by_category.values" />
                 </div>
             </div>
 
             <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Top fornecedores (30 dias)</p>
-                <VueApexCharts type="bar" height="220" :options="supplierOptions" :series="[{ name: 'Comprado', data: widgets.top_suppliers.values }]" />
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                    {{ __('dashboard.chart.top_suppliers_title') }}
+                </p>
+                <VueApexCharts type="bar" height="220" :options="supplierOptions" :series="[{ name: __('dashboard.trend.purchases'), data: widgets.top_suppliers.values }]" />
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Alerta de ruptura</p>
-                    <div v-if="widgets.low_stock.length === 0" class="text-xs text-gray-400">Nenhum produto abaixo do limite.</div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                        {{ __('dashboard.list.low_stock_title') }}
+                    </p>
+                    <div v-if="widgets.low_stock.length === 0" class="text-xs text-gray-400">
+                        {{ __('dashboard.list.low_stock_empty') }}
+                    </div>
                     <div v-for="item in widgets.low_stock" :key="item.name" class="flex justify-between text-sm py-2 border-b border-gray-100 dark:border-gray-700/30 last:border-0">
                         <span class="text-gray-700 dark:text-slate-300">{{ item.name }}</span>
-                        <span class="font-semibold text-red-500">{{ item.quantity }} un</span>
+                        <span class="font-semibold text-red-500">{{ item.quantity }} {{ __('dashboard.unit.pieces') }}</span>
                     </div>
                 </div>
                 <div class="bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 rounded-xl p-5">
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Produtos parados</p>
-                    <div v-if="widgets.dead_stock.length === 0" class="text-xs text-gray-400">Todos os produtos com movimentação recente.</div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+                        {{ __('dashboard.list.dead_stock_title') }}
+                    </p>
+                    <div v-if="widgets.dead_stock.length === 0" class="text-xs text-gray-400">
+                        {{ __('dashboard.list.dead_stock_empty') }}
+                    </div>
                     <div v-for="item in widgets.dead_stock" :key="item.name" class="flex justify-between text-sm py-2 border-b border-gray-100 dark:border-gray-700/30 last:border-0">
                         <span class="text-gray-700 dark:text-slate-300">{{ item.name }}</span>
-                        <span class="text-gray-400 dark:text-slate-500">{{ item.days_idle === null ? 'sem movimento' : `${item.days_idle} dias` }}</span>
+                        <span class="text-gray-400 dark:text-slate-500">
+                            {{ item.days_idle === null ? __('dashboard.list.dead_stock_no_movement') : `${item.days_idle} ${__('dashboard.unit.days')}` }}
+                        </span>
                     </div>
                 </div>
             </div>

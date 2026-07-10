@@ -194,6 +194,8 @@ const deleteSelected = () => {
                                 <th class="py-4 text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest cursor-pointer transition-all hover:text-black dark:hover:text-gray-200 border-b border-gray-100 dark:border-slate-800/50 px-6 text-left" @click.stop="toggleSort('name')">{{ __('product.field.name') }}</th>
                                 <th class="py-4 text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest cursor-pointer transition-all hover:text-black dark:hover:text-gray-200 border-b border-gray-100 dark:border-slate-800/50 px-6 text-left" @click.stop="toggleSort('category_id')">{{ __('product.field.category.id') }}</th>
                                 
+                                <th class="py-4 text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest cursor-pointer transition-all hover:text-black dark:hover:text-gray-200 border-b border-gray-100 dark:border-slate-800/50 px-6 text-left" @click.stop="toggleSort('sale_price')">{{ __('product.field.sale_price') }}</th>
+
                                 <th class="py-4 text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest cursor-pointer transition-all hover:text-black dark:hover:text-gray-200 border-b border-gray-100 dark:border-slate-800/50 px-6 text-left" @click.stop="toggleSort('created_at')">{{ __('product.field.created.at') }}</th>
                                 <th class="py-4 text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest cursor-pointer transition-all hover:text-black dark:hover:text-gray-200 border-b border-gray-100 dark:border-slate-800/50 px-6 text-left" @click.stop="toggleSort('updated_at')">{{ __('product.field.updated.at') }}</th>
                             </template>
@@ -212,6 +214,10 @@ const deleteSelected = () => {
                                     <td class="py-4 text-sm text-gray-700 dark:text-slate-300 border-b border-gray-50/50 dark:border-slate-800/30 relative px-6">{{ item.name }}</td>
                                     <td class="py-4 text-sm text-gray-700 dark:text-slate-300 border-b border-gray-50/50 dark:border-slate-800/30 relative px-6">{{ item.category?.name ?? item.category_id }}</td>
                                     
+                                    <td class="py-4 text-sm text-gray-700 dark:text-slate-300 border-b border-gray-50/50 dark:border-slate-800/30 relative px-6">
+                                        {{ item.sale_price_formatted ?? $t(item.sale_price ? 'R$ ' + item.sale_price.toFixed(2) : 'R$ 0,00') }}
+                                    </td>
+
                                     <td class="py-4 text-sm text-gray-700 dark:text-slate-300 border-b border-gray-50/50 dark:border-slate-800/30 relative px-6">{{ item.created_at_formatted ?? item.created_at }}</td>
                                     <td class="py-4 text-sm text-gray-700 dark:text-slate-300 border-b border-gray-50/50 dark:border-slate-800/30 relative px-6">{{ item.updated_at_formatted ?? item.updated_at }}</td>
                                 </tr>
