@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\ModuleGenerator\Support;
+namespace App\Services\Schema;
 
 class FieldDefinition
 {

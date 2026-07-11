@@ -6,10 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use App\Traits\ResolvesAttributesFromSchema;
 
-
 class StoreProductRequest extends FormRequest
 {
-
     use ResolvesAttributesFromSchema;
 
     public function authorize(): bool
@@ -22,9 +20,7 @@ class StoreProductRequest extends FormRequest
         return [
             'name' => ['required', 'string'],
             'category_id' => ['required', 'exists:categories,id'],
-            'sale_price' => 'required|numeric|min:0'
+            'sale_price' => ['required', 'numeric', 'gt:0']
         ];
     }
-
-
 }

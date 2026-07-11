@@ -1,4 +1,0 @@
-    public function {{ methodName }}(): BelongsTo
-    {
-        return $this->belongsTo(\App\Models\{{ relatedModel }}::class, '{{ foreignKey }}');
-    }

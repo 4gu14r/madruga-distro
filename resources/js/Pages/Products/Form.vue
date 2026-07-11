@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { useForm, Head, Link, router } from '@inertiajs/vue3';
+import { useForm, Head, Link } from '@inertiajs/vue3'; // Removido o 'router' global daqui
 import { trans as __ } from 'laravel-vue-i18n';
-import { ref, watch } from 'vue'; // Adicionado ref e watch se necessário
+import { ref, watch } from 'vue';
 
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -39,6 +39,7 @@ interface Props {
         edit: boolean;
         delete: boolean;
     };
+    enums?: any; // Adicionado para evitar dores de cabeça com tipagem do template
 }
 
 const props = defineProps<Props>();
@@ -61,11 +62,11 @@ const formatMoney = (value: any): string => {
 
 const unformatMoney = (value: string): number => {
     if (!value) return 0;
-    // Remove "R$", espaços, pontos e troca a vírgula por ponto decimal
     const clean = value.replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
     return parseFloat(clean) || 0;
 };
 
+// Inicialização do formulário com o useForm do Inertia
 const form = useForm({
     name: props.item?.name ?? '',
     category_id: props.item?.category_id ?? '',
@@ -79,19 +80,28 @@ const handleCurrencyInput = (fieldName: string, event: Event) => {
 };
 
 const submit = () => {
+    // 1. Clonamos os dados atuais para não alterar o que o usuário vê na tela enquanto envia
     const payload = { ...form.data() };
 
+    // 2. Retiramos a formatação de dinheiro antes de mandar pro Laravel
     props.advancedFields.forEach(field => {
         if (field.is_currency && payload[field.name]) {
             payload[field.name] = unformatMoney(payload[field.name]);
         }
     });
 
+    // CORREÇÃO: Usar o form.transform para injetar os dados modificados
+    form.transform(() => payload);
+
+    // CORREÇÃO: Usando form.put e form.post em vez de router.put/router.post
     if (props.isEdit) {
-        // Passamos o payload tratado diretamente no método customizado do useForm
-        router.put(route('products.update', props.item.id), payload);
+        form.put(route('products.update', props.item.id), {
+            preserveState: true,
+        });
     } else {
-        router.post(route('products.store'), payload);
+        form.post(route('products.store'), {
+            preserveState: true,
+        });
     }
 };
 
@@ -99,9 +109,14 @@ const destroy = () => {
     if (!props.can?.delete) return;
 
     if (confirm(__('product.message.delete.confirm'))) {
-        router.delete(route('products.destroy', props.item.id));
+        form.delete(route('products.destroy', props.item.id));
     }
 };
+
+watch(() => form.errors, (newErrors) => {
+    console.log('Erros no formulário agora aparecem:', newErrors);
+}, { deep: true });
+
 </script>
 
 <template>
@@ -154,7 +169,7 @@ const destroy = () => {
                                         <SelectInput 
                                             :id="field.name" 
                                             v-model="(form as any)[field.name]" 
-                                            :options="(props.enums?.[field.name] ?? []).map(o => ({ value: o.value, label: __(o.label) }))" 
+                                            :options="(props.enums?.[field.name] ?? []).map((o: any) => ({ value: o.value, label: __(o.label) }))" 
                                             class="mt-1 block w-full" 
                                         />
                                     </template>
@@ -185,11 +200,10 @@ const destroy = () => {
                                         />
                                     </template>
 
+                                    <!-- CORREÇÃO: Removida a substituição de string complexa que quebrava o texto puro do Laravel -->
                                     <InputError 
                                         class="mt-2" 
-                                        :message="form.errors[field.name]
-                                            ?.replace('product.field.' + field.name, __('product.field.' + field.name.replaceAll('_', '.')))
-                                            ?.replace('product.field.' + field.name.replaceAll('_', '.'), __('product.field.' + field.name.replaceAll('_', '.')))" 
+                                        :message="form.errors[field.name]" 
                                     />
                                 </div>
                             </div>
