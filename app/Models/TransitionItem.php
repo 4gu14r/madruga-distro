@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use \Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $transition_id
+ * @property int $product_id
+ * @property int $quantity
+ * @property-read Transition $transition
+ */
 class TransitionItem extends Model
 {
     use HasFactory, SoftDeletes, InteractsWithQueries, HasAuditLogs;
@@ -21,7 +27,8 @@ class TransitionItem extends Model
     ];
 
     protected $casts = [
-        'unit_price' => 'decimal:2'
+        'unit_price' => 'decimal:2',
+        'quantity' => 'integer'
     ];
 
     public function transition(): BelongsTo
