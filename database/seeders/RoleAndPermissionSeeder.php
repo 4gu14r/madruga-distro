@@ -28,7 +28,6 @@ class RoleAndPermissionSeeder extends Seeder
         $userRole = Role::create(['name' => 'user']);
 
         $adminRole->givePermissionTo(Permission::all());
-        $userRole->givePermissionTo('permissions.user.list');
 
         $firstUser = User::find(1);
         if ($firstUser) {
