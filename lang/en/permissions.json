@@ -13,5 +13,10 @@
     "permissions.user.list": "List Users",
     "permissions.user.create": "Create User",
     "permissions.user.edit": "Edit User",
-    "permissions.user.delete": "Delete User"
+    "permissions.user.delete": "Delete User",
+    "permissions.categories.category": "Category Permissions",
+    "category.action.list": "List Categories",
+    "category.action.create": "Create Category",
+    "category.action.edit": "Edit Category",
+    "category.action.delete": "Delete Category"
 }
