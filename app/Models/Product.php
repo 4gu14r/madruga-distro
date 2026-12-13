@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Traits\InteractsWithQueries;
 use App\Traits\HasAuditLogs;
-use \App\Models\Category;
+use \\App\Models\Category;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +29,14 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /**
+     * Um produto pode ter mais de um registro de estoque; o catálogo soma os registros ativos.
+     */
+    public function stocks(): HasMany
+    {
+        return $this->hasMany(Stock::class, 'product_id');
     }
 
     /**
