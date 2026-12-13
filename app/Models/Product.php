@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Traits\InteractsWithQueries;
 use App\Traits\HasAuditLogs;
-use \\App\Models\Category;
+use App\Models\Category;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
