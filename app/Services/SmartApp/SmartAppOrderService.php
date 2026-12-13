@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Services\\SmartApp;
+namespace App\Services\SmartApp;
 
-use App\\Enums\\TransitionTypeEnum;
-use App\\Models\\Product;
-use App\\Models\\ProductComponent;
-use App\\Models\\SmartAppOrder;
-use App\\Models\\Stock;
-use App\\Services\\Stock\\PackConversion;
-use App\\Services\\Transition\\TransitionItemBuilder;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
-use Illuminate\\Support\\Str;
+use App\Enums\TransitionTypeEnum;
+use App\Models\Product;
+use App\Models\ProductComponent;
+use App\Models\SmartAppOrder;
+use App\Models\Stock;
+use App\Services\Stock\PackConversion;
+use App\Services\Transition\TransitionItemBuilder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 
 class SmartAppOrderService
 {
