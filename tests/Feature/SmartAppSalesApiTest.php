@@ -46,9 +46,10 @@ class SmartAppSalesApiTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.amount', '25.00')
-            ->assertJsonPath('data.status', 'awaiting_payment')
-            ->assertJsonPath('data.payment.external_reference', fn ($value) => is_string($value) && $value !== '')
-            ->assertJsonPath('data.payment.description', fn ($value) => is_string($value) && $value !== '');
+            ->assertJsonPath('data.status', 'awaiting_payment');
+
+        $this->assertNotEmpty($response->json('data.payment.external_reference'));
+        $this->assertNotEmpty($response->json('data.payment.description'));
 
         $this->assertDatabaseHas('stocks', [
             'product_id' => $product->id,
