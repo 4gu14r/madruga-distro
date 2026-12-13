@@ -171,4 +171,80 @@ class SmartAppCatalogApiTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.name', 'Bebidas');
     }
+
+    public function test_catalog_availability_subtracts_active_pending_order_reservations(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('smartapp', ['catalog:read', 'sales:write'])->plainTextToken;
+        $category = Category::factory()->create(['name' => 'Bebidas']);
+        $product = Product::factory()->create([
+            'name' => 'Produto reservado',
+            'sale_price' => 10,
+            'category_id' => $category->id,
+        ]);
+        Stock::create(['product_id' => $product->id, 'quantity' => 7]);
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'catalog-reservation-001')
+            ->postJson('/api/v1/sales/orders', [
+                'items' => [['product_id' => $product->id, 'quantity' => 3]],
+            ])
+            ->assertCreated();
+
+        $this->withToken($token)
+            ->getJson('/api/v1/catalog/products')
+            ->assertOk()
+            ->assertJsonPath('data.0.available_quantity', 4)
+            ->assertJsonPath('data.0.is_available', true);
+    }
+
+    public function test_combo_catalog_availability_subtracts_component_reservations(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('smartapp', ['catalog:read', 'sales:write'])->plainTextToken;
+
+        $drinks = Category::factory()->create(['name' => 'Bebidas']);
+        $combos = Category::factory()->create(['name' => 'Combo']);
+
+        $soda = Product::factory()->create([
+            'name' => 'Refrigerante',
+            'category_id' => $drinks->id,
+        ]);
+        Stock::create(['product_id' => $soda->id, 'quantity' => 11]);
+
+        $ice = Product::factory()->create([
+            'name' => 'Gelo',
+            'category_id' => $drinks->id,
+        ]);
+        Stock::create(['product_id' => $ice->id, 'quantity' => 3]);
+
+        $combo = Product::factory()->create([
+            'name' => 'Combo reservado',
+            'sale_price' => 25,
+            'category_id' => $combos->id,
+        ]);
+        $combo->components()->create([
+            'component_id' => $soda->id,
+            'quantity' => 2,
+        ]);
+        $combo->components()->create([
+            'component_id' => $ice->id,
+            'quantity' => 1,
+        ]);
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'combo-catalog-reservation-001')
+            ->postJson('/api/v1/sales/orders', [
+                'items' => [['product_id' => $combo->id, 'quantity' => 1]],
+            ])
+            ->assertCreated();
+
+        $this->withToken($token)
+            ->getJson('/api/v1/catalog/products?q=Combo')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.available_quantity', 2)
+            ->assertJsonPath('data.0.is_available', true);
+    }
+
 }
