@@ -4,6 +4,7 @@ namespace App\Services\SmartApp;
 
 use App\Enums\TransitionTypeEnum;
 use App\Models\Product;
+use App\Models\ProductComponent;
 use App\Models\SmartAppOrder;
 use App\Models\Stock;
 use App\Services\Stock\PackConversion;
@@ -49,6 +50,19 @@ class SmartAppOrderService
                 ->map(fn ($id) => (int) $id)
                 ->unique()
                 ->values();
+
+            // Mantém preço, categoria e composição estáveis durante a criação do pedido.
+            Product::query()
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+
+            ProductComponent::query()
+                ->whereIn('product_id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
 
             $products = Product::query()
                 ->with(['category:id,name', 'components.component'])
