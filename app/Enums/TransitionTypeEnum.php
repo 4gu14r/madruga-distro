@@ -17,4 +17,24 @@ enum TransitionTypeEnum: string
             'label' => "transition.enums.{$case->value}"
         ], self::cases());
     }
+
+    /**
+     * Efeito de um item no estoque: 1 soma, -1 subtrai, 0 não altera.
+     *
+     * Em ajustes (ADJUSTMENT) o sentido vem do próprio item (IN/OUT);
+     * nos demais tipos é definido pelo tipo da movimentação.
+     */
+    public static function stockSign(?string $type, ?string $direction = null): int
+    {
+        $direction = strtoupper(trim((string) $direction)) === TransitionItemDirectionEnum::OUT->value
+            ? TransitionItemDirectionEnum::OUT
+            : TransitionItemDirectionEnum::IN;
+
+        return match (strtoupper(trim((string) $type))) {
+            self::PURCHASE->value, self::RETURN->value => 1,
+            self::SALE->value => -1,
+            self::ADJUSTMENT->value => $direction === TransitionItemDirectionEnum::OUT ? -1 : 1,
+            default => 0,
+        };
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Transition;
 use App\Models\Supplier;
 use App\Models\Product;
+use App\Services\Transition\TransitionItemBuilder;
 use \App\Enums\TransitionTypeEnum;
 use App\Schemas\TransitionSchema;
 use App\Http\Controllers\Controller;
@@ -74,7 +75,7 @@ class TransitionController extends Controller
             ],
             'enums' => $this->getModuleEnums(),
             'suppliers' => Supplier::all(),
-            'products' => Product::all(), 
+            'products' => $this->productsForForm(),
         ]);
     }
 
@@ -88,19 +89,23 @@ class TransitionController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data) {
+            $builder = app(TransitionItemBuilder::class);
+
+            // Combos são expandidos nos componentes e o subtotal é recalculado aqui:
+            // o preço comercial pertence ao combo, nunca à soma dos componentes.
+            ['rows' => $rows] = $builder->build($data['type'], $data['items']);
+
             $transition = Transition::create([
                 'type' => $data['type'],
-                'supplier_id' => $data['supplier_id'],
-                'subtotal' => $data['subtotal'],
+                'supplier_id' => $data['supplier_id'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'subtotal' => $builder->subtotal($data['type'], $rows),
             ]);
 
-            foreach ($data['items'] as $item) {
-                $transition->items()->create([
-                    'product_id' => $item['product_id'],
-                    'quantity'   => $item['quantity'],
-                    'unit_price' => $item['unit_price'],
-                ]);
-            }
+            // Venda de unidades avulsas sem estoque suficiente: abre as caixinhas necessárias.
+            $builder->applyPackOpenings($transition, $rows);
+
+            $builder->persist($transition, $rows);
         });
 
         return redirect()->route('transitions.index')
@@ -113,7 +118,11 @@ class TransitionController extends Controller
     public function edit($id): Response
     {
         $item = Transition::query()
-            ->with(['supplier', 'items']) 
+            ->with([
+                'supplier',
+                // Só as linhas "de topo": os componentes de um combo são regerados a partir do cadastro.
+                'items' => fn ($query) => $query->whereNull('parent_item_id')->orderBy('id'),
+            ])
             ->findOrFail($id);
 
         Gate::authorize('update', $item);
@@ -129,7 +138,7 @@ class TransitionController extends Controller
             ],
             'enums' => $this->getModuleEnums(),
             'suppliers' => Supplier::all(),
-            'products' => Product::all(), 
+            'products' => $this->productsForForm(),
         ]);
     }
 
@@ -145,23 +154,27 @@ class TransitionController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($item, $data) {
-            $item->update([
-                'type' => $data['type'],
-                'supplier_id' => $data['supplier_id'],
-                'subtotal' => $data['subtotal'],
-            ]);
+            $builder = app(TransitionItemBuilder::class);
 
+            ['rows' => $rows] = $builder->build($data['type'], $data['items']);
+
+            // Primeiro remove os itens antigos: o observer estorna o estoque com o tipo ORIGINAL
+            // da movimentação (antes de ele ser alterado abaixo).
             foreach ($item->items as $oldItem) {
                 $oldItem->delete(); 
             }
 
-            foreach ($data['items'] as $productItem) {
-                $item->items()->create([
-                    'product_id' => $productItem['product_id'],
-                    'quantity'   => $productItem['quantity'],
-                    'unit_price' => $productItem['unit_price'],
-                ]);
-            }
+            $item->update([
+                'type' => $data['type'],
+                'supplier_id' => $data['supplier_id'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'subtotal' => $builder->subtotal($data['type'], $rows),
+            ]);
+
+            // O estoque já está sem o efeito da versão anterior da venda; abre caixinhas se faltar unidade avulsa.
+            $builder->applyPackOpenings($item, $rows);
+
+            $builder->persist($item, $rows);
         });
 
         return redirect()->route('transitions.index')
@@ -221,5 +234,39 @@ class TransitionController extends Controller
         return [
             'type' => TransitionTypeEnum::options(),
         ];
+    }
+
+    /**
+     * Produtos para o formulário. Combos trazem a composição cadastrada para a tela
+     * carregar os componentes (quantidade do componente x quantidade de combos vendidos).
+     */
+    private function productsForForm(): array
+    {
+        $comboCategoryIds = Product::comboCategoryIds();
+
+        return Product::query()
+            ->with('components.component')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Product $product) use ($comboCategoryIds) {
+                $isCombo = in_array((int) $product->category_id, $comboCategoryIds, true);
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'sale_price' => $product->sale_price,
+                    'is_combo' => $isCombo,
+                    'components' => $isCombo
+                        ? $product->components
+                            ->filter(fn ($component) => $component->component !== null)
+                            ->map(fn ($component) => [
+                                'product_id' => $component->component_id,
+                                'name' => $component->component->name,
+                                'quantity' => $component->quantity,
+                            ])->values()->all()
+                        : [],
+                ];
+            })
+            ->all();
     }
 }

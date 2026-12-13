@@ -3,7 +3,7 @@
 namespace App\Schemas;
 
 use App\Traits\HasSchemaLogic;
-use App\Services\ModuleGenerator\Support\FieldDefinition;
+use App\Services\Schema\FieldDefinition;
 
 class ProductSchema
 {

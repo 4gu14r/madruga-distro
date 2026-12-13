@@ -231,6 +231,8 @@ class DashboardService
             ->join('products', 'products.id', '=', 'transition_items.product_id')
             ->where('transitions.type', 'SALE')
             ->whereNull('transitions.deleted_at')
+            // Componentes de combo não entram: o que foi vendido (e faturado) é o combo.
+            ->whereNull('transition_items.parent_item_id')
             ->whereNull('products.deleted_at')
             ->where('transitions.created_at', '>=', now()->subDays(self::TREND_DAYS))
             ->select(

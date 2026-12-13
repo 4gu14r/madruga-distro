@@ -33,5 +33,14 @@
     "transition.enums.ADJUSTMENT": "Ajuste",
     "transition.field.supplier.id": "Fornecedor",
     "transition.field.subtotal": "Subtotal",
-    "transition.message.stock.insufficient": "Estoque insuficiente. Estoque atual: :stock"
+    "transition.message.stock.insufficient": "Estoque insuficiente. Estoque atual: :stock",
+    "transition.field.notes": "Observação",
+    "transition.notes.placeholder": "Explique o motivo do ajuste (ex.: contagem de estoque, perda, quebra)",
+    "transition.message.notes.required": "Informe a observação explicando o motivo do ajuste.",
+    "transition.message.notes.max": "A observação deve ter no máximo 1000 caracteres.",
+    "transition.message.direction.required": "Informe se o item é uma entrada ou uma saída.",
+    "transition.message.combo.only.sale": "Combos só podem ser usados em vendas.",
+    "transition.message.combo.empty": "Este combo não tem uma composição válida cadastrada. Revise o cadastro do produto.",
+    "transition.message.stock.insufficient.component": "Estoque insuficiente de :product. Estoque atual: :stock",
+    "transition.action.remove": "Remover item"
 }

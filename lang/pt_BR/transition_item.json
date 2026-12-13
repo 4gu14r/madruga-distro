@@ -4,5 +4,11 @@
     "transition.item.field.transition.id": "Movimentação",
     "transition.item.field.product.id": "Produto",
     "transition.item.field.quantity": "Quantidade",
-    "transition.item.field.unit.price": "Preço Unitário"
+    "transition.item.field.unit.price": "Preço Unitário",
+    "transition.item.field.direction": "Direção",
+    "transition.item.direction.in": "Entrada",
+    "transition.item.direction.out": "Saída",
+    "transition.item.combo.badge": "Combo",
+    "transition.item.combo.included": "incluso no combo",
+    "transition.item.combo.price.locked": "Preço do combo (definido no cadastro)"
 }

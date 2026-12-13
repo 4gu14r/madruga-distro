@@ -1,9 +1,0 @@
-    /**
-     * Prepare the data for validation.
-     */
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            {{ sanitizers }}
-        ]);
-    }

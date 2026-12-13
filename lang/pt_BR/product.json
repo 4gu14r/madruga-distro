@@ -28,5 +28,16 @@
     "product.field.name": "Nome",
     "product.field.category.id": "Categoria",
     "product.field.sale.price": "Preço de Venda",
-    "product.field.sale_price": "Preço de Venda"
+    "product.field.sale_price": "Preço de Venda",
+    "product.combo.title": "Composição do combo",
+    "product.combo.hint": "Produtos que são consumidos do estoque a cada combo vendido. O preço do combo é o Preço de Venda acima.",
+    "product.combo.component": "Produto",
+    "product.combo.quantity": "Quantidade",
+    "product.combo.action": "Ação",
+    "product.combo.add": "Adicionar componente",
+    "product.message.components.required": "Um combo precisa ter pelo menos um componente.",
+    "product.message.component.required": "Selecione o produto do componente.",
+    "product.message.component.duplicate": "Este produto já foi adicionado à composição.",
+    "product.message.component.quantity": "Informe uma quantidade inteira maior que zero.",
+    "product.message.component.invalid": "Um combo não pode conter a si mesmo nem outro combo."
 }

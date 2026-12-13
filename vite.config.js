@@ -22,13 +22,17 @@ export default defineConfig({
         i18n(),
         AutoImport({
             imports: [
-                'vue',
                 {
+                    vue: [
+                        // importe aqui o que quiser auto-importar do vue, SEM 'h'
+                        'ref', 'reactive', 'computed', 'watch', 'onMounted',
+                    ],
                     'laravel-vue-i18n': ['getActiveLanguage', 'trans', '__'],
-                    'dayjs': [['default', 'dayjs']], 
+                    'dayjs': [['default', 'dayjs']],
                 },
             ],
-            dts: 'resources/js/auto-imports.d.ts', 
+            ignore: ['h'],
+            dts: 'resources/js/auto-imports.d.ts',
         }),
     ],
     server: {

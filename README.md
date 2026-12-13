@@ -1,357 +1,213 @@
-# LIV Template
+# 📦 Sistema de Gestão de Estoque
 
-Template Laravel + Inertia/Vue com um gerador de módulos CRUD completo via `php artisan make:module`.
+Sistema web para controle de **estoque** com **dashboard gerencial**, **controle de acesso por papéis** e **trilha de auditoria** completa.
 
-Este README é um **guia de sobrevivência** para criar módulos sem quebrar migrations, factories, relacionamentos, enums ou a renderização automática no Vue.
+> Desenvolvido com Laravel + Inertia.js + Vue 3.
 
-## Visão geral do gerador
+---
 
-O comando principal é:
+## Índice
+
+- [Sobre o projeto](#sobre-o-projeto)
+- [Funcionalidades](#funcionalidades)
+- [Observação técnica importante](#observação-técnica-importante)
+- [Stack tecnológica](#stack-tecnológica)
+- [Pré-requisitos](#pré-requisitos)
+- [Instalação](#instalação)
+  - [Opção A — Ambiente local](#opção-a--ambiente-local-php--node-instalados-na-máquina)
+  - [Opção B — Docker](#opção-b--docker)
+- [Acesso padrão (usuário de teste)](#acesso-padrão-usuário-de-teste)
+- [Módulos do sistema](#módulos-do-sistema)
+- [Estrutura de pastas](#estrutura-de-pastas-resumida)
+- [Scripts disponíveis](#scripts-disponíveis)
+- [Testes](#testes)
+- [Licença](#licença)
+
+---
+
+## Sobre o projeto
+
+Este sistema foi criado para dar a uma empresa **visibilidade e controle sobre o próprio estoque**: quantos produtos existem, quanto entrou e saiu, quem são os fornecedores e como o negócio está indo (via dashboard), tudo em uma única aplicação web, com login e permissões por usuário.
+
+Toda movimentação de estoque (compra, venda, devolução, transferência ou ajuste) é registrada de forma auditável, e o **saldo de cada produto é recalculado automaticamente** a partir dessas movimentações — ninguém precisa editar a quantidade em estoque manualmente.
+
+## Funcionalidades
+
+**Autenticação e acesso**
+- Login, registro, recuperação e confirmação de senha, verificação de e-mail
+- Controle de acesso por papéis e permissões (`admin`, `user`)
+- Tela de administração de usuários e de permissões
+
+**Auditoria**
+- Log de alterações relevantes no sistema (quem fez o quê e quando)
+- Registro de tentativas de login
+- Tela dedicada para consulta dos logs de auditoria
+
+**Dashboard gerencial**
+- Indicadores (KPIs) de estoque e movimentação
+- Gráficos de faturamento x gasto com reposição
+- Tendência de movimentação nos últimos dias
+- Ranking de fornecedores mais ativos
+- Produtos mais e menos vendidos
+
+**Fornecedores**
+- Cadastro simples de fornecedores, usados nas movimentações de compra
+
+**Produtos**
+- Nome, preço de venda e categoria
+- Categoria pode ser criada direto na tela de cadastro do produto, sem precisar sair da tela
+
+**Estoque**
+- Saldo atual por produto
+- Atualizado automaticamente sempre que uma movimentação é lançada (nunca editado manualmente)
+
+**Movimentações**
+- Tipos suportados: **Compra**, **Venda**, **Devolução**, **Transferência** e **Ajuste**
+- Cada movimentação pode conter vários itens (produto + quantidade + preço unitário)
+- O estoque de cada produto é recalculado automaticamente a cada item lançado
+
+**Internacionalização**
+- Interface disponível em português (pt_BR) e inglês
+
+## Observação técnica importante
+
+O tipo de movimentação **Transferência, Devolução e Ajuste ** já existe no sistema (aparece como opção ao lançar uma movimentação), mas **ainda não estão programados para serem usados** — hoje só os tipos `Compra` e `Venda` têm o efeito de altera o saldo de estoque automaticamente.
+
+## Stack tecnológica
+
+| Camada | Tecnologias |
+|---|---|
+| Backend | PHP 8.3+, Laravel 13, Inertia.js (adapter Laravel), Laravel Breeze, Laravel Sanctum |
+| Autorização e auditoria | `spatie/laravel-permission`, `spatie/laravel-activitylog` |
+| Frontend | Vue 3 + TypeScript, Inertia.js (adapter Vue), Vite, Tailwind CSS |
+| Gráficos | ApexCharts / Chart.js |
+| Outros (frontend) | `laravel-vue-i18n` (traduções), Maska (máscaras de input), v-calendar |
+| Banco de dados | SQLite (padrão em ambiente local) ou MySQL 9 (via Docker) |
+| Infraestrutura | Docker (build multi-stage dev/produção), Docker Compose, Nginx (produção), Dev Containers (VS Code) |
+
+## Pré-requisitos
+
+- PHP 8.3 ou superior, com as extensões padrão exigidas pelo Laravel (`mbstring`, `pdo`, `xml`, `curl`, `zip`, `gd`, `intl`)
+- Composer 2.x
+- Node.js 20+ e NPM
+- SQLite (padrão) **ou** MySQL 8/9, caso não use SQLite
+- Docker e Docker Compose — apenas se for usar a opção com containers
+
+## Instalação
+
+### Opção A — Ambiente local (PHP + Node instalados na máquina)
 
 ```bash
-php artisan make:module NomeDoModulo --fields='[...]'
-```
+git clone <url-do-repositorio>
+cd <pasta-do-projeto>
 
-Ao executar o comando, o projeto gera automaticamente:
-
-- **Model**, **migration**, **factory** e **seeder**.
-- **Controller**, **requests**, **policy** e **testes**.
-- **Schema PHP** usado pelo frontend para montar listagem, filtros, busca e formulário.
-- **Views Vue/Inertia** de index e formulário.
-- **Rotas**, **navegação**, **traduções** e **widget de dashboard**.
-- **Enums PHP** quando o campo for do tipo `enum`.
-
-## Antes de começar
-
-Instale as dependências e prepare o projeto conforme o fluxo padrão Laravel/Vite:
-
-```bash
 composer install
 npm install
+
 cp .env.example .env
 php artisan key:generate
+
+# .env.example usa SQLite por padrão — crie o arquivo do banco:
+touch database/database.sqlite
+
+php artisan migrate --seed
 ```
 
-Configure o banco no `.env` e rode as migrations iniciais:
+Suba a aplicação com um único comando (recomendado):
 
 ```bash
-php artisan migrate
+composer run dev
 ```
 
-Para desenvolver a aplicação, normalmente você usará dois terminais:
+Esse comando roda `migrate:fresh --seed` e sobe, em paralelo e no mesmo terminal: o servidor Laravel (`serve`), o worker de filas (`queue:listen`), os logs (`pail`) e o Vite (`npm run dev`).
+
+Se preferir controlar cada processo manualmente, em dois terminais separados:
 
 ```bash
-php artisan serve
+php artisan serve   # terminal 1 — http://localhost:8000
+npm run dev          # terminal 2 — Vite (hot reload)
 ```
+
+### Opção B — Docker
 
 ```bash
-npm run dev
+git clone <url-do-repositorio>
+cd <pasta-do-projeto>
+cp .env.local .env
+
+docker-compose up --build
 ```
 
-## As 3 regras de ouro do `make:module`
+Isso sobe dois containers: `app` (Laravel + Vite, com hot-reload) e `db` (MySQL 9). A aplicação fica em `http://localhost:8000` e o Vite (HMR) em `http://localhost:5173`.
 
-### 1. Regra do nome nas relações: `"relation": "name"`
+> **Atenção:** o `docker-compose.yaml` já usa por padrão o estágio de **desenvolvimento** da imagem (hot-reload ligado). Para simular o ambiente de **produção** (imagem otimizada + Nginx na frente), use o arquivo dedicado:
+> ```bash
+> docker-compose -f docker-compose.prod.yaml up --build
+> ```
 
-Sempre que um campo terminar com `_id`, ele será tratado como chave estrangeira.
+## Módulos do sistema
 
-Para o painel Vue mostrar um texto amigável em vez do ID numérico, informe qual coluna do registro relacionado deve aparecer:
+| Módulo | O que faz |
+|---|---|
+| **Dashboard** | Visão geral: KPIs, gráficos de faturamento x gasto, tendências e rankings |
+| **Fornecedores** | Cadastro dos fornecedores usados nas movimentações de compra |
+| **Produtos** | Cadastro de produtos, com preço de venda e categoria |
+| **Estoque** | Consulta do saldo atual de cada produto (somente leitura — atualizado pelas movimentações) |
+| **Movimentações** | Lançamento de compras, vendas, devoluções, transferências e ajustes, com múltiplos itens por lançamento |
+| **Usuários** *(admin)* | Gestão de usuários do sistema e seus papéis |
+| **Permissões** *(admin)* | Gestão de permissões associadas a cada papel |
+| **Logs de auditoria** *(admin)* | Histórico de alterações e tentativas de login no sistema |
 
-```json
-{"name":"user_id","type":"integer","relation":"name"}
+## Estrutura de pastas (resumida)
+
+```
+├── app/
+│   ├── Http/Controllers/         # Controllers de domínio (Product, Stock, Supplier, Transition...)
+│   │   └── Admin/                # Usuários, Permissões, Logs de auditoria
+│   ├── Models/                   # Product, Stock, Supplier, Transition, TransitionItem, Category, User
+│   ├── Observers/                # Regra de atualização automática de estoque (TransitionItemObserver)
+│   ├── Policies/                 # Regras de autorização por módulo
+│   ├── Schemas/                  # Definições usadas para montar tabelas/formulários no frontend
+│   └── Services/Dashboard/       # Cálculo dos KPIs e gráficos do dashboard
+├── resources/js/
+│   ├── Pages/                    # Telas Inertia (Dashboard, Produtos, Fornecedores, Estoque, Movimentações, Admin, Auth)
+│   ├── Components/               # Componentes Vue reutilizáveis (tabela, formulário, filtros...)
+│   └── Layouts/
+├── routes/
+│   ├── web.php, auth.php
+│   └── modules/                  # Rotas separadas por módulo
+├── database/
+│   ├── migrations/ factories/ seeders/
+├── docker/, Dockerfile, docker-compose*.yaml
+└── lang/{en,pt_BR}/              # Traduções da interface
 ```
 
-Neste exemplo:
+## Scripts disponíveis
 
-- O banco cria uma foreign key para a tabela `users`.
-- O model recebe uma relação `user()`.
-- A listagem pode exibir `user.name`.
-- A busca também consegue apontar para o atributo textual relacionado.
-
-> Dica: use valores como `name`, `title`, `code`, `label` ou qualquer coluna real existente no model relacionado.
-
-### 2. Regra de ocultação: `"format": "hide"`
-
-Por padrão, campos aparecem na listagem e no formulário, exceto campos internos adicionados pelo schema como `id`.
-
-Para ocultar um campo gerado da listagem e do formulário, use:
-
-```json
-{"name":"project_id","type":"integer","relation":"name","format":"hide"}
+**Backend (Composer)**
+```bash
+composer run setup   # instalação completa (composer, .env, key, migrate, npm, build)
+composer run dev      # servidor + fila + logs + vite, tudo junto
+composer run test     # limpa config e roda a suíte de testes
 ```
 
-Esse formato marca o campo como não exibível no schema automático. Use com cuidado: se você precisa escolher esse campo no cadastro/edição, não use `hide`.
-
-### 3. Use JSON para enums
-
-Enums funcionam melhor usando JSON na flag `--fields`, porque arrays são preservados corretamente:
-
-```json
-{"name":"status","type":"enum","options":["planned","in_progress","completed"]}
+**Frontend (NPM)**
+```bash
+npm run dev     # Vite em modo desenvolvimento (hot reload)
+npm run build   # build de produção (client + SSR)
+npm run lint    # ESLint com correção automática
 ```
 
-Isso permite que o gerador crie:
-
-- Coluna `enum` na migration.
-- Enum PHP em `app/Enums`.
-- Opções para formulário e filtros.
-- Traduções para as opções.
-- Factory escolhendo uma opção válida.
-
-### 4. Tabelas de apoio (lookup): `--lookup`
-
-Nem toda tabela precisa de tela própria. Para uma tabela que só existe para alimentar uma chave estrangeira em outro módulo (ex.: `Category`, `Brand`, `Status`), gere ela com a flag `--lookup`:
+## Testes
 
 ```bash
-php artisan make:module Category --fields="name:string" --lookup
+php artisan test
+# ou
+composer run test
 ```
 
-Isso gera **apenas** Model, migration, factory e seeder. Não são criadas Controller, Policy, Requests, Testes, Schema, telas Vue (`Index.vue`/`Form.vue`), rota web nem item de menu.
+A suíte cobre autenticação (login, registro, verificação de e-mail, reset de senha) e os módulos de Produtos, Estoque, Fornecedores, Movimentações e Perfil.
 
-Na primeira vez que você usar `--lookup`, o gerador também cria (uma única vez, reaproveitado por todas as próximas tabelas lookup):
+## Licença
 
-- `app/Http/Controllers/Api/LookupController.php` — controller genérico que atende qualquer tabela lookup.
-- `routes/lookups.php` — rotas `GET/POST/DELETE /lookups/{key}`, incluídas em `routes/web.php`.
-- `config/lookups.php` — registro de quais models são lookup, sua tabela e qual coluna é exibida (a primeira entre `name`, `title`, `label`, `description`, ou o primeiro campo informado).
-
-Depois de criar a tabela lookup, use-a normalmente como chave estrangeira em um módulo completo:
-
-```bash
-php artisan make:module Product --fields='[
-  {"name":"name","type":"string"},
-  {"name":"category_id","type":"integer","relation":"name"}
-]'
-```
-
-Como `category` está registrada em `config/lookups.php`, o gerador detecta isso automaticamente e troca o `<SelectInput>` estático por um `<SelectCreatable>`: um combobox com busca (server-side, com limite de itens carregados por vez), criação de novo item sem sair da página e exclusão inline — tudo via `/lookups/category`. Você não precisa fazer nada além de gerar as duas tabelas nessa ordem (lookup primeiro, módulo completo depois).
-
-> Se quiser tratar `category` como lookup **e** também dar a ela seu próprio CRUD completo mais tarde, é só rodar `make:module Category --fields="..."` de novo sem `--lookup` — o gerador vai criar a Controller/Views normalmente por cima do que já existe.
-
-## Sintaxe recomendada: JSON
-
-A forma mais segura e completa é passar `--fields` como um array JSON:
-
-```bash
-php artisan make:module Project --fields='[{"name":"name","type":"string"},{"name":"status","type":"enum","options":["planned","in_progress","completed"]}]'
-```
-
-Cada objeto representa uma coluna/campo do módulo.
-
-### Propriedades aceitas no JSON
-
-| Propriedade | Tipo | Exemplo | Obrigatório? | Descrição |
-| --- | --- | --- | --- | --- |
-| `name` | string | `"cliente_id"`, `"amount"` | Sim | Nome físico da coluna no banco. Caracteres inválidos são removidos e o nome é convertido para `snake_case`. |
-| `type` | string | `"string"`, `"integer"`, `"decimal"`, `"enum"` | Sim | Tipo da coluna. Adicione `?` para aceitar nulo, por exemplo `"integer?"`. |
-| `relation` | string | `"name"`, `"title"` | Para foreign keys | Em campos `*_id`, define a coluna textual exibida do registro relacionado. |
-| `format` | string | `"hide"`, `"currency"`, `"cpf"`, `"cnpj"`, `"phone"`, `"cep"`, `"show"` | Não | Controla exibição, máscaras e geração de dados fake. |
-| `options` | array/string | `["low","medium","high"]` | Para enum | Lista de opções aceitas quando `type` for `enum`. |
-| `show_in_search` | boolean/string | `true`, `false` | Não | Sobrescreve se o campo entra na busca global do módulo. |
-
-### Tipos suportados
-
-O parser aceita os seguintes tipos:
-
-- `string`
-- `integer` ou atalho `int`
-- `boolean` ou atalho `bool`
-- `text` ou atalho `txt`
-- `decimal`
-- `float`
-- `date`
-- `datetime`
-- `timestamp`
-- `json`
-- `biginteger`
-- `enum`
-- `money` como atalho para `decimal` com formato `currency`
-
-Se um tipo desconhecido for informado, o campo será tratado como `string`.
-
-### Campos nullable
-
-Adicione `?` ao final do tipo:
-
-```json
-{"name":"description","type":"text?"}
-```
-
-Para foreign keys nullable, a migration usa `nullable()` e `nullOnDelete()`.
-
-## Formatos suportados
-
-| Format | Efeito principal |
-| --- | --- |
-| `hide` | Oculta o campo no schema automático e também do formulário gerado. |
-| `show` | Força exibição de campos que normalmente ficariam ocultos, como `id`. |
-| `currency` | Marca o campo como monetário e gera valores fake com casas decimais. |
-| `cpf` | Marca o campo para máscara/semântica de CPF e gera 11 dígitos na factory. |
-| `cnpj` | Marca o campo para máscara/semântica de CNPJ e gera 14 dígitos na factory. |
-| `phone` | Marca o campo para telefone e gera dígitos fake. |
-| `cep` | Marca o campo para CEP e gera 8 dígitos fake. |
-
-## Passo a passo prático: Projetos e Tarefas
-
-Vamos criar dois módulos:
-
-1. `Project`, que pertence a um usuário.
-2. `Task`, que pertence a um projeto.
-
-A ordem é importante: gere sempre o módulo pai antes do módulo filho.
-
-### Passo 1: gerar o módulo pai `Project`
-
-```bash
-php artisan make:module Project --fields='[{"name":"user_id","type":"integer","relation":"name"},{"name":"name","type":"string"},{"name":"status","type":"enum","options":["planned","in_progress","completed"]}]'
-```
-
-O que acontece:
-
-- A migration cria `user_id` como foreign key para `users`.
-- A migration cria `status` como enum com default igual à primeira opção: `planned`.
-- O model recebe campos preenchíveis, casts e relação `user()`.
-- A factory cria registros com usuário existente ou uma factory relacionada.
-- O controller injeta dados relacionados e opções de enum para a tela.
-- O frontend usa o schema para montar tabela, filtros, busca e formulário.
-
-### Passo 2: gerar o módulo filho `Task`
-
-```bash
-php artisan make:module Task --fields='[{"name":"project_id","type":"integer","relation":"name"},{"name":"title","type":"string"},{"name":"priority","type":"enum","options":["low","medium","high"]}]'
-```
-
-O que acontece:
-
-- A migration cria `project_id` como foreign key para `projects`.
-- O model recebe a relação `project()`.
-- A listagem consegue exibir o atributo `name` do projeto relacionado.
-- A factory usa um `Project` existente ou cria um novo via factory.
-- O enum `priority` passa a ter opções válidas para formulário, validação e factory.
-
-### Variação: ocultar `project_id`
-
-Se você realmente quiser ocultar o projeto da interface gerada, use `format: "hide"`:
-
-```bash
-php artisan make:module Task --fields='[{"name":"project_id","type":"integer","relation":"name","format":"hide"},{"name":"title","type":"string"},{"name":"priority","type":"enum","options":["low","medium","high"]}]'
-```
-
-Atenção: `hide` oculta o campo no schema do frontend. Se a tarefa precisa ser cadastrada manualmente escolhendo um projeto, prefira deixar o campo visível.
-
-### Passo 3: recriar banco e popular dados
-
-Depois de gerar os módulos, rode:
-
-```bash
-php artisan migrate:fresh --seed
-```
-
-Saída esperada:
-
-```text
-Dropping all tables ..................................................... DONE
-Running migrations ...................................................... DONE
-Seeding database ........................................................ DONE
-```
-
-## Exemplos rápidos
-
-### Produto com preço monetário
-
-```bash
-php artisan make:module Product --fields='[{"name":"name","type":"string"},{"name":"price","type":"decimal","format":"currency"},{"name":"active","type":"boolean"}]'
-```
-
-### Cliente com CPF, telefone e CEP
-
-```bash
-php artisan make:module Customer --fields='[{"name":"name","type":"string"},{"name":"cpf","type":"string","format":"cpf"},{"name":"phone","type":"string?","format":"phone"},{"name":"cep","type":"string?","format":"cep"}]'
-```
-
-### Evento com descrição opcional
-
-```bash
-php artisan make:module Event --fields='[{"name":"name","type":"string"},{"name":"event_date","type":"date"},{"name":"description","type":"text?"}]'
-```
-
-## Sintaxe legada com dois pontos
-
-O gerador ainda aceita uma sintaxe curta separada por vírgulas e dois pontos:
-
-```bash
-php artisan make:module Product --fields="name:string,price:decimal:null:currency,user_id:int:name"
-```
-
-Formato:
-
-```text
-nome:tipo:relation:format
-```
-
-Apesar de funcionar para casos simples, prefira JSON para campos complexos, especialmente enums, formatos opcionais e valores que podem conflitar com vírgulas.
-
-## O que conferir depois de gerar um módulo
-
-Após rodar `make:module`, revise os arquivos gerados antes de commitar:
-
-- `database/migrations/*_create_<tabela>_table.php`
-- `app/Models/<Model>.php`
-- `database/factories/<Model>Factory.php`
-- `database/seeders/<Model>Seeder.php`
-- `app/Http/Controllers/<Model>Controller.php`
-- `app/Http/Requests/<Model>/Store<Model>Request.php`
-- `app/Http/Requests/<Model>/Update<Model>Request.php`
-- `app/Schemas/<Model>Schema.php`
-- `resources/js/Pages/<Models>/Index.vue`
-- `resources/js/Pages/<Models>/Form.vue`
-- `routes/modules/<models>.php`
-- `lang/en/<module>.json`
-
-## Troubleshooting
-
-### A migration falhou por foreign key
-
-Verifique se:
-
-- O módulo pai foi criado antes do filho.
-- A tabela relacionada existe.
-- O nome do campo segue o padrão `<model>_id`, por exemplo `project_id`.
-- O nome inferido da tabela está correto. `project_id` aponta para `projects`.
-
-### A listagem mostra ID em vez de nome
-
-Verifique se você informou `relation` com uma coluna textual existente:
-
-```json
-{"name":"project_id","type":"integer","relation":"name"}
-```
-
-### O enum não foi criado corretamente
-
-Use JSON e informe `options` como array:
-
-```json
-{"name":"status","type":"enum","options":["draft","published"]}
-```
-
-### O campo sumiu do formulário
-
-Confira se você usou `format: "hide"`. Esse formato oculta o campo da interface gerada.
-
-### O campo não aparece na busca
-
-Use `show_in_search` para controlar explicitamente:
-
-```json
-{"name":"internal_code","type":"string","show_in_search":true}
-```
-
-## Dica de produtividade
-
-Gere sempre os módulos na ordem das dependências:
-
-1. Tabelas independentes.
-2. Módulos pai.
-3. Módulos filho.
-4. Módulos neto.
-
-Isso mantém as migrations em ordem cronológica correta e evita falhas em `php artisan migrate:fresh --seed`.
+Este é um projeto desenvolvido sob demanda para um cliente. Defina com o cliente os termos de propriedade/uso do código antes de tornar o repositório público ou reutilizá-lo em outros projetos — atualmente não há um arquivo `LICENSE` no repositório.
