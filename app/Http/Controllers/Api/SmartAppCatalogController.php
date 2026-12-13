@@ -1,20 +1,20 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\\Http\\Controllers\\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductComponent;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\Category;
+use App\\Models\\Product;
+use App\\Models\\ProductComponent;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Validator;
+use Illuminate\\Validation\\Rule;
 
 class SmartAppCatalogController extends Controller
 {
     /**
-     * Lista as categorias que possuem ao menos um produto ativo.
+     * Return categories that contain at least one active product.
      */
     public function categories(): JsonResponse
     {
@@ -35,8 +35,7 @@ class SmartAppCatalogController extends Controller
     }
 
     /**
-     * Catálogo de venda. Produtos sem estoque também são retornados, mas marcados
-     * como indisponíveis para que o terminal os exiba desabilitados.
+     * Return the sales catalog, including out-of-stock products marked as unavailable.
      */
     public function products(Request $request): JsonResponse
     {
@@ -93,7 +92,7 @@ class SmartAppCatalogController extends Controller
                 ])
                 ->values();
 
-            // Um combo sem composição cadastrada nunca deve ser vendido como disponível.
+            // A combo without a configured composition must never be available for sale.
             $availableQuantity = $components->isEmpty()
                 ? 0
                 : $product->components->map(function (ProductComponent $component): int {
@@ -116,7 +115,7 @@ class SmartAppCatalogController extends Controller
                 'id' => $product->category?->id,
                 'name' => $product->category?->name,
             ],
-            // Mantém a representação decimal exata do banco para evitar arredondamento no terminal.
+            // Preserve the database decimal representation to avoid floating-point rounding in the terminal.
             'sale_price' => number_format((float) $product->getRawOriginal('sale_price'), 2, '.', ''),
             'is_combo' => $isCombo,
             'available_quantity' => $availableQuantity,
