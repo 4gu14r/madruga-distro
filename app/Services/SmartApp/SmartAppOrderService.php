@@ -18,12 +18,12 @@ class SmartAppOrderService
     {
         return DB::transaction(function () use ($tokenId, $idempotencyKey, $items): array {
             // Serializa criações feitas pelo mesmo terminal, inclusive quando a chave ainda não existe.
-            $tokenExists = DB::table('personal_access_tokens')
+            $token = DB::table('personal_access_tokens')
                 ->where('id', $tokenId)
                 ->lockForUpdate()
-                ->exists();
+                ->first();
 
-            if (! $tokenExists) {
+            if (! $token) {
                 throw ValidationException::withMessages([
                     'token' => 'O token do terminal não está mais ativo.',
                 ]);
