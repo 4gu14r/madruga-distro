@@ -12,7 +12,7 @@ class IssuePdvToken extends Command
                             {--name=Point-Smart-2 : Nome identificador do token}
                             {--days=90 : Validade do token em dias (1 a 365)}';
 
-    protected $description = 'Emite um token Sanctum de leitura do catálogo para o PDV.';
+    protected $description = 'Emite um token Sanctum para consulta do catálogo e criação de pedidos pelo PDV.';
 
     public function handle(): int
     {
@@ -44,7 +44,7 @@ class IssuePdvToken extends Command
 
         $issuedToken = $user->createToken(
             $name,
-            ['catalog:read'],
+            ['catalog:read', 'sales:write'],
             now()->addDays($days),
         );
 
@@ -54,7 +54,7 @@ class IssuePdvToken extends Command
         $this->newLine();
         $this->comment("Usuário: {$user->email}");
         $this->comment('Expira em: '.$issuedToken->accessToken->expires_at?->toDateTimeString());
-        $this->comment('Permissão: catalog:read (somente leitura do catálogo)');
+        $this->comment('Permissões: catalog:read e sales:write');
 
         return self::SUCCESS;
     }
