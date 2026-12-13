@@ -29,6 +29,7 @@ class SmartAppCatalogApiTest extends TestCase
         $this->assertSame('Point Smart 2', $token->name);
         $this->assertTrue($token->can('catalog:read'));
         $this->assertFalse($token->can('catalog:write'));
+        $this->assertTrue($token->can('sales:write'));
         $this->assertTrue($token->expires_at->isFuture());
     }
 
