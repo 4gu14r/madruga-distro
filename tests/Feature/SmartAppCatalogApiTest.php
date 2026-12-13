@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Models\User;
+use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ class SmartAppCatalogApiTest extends TestCase
             '--days' => 30,
         ])->assertExitCode(0);
 
-        $token = \\Laravel\\Sanctum\\PersonalAccessToken::query()->firstOrFail();
+        $token = PersonalAccessToken::query()->firstOrFail();
 
         $this->assertSame('Point Smart 2', $token->name);
         $this->assertTrue($token->can('catalog:read'));
