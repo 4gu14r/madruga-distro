@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Único responsável por atualizar o estoque a partir dos itens de movimentação.
+ * The single source responsible for updating inventory from movement items.
  *
- * O efeito de cada item é: sinal (definido pelo tipo da movimentação e, em ajustes, pela
- * direção do próprio item) x quantidade. Itens com affects_stock = false (linha de combo, que
- * só carrega o preço comercial) não alteram o estoque: quem baixa é cada componente do combo.
+ * Each item's effect is the movement sign (defined by the movement type and, for adjustments,
+ * by the item's direction) multiplied by its quantity. Items with affects_stock = false (combo
+ * parent rows that only carry the commercial price) do not change inventory; combo components do.
  */
 class TransitionItemObserver
 {
@@ -28,7 +28,7 @@ class TransitionItemObserver
     }
 
     /**
-     * Variação de estoque causada por um item (positivo soma, negativo subtrai).
+     * Inventory change caused by an item (positive adds stock; negative removes stock).
      */
     private function effect(?string $type, ?string $direction, ?int $quantity, bool $affectsStock): int
     {
@@ -41,9 +41,9 @@ class TransitionItemObserver
 
 
     /**
-     * Impede que movimentações fora do SmartApp consumam unidades já reservadas
-     * por pedidos aguardando pagamento. O bloqueio do produto sincroniza a
-     * movimentação com a criação de novas reservas.
+     * Prevent inventory movements outside SmartApp from consuming units reserved by
+     * orders awaiting payment. Locking the product row synchronizes movements
+     * with the creation of new reservations.
      */
     private function ensureStockIsNotReserved(int $productId, int $quantity): void
     {
@@ -117,7 +117,7 @@ class TransitionItemObserver
         $oldProductId = $item->getOriginal('product_id');
 
         if ((int) $oldProductId !== (int) $item->product_id) {
-            // Estorna o produto antigo e aplica no novo.
+            // Reverse the old product effect and apply the new product effect.
             if ($oldEffect > 0) {
                 $this->ensureStockIsNotReserved((int) $oldProductId, $oldEffect);
             }
