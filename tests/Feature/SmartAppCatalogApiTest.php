@@ -13,6 +13,24 @@ class SmartAppCatalogApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_artisan_can_issue_a_scoped_token_for_a_terminal(): void
+    {
+        $user = User::factory()->create();
+
+        $this->artisan('pdv:issue-token', [
+            'email' => $user->email,
+            '--name' => 'Point Smart 2',
+            '--days' => 30,
+        ])->assertExitCode(0);
+
+        $token = \\Laravel\\Sanctum\\PersonalAccessToken::query()->firstOrFail();
+
+        $this->assertSame('Point Smart 2', $token->name);
+        $this->assertTrue($token->can('catalog:read'));
+        $this->assertFalse($token->can('catalog:write'));
+        $this->assertTrue($token->expires_at->isFuture());
+    }
+
     public function test_catalog_requires_authentication(): void
     {
         $this->getJson('/api/v1/catalog/products')->assertUnauthorized();
