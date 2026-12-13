@@ -117,7 +117,7 @@ class SmartAppCatalogController extends Controller
                 'name' => $product->category?->name,
             ],
             // Mantém a representação decimal exata do banco para evitar arredondamento no terminal.
-            'sale_price' => (string) $product->getRawOriginal('sale_price'),
+            'sale_price' => number_format((float) $product->getRawOriginal('sale_price'), 2, '.', ''),
             'is_combo' => $isCombo,
             'available_quantity' => $availableQuantity,
             'is_available' => $availableQuantity > 0,
