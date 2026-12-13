@@ -1,0 +1,4 @@
+[submodule "smartapp-android"]
+	path = smartapp-android
+	url = https://github.com/4gu14r/madruga-smartapp-android.git
+	branch = dev
