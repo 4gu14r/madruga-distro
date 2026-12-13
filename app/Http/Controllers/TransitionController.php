@@ -102,6 +102,9 @@ class TransitionController extends Controller
                 'subtotal' => $builder->subtotal($data['type'], $rows),
             ]);
 
+            // Venda de unidades avulsas sem estoque suficiente: abre as caixinhas necessárias.
+            $builder->applyPackOpenings($transition, $rows);
+
             $builder->persist($transition, $rows);
         });
 
@@ -167,6 +170,9 @@ class TransitionController extends Controller
                 'notes' => $data['notes'] ?? null,
                 'subtotal' => $builder->subtotal($data['type'], $rows),
             ]);
+
+            // O estoque já está sem o efeito da versão anterior da venda; abre caixinhas se faltar unidade avulsa.
+            $builder->applyPackOpenings($item, $rows);
 
             $builder->persist($item, $rows);
         });

@@ -7,6 +7,8 @@ use App\Enums\TransitionTypeEnum;
 use App\Models\Product;
 use App\Models\Transition;
 use App\Models\TransitionItem;
+use App\Services\Stock\PackConversion;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Transforma as linhas enviadas pela tela nas linhas que realmente são gravadas.
@@ -199,5 +201,111 @@ class TransitionItemBuilder
             });
 
         return $net;
+    }
+
+    /**
+     * Estoque atual por produto (soma da tabela stocks, como no restante do sistema).
+     *
+     * @param  int[]  $productIds
+     * @return array<int, int>
+     */
+    public function stockLevels(array $productIds): array
+    {
+        if (! $productIds) {
+            return [];
+        }
+
+        return DB::table('stocks')
+            ->whereIn('product_id', array_values(array_unique($productIds)))
+            ->groupBy('product_id')
+            ->selectRaw('product_id, SUM(quantity) as total')
+            ->pluck('total', 'product_id')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+    }
+
+    /**
+     * Quantidade consumida por produto (positiva) pelas linhas de uma venda.
+     *
+     * @return array<int, int>
+     */
+    public function consumption(string $type, array $rows): array
+    {
+        $needs = [];
+
+        foreach ($this->netStockEffects($type, $rows) as $productId => $change) {
+            if ($change < 0) {
+                $needs[$productId] = -$change;
+            }
+        }
+
+        return $needs;
+    }
+
+    /**
+     * Abre automaticamente os pacotes (caixinha/pack) necessários para cobrir as unidades avulsas
+     * (lata/long neck) vendidas. Só vale para VENDA.
+     *
+     * A abertura é gravada como um Ajuste próprio (pacote sai, unidades entram), para que cada
+     * operação continue registrada no seu tipo e o estoque seja atualizado pelo mesmo observer.
+     * Deve ser chamado ANTES de gravar os itens da venda, com o estoque já sem o efeito de uma
+     * versão anterior da mesma venda (na edição).
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    public function applyPackOpenings(Transition $sale, array $rows): ?Transition
+    {
+        if (strtoupper((string) $sale->type) !== TransitionTypeEnum::SALE->value) {
+            return null;
+        }
+
+        $conversion = app(PackConversion::class);
+        $map = $conversion->map();
+
+        if (! $map) {
+            return null;
+        }
+
+        $needs = $this->consumption($sale->type, $rows);
+
+        $involved = array_keys($needs);
+        foreach (array_keys($needs) as $productId) {
+            if (isset($map[$productId])) {
+                $involved[] = $map[$productId]['pack_id'];
+            }
+        }
+
+        $plan = $conversion->plan($needs, $this->stockLevels($involved));
+
+        if (! $plan['openings']) {
+            return null;
+        }
+
+        $adjustment = Transition::create([
+            'type' => TransitionTypeEnum::ADJUSTMENT->value,
+            'supplier_id' => null,
+            'notes' => "Abertura automática de caixinha (venda #{$sale->id})",
+            'subtotal' => 0,
+        ]);
+
+        foreach ($plan['openings'] as $unitId => $opening) {
+            $adjustment->items()->create([
+                'product_id' => $opening['pack_id'],
+                'quantity' => $opening['packs'],
+                'direction' => TransitionItemDirectionEnum::OUT->value,
+                'unit_price' => 0,
+                'affects_stock' => true,
+            ]);
+
+            $adjustment->items()->create([
+                'product_id' => $unitId,
+                'quantity' => $opening['packs'] * $opening['units_per_pack'],
+                'direction' => TransitionItemDirectionEnum::IN->value,
+                'unit_price' => 0,
+                'affects_stock' => true,
+            ]);
+        }
+
+        return $adjustment;
     }
 }

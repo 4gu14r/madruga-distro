@@ -5,9 +5,9 @@ namespace App\Http\Requests\Transition;
 use App\Enums\TransitionItemDirectionEnum;
 use App\Enums\TransitionTypeEnum;
 use App\Models\Transition;
+use App\Services\Stock\PackConversion;
 use App\Services\Transition\TransitionItemBuilder;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class StoreTransitionRequest extends FormRequest
@@ -107,7 +107,11 @@ class StoreTransitionRequest extends FormRequest
                 return;
             }
 
-            $net = $builder->netStockEffects($type, $rows);
+            $needs = $builder->consumption($type, $rows);
+
+            if (! $needs) {
+                return;
+            }
 
             $stored = [];
             $transitionId = $this->route('id');
@@ -115,19 +119,41 @@ class StoreTransitionRequest extends FormRequest
                 $stored = $builder->storedNetStockEffects($transition);
             }
 
-            foreach ($net as $productId => $change) {
-                if ($change >= 0) {
-                    continue;
+            // Pacotes (caixinha/pack) só contam como estoque de unidades avulsas em VENDAS.
+            $isSale = strtoupper($type) === TransitionTypeEnum::SALE->value;
+            $conversion = app(PackConversion::class);
+            $map = $isSale ? $conversion->map() : [];
+
+            $involved = array_keys($needs);
+            foreach (array_keys($needs) as $productId) {
+                if (isset($map[$productId])) {
+                    $involved[] = $map[$productId]['pack_id'];
                 }
+            }
 
-                $currentStock = (int) DB::table('stocks')
-                    ->where('product_id', $productId)
-                    ->sum('quantity');
+            // Saldo disponível para a nova versão = saldo atual sem o efeito que a própria movimentação já aplicou.
+            $currentStock = $builder->stockLevels($involved);
+            $available = [];
+            foreach (array_unique($involved) as $productId) {
+                $available[$productId] = ($currentStock[$productId] ?? 0) - ($stored[$productId] ?? 0);
+            }
 
-                $available = $currentStock - ($stored[$productId] ?? 0);
+            $plan = $isSale ? $conversion->plan($needs, $available) : ['unmet' => [], 'reachable' => []];
 
-                if (-$change <= $available) {
-                    continue;
+            foreach ($needs as $productId => $need) {
+                if (isset($map[$productId])) {
+                    // Unidade avulsa com pacote conversível: só falha se nem abrindo pacotes der.
+                    if (! in_array($productId, $plan['unmet'], true)) {
+                        continue;
+                    }
+
+                    $shownStock = $plan['reachable'][$productId] ?? 0;
+                } else {
+                    if ($need <= ($available[$productId] ?? 0)) {
+                        continue;
+                    }
+
+                    $shownStock = $available[$productId] ?? 0;
                 }
 
                 foreach ($rows as $row) {
@@ -142,8 +168,8 @@ class StoreTransitionRequest extends FormRequest
                     $isComponent = $row['parent'] !== null;
 
                     $payload = $isComponent
-                        ? ['product' => str_replace('|', ' ', $row['product_name']), 'stock' => $available]
-                        : ['stock' => $available];
+                        ? ['product' => str_replace('|', ' ', $row['product_name']), 'stock' => $shownStock]
+                        : ['stock' => $shownStock];
 
                     $key = $isComponent
                         ? 'transition.message.stock.insufficient.component'

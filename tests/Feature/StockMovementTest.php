@@ -328,6 +328,22 @@ class StockMovementTest extends TestCase
         $this->assertSame(12, $this->stockOf($a));
     }
 
+    public function test_item_created_without_the_new_columns_still_moves_stock(): void
+    {
+        $a = $this->product('Produto A', 10, null, 10);
+        $transition = Transition::create(['type' => 'SALE', 'subtotal' => 0]);
+
+        // Caminho que não passa pela tela (seeder, tinker, código futuro): sem direction/affects_stock.
+        TransitionItem::create([
+            'transition_id' => $transition->id,
+            'product_id' => $a->id,
+            'quantity' => 3,
+            'unit_price' => 10,
+        ]);
+
+        $this->assertSame(7, $this->stockOf($a));
+    }
+
     // ------------------------------------------------------------------ COMBOS: cadastro
 
     public function test_category_named_combo_is_recognised_ignoring_case_and_accents(): void

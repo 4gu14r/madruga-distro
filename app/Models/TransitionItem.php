@@ -30,6 +30,15 @@ class TransitionItem extends Model
         'affects_stock'
     ];
 
+    /**
+     * Valores padrão em memória (espelham os defaults do banco). Sem isso, um item criado sem informar
+     * estas colunas chegaria ao observer com affects_stock = null e não movimentaria o estoque.
+     */
+    protected $attributes = [
+        'direction' => 'IN',
+        'affects_stock' => true,
+    ];
+
     protected $casts = [
         'unit_price' => 'decimal:2',
         'quantity' => 'integer',
