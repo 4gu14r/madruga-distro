@@ -6,9 +6,11 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\SmartAppOrder;
 use App\Models\Stock;
+use App\Models\Transition;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class SmartAppSalesApiTest extends TestCase
@@ -168,4 +170,43 @@ class SmartAppSalesApiTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    public function test_regular_inventory_movements_cannot_consume_stock_reserved_by_smartapp(): void
+    {
+        $token = $this->salesToken();
+        $category = Category::factory()->create(['name' => 'Bebidas']);
+        $product = Product::factory()->create([
+            'name' => 'Produto reservado',
+            'category_id' => $category->id,
+            'sale_price' => 10,
+        ]);
+        Stock::create(['product_id' => $product->id, 'quantity' => 5]);
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'reservation-protection-001')
+            ->postJson('/api/v1/sales/orders', [
+                'items' => [['product_id' => $product->id, 'quantity' => 3]],
+            ])
+            ->assertCreated();
+
+        $this->expectException(ValidationException::class);
+
+        DB::transaction(function () use ($product): void {
+            $transition = Transition::query()->create([
+                'type' => 'SALE',
+                'supplier_id' => null,
+                'notes' => 'Venda manual de teste',
+                'subtotal' => 30,
+            ]);
+
+            $transition->items()->create([
+                'product_id' => $product->id,
+                'quantity' => 3,
+                'direction' => 'IN',
+                'unit_price' => 10,
+                'affects_stock' => true,
+            ]);
+        });
+    }
+
 }
