@@ -82,6 +82,7 @@ class SmartAppCatalogApiTest extends TestCase
             ])
             ->assertJsonFragment([
                 'name' => 'Produto esgotado',
+                'sale_price' => '9.90',
                 'available_quantity' => 0,
                 'is_available' => false,
                 'availability' => 'out_of_stock',
