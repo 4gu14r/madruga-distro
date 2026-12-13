@@ -1,15 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Category;
-use App\\Models\\Product;
-use App\\Models\\ProductComponent;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Validator;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductComponent;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class SmartAppCatalogController extends Controller
 {
@@ -103,6 +104,7 @@ class SmartAppCatalogController extends Controller
     }
 
     /**
+     * @param array<int, int> $reservedQuantities product_id => reserved quantity
      * @return array<string, mixed>
      */
     private function formatProduct(Product $product, array $reservedQuantities): array
@@ -121,15 +123,19 @@ class SmartAppCatalogController extends Controller
             // A combo without a configured composition must never be available for sale.
             $availableQuantity = $components->isEmpty()
                 ? 0
-                : $product->components->map(function (ProductComponent $component): int {
+                : $product->components->map(function (ProductComponent $component) use ($reservedQuantities): int {
                     $requiredQuantity = max(1, (int) $component->quantity);
-                    $componentStock = max(0, (int) ($component->component?->stocks->sum('quantity') ?? 0) - ($reservedQuantities[$component->component_id] ?? 0));
+                    $physicalStock = (int) ($component->component?->stocks->sum('quantity') ?? 0);
+                    $reservedStock = (int) ($reservedQuantities[$component->component_id] ?? 0);
+                    $componentStock = max(0, $physicalStock - $reservedStock);
 
                     return intdiv($componentStock, $requiredQuantity);
                 })->min();
         } else {
             $components = collect();
-            $availableQuantity = max(0, (int) $product->stocks->sum('quantity') - ($reservedQuantities[$product->id] ?? 0));
+            $physicalStock = (int) $product->stocks->sum('quantity');
+            $reservedStock = (int) ($reservedQuantities[$product->id] ?? 0);
+            $availableQuantity = max(0, $physicalStock - $reservedStock);
         }
 
         $availableQuantity = (int) $availableQuantity;
