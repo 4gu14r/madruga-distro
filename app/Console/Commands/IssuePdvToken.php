@@ -9,7 +9,7 @@ class IssuePdvToken extends Command
 {
     protected $signature = 'pdv:issue-token
                             {email : E-mail da conta que será vinculada ao terminal}
-                            {--name=Point Smart 2 : Nome identificador do token}
+                            {--name=Point-Smart-2 : Nome identificador do token}
                             {--days=90 : Validade do token em dias (1 a 365)}';
 
     protected $description = 'Emite um token Sanctum de leitura do catálogo para o PDV.';
@@ -53,7 +53,7 @@ class IssuePdvToken extends Command
         $this->line($issuedToken->plainTextToken);
         $this->newLine();
         $this->comment("Usuário: {$user->email}");
-        $this->comment("Expira em: ".$issuedToken->accessToken->expires_at?->toDateTimeString());
+        $this->comment('Expira em: '.$issuedToken->accessToken->expires_at?->toDateTimeString());
         $this->comment('Permissão: catalog:read (somente leitura do catálogo)');
 
         return self::SUCCESS;
