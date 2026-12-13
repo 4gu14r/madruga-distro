@@ -28,5 +28,16 @@
     "product.field.name": "Name",
     "product.field.category.id": "Category",
     "product.field.sale.price": "Sale Price",
-    "product.field.sale_price": "Sale Price"
+    "product.field.sale_price": "Sale Price",
+    "product.combo.title": "Combo composition",
+    "product.combo.hint": "Products taken from stock for each combo sold. The combo price is the Sale Price above.",
+    "product.combo.component": "Product",
+    "product.combo.quantity": "Quantity",
+    "product.combo.action": "Action",
+    "product.combo.add": "Add component",
+    "product.message.components.required": "A combo needs at least one component.",
+    "product.message.component.required": "Select the component product.",
+    "product.message.component.duplicate": "This product was already added to the composition.",
+    "product.message.component.quantity": "Enter a whole quantity greater than zero.",
+    "product.message.component.invalid": "A combo cannot contain itself or another combo."
 }

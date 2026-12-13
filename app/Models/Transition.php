@@ -17,6 +17,7 @@ class Transition extends Model
     protected $fillable = [
         'type',
         'supplier_id',
+        'notes',
         'subtotal'
     ];
 

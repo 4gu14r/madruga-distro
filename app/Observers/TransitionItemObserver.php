@@ -2,104 +2,113 @@
 
 namespace App\Observers;
 
-use App\Models\TransitionItem;
+use App\Enums\TransitionTypeEnum;
 use App\Models\Stock;
+use App\Models\Transition;
+use App\Models\TransitionItem;
 
+/**
+ * Único responsável por atualizar o estoque a partir dos itens de movimentação.
+ *
+ * O efeito de cada item é: sinal (definido pelo tipo da movimentação e, em ajustes, pela
+ * direção do próprio item) x quantidade. Itens com affects_stock = false (linha de combo, que
+ * só carrega o preço comercial) não alteram o estoque: quem baixa é cada componente do combo.
+ */
 class TransitionItemObserver
 {
-    /**
-     * Retorna 1 se o tipo soma no estoque, -1 se subtrai, ou 0 se ignorado.
-     */
-    private function getMultiplier(string $type): int
+    private function transitionType(TransitionItem $item): ?string
     {
-        // Força a string a ficar totalmente em caixa alta para a validação
-        return match (strtoupper(trim($type))) {
-            'PURCHASE', 'RETURN' => 1,
-            'SALE'               => -1,
-            'ADJUSTMENT'         => 1, // O sinal (+ ou -) já vem no input numérico
-            default              => 0,
-        };
+        $transition = $item->transition
+            ?? Transition::withTrashed()->find($item->transition_id);
+
+        return $transition?->type;
     }
 
     /**
-     * Handle the TransitionItem "created" event.
+     * Variação de estoque causada por um item (positivo soma, negativo subtrai).
      */
-    /**
-     * Handle the TransitionItem "created" event.
-     */
-    public function created(TransitionItem $transitionItem): void
+    private function effect(?string $type, ?string $direction, ?int $quantity, bool $affectsStock): int
     {
-        $transition = $transitionItem->transition ?? \App\Models\Transition::find($transitionItem->transition_id);
-        
-        if (!$transition) return;
+        if (! $affectsStock) {
+            return 0;
+        }
 
-        $multiplier = $this->getMultiplier($transition->type ?? '');
-        if ($multiplier === 0) return;
+        return TransitionTypeEnum::stockSign($type, $direction) * (int) $quantity;
+    }
 
-        $quantityChange = $transitionItem->quantity * $multiplier;
-
-        $stock = Stock::firstOrCreate(
-            ['product_id' => $transitionItem->product_id],
-            ['quantity' => 0]
+    public function created(TransitionItem $item): void
+    {
+        $effect = $this->effect(
+            $this->transitionType($item),
+            $item->direction,
+            $item->quantity,
+            (bool) $item->affects_stock
         );
 
-        $stock->increment('quantity', $quantityChange);
+        if ($effect === 0) {
+            return;
+        }
+
+        Stock::firstOrCreate(
+            ['product_id' => $item->product_id],
+            ['quantity' => 0]
+        )->increment('quantity', $effect);
     }
 
-    /**
-     * Handle the TransitionItem "updated" event.
-     */
-    public function updated(TransitionItem $transitionItem): void
+    public function updated(TransitionItem $item): void
     {
-        $transition = $transitionItem->transition ?? \App\Models\Transition::find($transitionItem->transition_id);
-        $multiplier = $this->getMultiplier($transition->type ?? '');
-        if ($multiplier === 0) return;
+        $type = $this->transitionType($item);
 
-        if ($transitionItem->isDirty('product_id')) {
-            $oldProductId = $transitionItem->getOriginal('product_id');
-            $oldQuantity = $transitionItem->getOriginal('quantity');
+        $oldEffect = $this->effect(
+            $type,
+            $item->getOriginal('direction'),
+            $item->getOriginal('quantity'),
+            (bool) $item->getOriginal('affects_stock')
+        );
 
-            // Estorna o produto antigo
-            $oldStock = Stock::where('product_id', $oldProductId)->first();
-            if ($oldStock) {
-                $oldStock->decrement('quantity', $oldQuantity * $multiplier);
+        $newEffect = $this->effect($type, $item->direction, $item->quantity, (bool) $item->affects_stock);
+
+        $oldProductId = $item->getOriginal('product_id');
+
+        if ((int) $oldProductId !== (int) $item->product_id) {
+            // Estorna o produto antigo e aplica no novo.
+            if ($oldEffect !== 0) {
+                Stock::where('product_id', $oldProductId)->first()?->decrement('quantity', $oldEffect);
             }
 
-            // Atualiza o novo produto
-            $newStock = Stock::firstOrCreate(
-                ['product_id' => $transitionItem->product_id],
-                ['quantity' => 0]
-            );
-            $newStock->increment('quantity', $transitionItem->quantity * $multiplier);
-        } else {
-            $oldQuantity = $transitionItem->getOriginal('quantity');
-            $newQuantity = $transitionItem->quantity;
-            $difference = ($newQuantity - $oldQuantity) * $multiplier;
-
-            if ($difference !== 0) {
-                $stock = Stock::firstOrCreate(
-                    ['product_id' => $transitionItem->product_id],
+            if ($newEffect !== 0) {
+                Stock::firstOrCreate(
+                    ['product_id' => $item->product_id],
                     ['quantity' => 0]
-                );
-                $stock->increment('quantity', $difference);
+                )->increment('quantity', $newEffect);
             }
+
+            return;
+        }
+
+        $difference = $newEffect - $oldEffect;
+
+        if ($difference !== 0) {
+            Stock::firstOrCreate(
+                ['product_id' => $item->product_id],
+                ['quantity' => 0]
+            )->increment('quantity', $difference);
         }
     }
 
-    /**
-     * Handle the TransitionItem "deleted" event.
-     */
-    public function deleted(TransitionItem $transitionItem): void
+    public function deleted(TransitionItem $item): void
     {
-        $transition = $transitionItem->transition ?? \App\Models\Transition::find($transitionItem->transition_id);
-        $multiplier = $this->getMultiplier($transition->type ?? '');
-        if ($multiplier === 0) return;
+        $effect = $this->effect(
+            $this->transitionType($item),
+            $item->direction,
+            $item->quantity,
+            (bool) $item->affects_stock
+        );
 
-        $quantityChange = $transitionItem->quantity * $multiplier;
-
-        $stock = Stock::where('product_id', $transitionItem->product_id)->first();
-        if ($stock) {
-            $stock->decrement('quantity', $quantityChange);
+        if ($effect === 0) {
+            return;
         }
+
+        Stock::where('product_id', $item->product_id)->first()?->decrement('quantity', $effect);
     }
 }

@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useForm, Head, Link, router } from '@inertiajs/vue3';
 import { trans as __ } from 'laravel-vue-i18n';
 import { computed, watch, ref } from 'vue';
+import { ArrowUpIcon, ArrowDownIcon } from '@heroicons/vue/20/solid';
 
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -135,13 +136,16 @@ const getGlobalIndex = (localIndex: number) => {
 const form = useForm({
     type: props.item?.type ?? '',
     supplier_id: props.item?.supplier_id ?? '',
+    notes: props.item?.notes ?? '',
     subtotal: props.item?.subtotal ?? 0,
-    items: props.item?.items?.map((i: any) => ({
-        ...i,
+    items: (props.item?.items?.map((i: any) => ({
+        product_id: i.product_id,
+        quantity: i.quantity,
+        direction: i.direction ?? 'IN',
         unit_price: formatPriceInput(i.unit_price)
     })) ?? [
-        { product_id: '', quantity: 1, unit_price: formatPriceInput(0) }
-    ],
+        { product_id: '', quantity: 1, direction: 'IN', unit_price: formatPriceInput(0) }
+    ]) as any[],
 });
 
 const isPurchase = computed(() => {
@@ -157,6 +161,62 @@ const isPurchase = computed(() => {
 watch(isPurchase, (newValue) => {
     if (!newValue) {
         form.supplier_id = '';
+    }
+});
+
+const normalizedType = computed(() => String(form.type ?? '').toLowerCase());
+
+// Ajuste: cada item tem sua própria direção (entrada/saída), não há preço e a observação é obrigatória.
+const isAdjustment = computed(() => normalizedType.value === 'adjustment');
+
+// Combos só existem em vendas.
+const isSale = computed(() => normalizedType.value === 'sale');
+
+const findProduct = (productId: any) =>
+    (props.products ?? []).find(p => String(p.id) === String(productId));
+
+const isComboItem = (item: any): boolean => !!item.product_id && !!findProduct(item.product_id)?.is_combo;
+
+// Em vendas todos os produtos aparecem; nos demais tipos os combos ficam de fora.
+const productOptions = computed(() =>
+    (props.products ?? [])
+        .filter(p => isSale.value || !p.is_combo)
+        .map(p => ({ value: p.id, label: p.name || p.id }))
+);
+
+// Componentes exibidos sob a linha do combo: quantidade cadastrada x quantidade de combos vendidos.
+// São apenas exibição; o servidor regera os componentes a partir do cadastro ao salvar.
+const componentRows = (item: any): Array<{ name: string; quantity: number }> => {
+    if (!isSale.value || !isComboItem(item)) return [];
+
+    const combos = Math.max(0, Number(item.quantity) || 0);
+
+    return (findProduct(item.product_id)?.components ?? []).map((c: any) => ({
+        name: c.name,
+        quantity: c.quantity * combos,
+    }));
+};
+
+const setDirection = (globalIndex: number, direction: 'IN' | 'OUT') => {
+    form.items[globalIndex].direction = direction;
+};
+
+// Ao sair de "Venda", combos já selecionados são limpos (combo só pode ser vendido).
+watch(isSale, (sale) => {
+    if (sale) return;
+
+    form.items.forEach((item: any) => {
+        if (isComboItem(item)) {
+            item.product_id = '';
+            item.unit_price = formatPriceInput(0);
+        }
+    });
+});
+
+// Observação só existe em ajustes.
+watch(isAdjustment, (adjustment) => {
+    if (!adjustment) {
+        form.notes = '';
     }
 });
 
@@ -188,6 +248,7 @@ const addItem = () => {
     form.items.push({
         product_id: '',
         quantity: 1,
+        direction: 'IN',
         unit_price: formatPriceInput(0)
     });
 
@@ -208,7 +269,7 @@ const getItemError = (globalIndex: number, field: string) => {
     const targetKey = `items.${globalIndex}.${field}`;
     let rawError = form.errors[targetKey as keyof typeof form.errors] || null;
 
-    if (!rawError) return null;
+    if (!rawError) return undefined;
 
     if (rawError.includes('|')) {
         const [translationKey, jsonParams] = rawError.split('|');
@@ -231,6 +292,10 @@ const getItemError = (globalIndex: number, field: string) => {
 };
 
 const calculatedSubtotal = computed(() => {
+    // Ajustes não têm valor financeiro.
+    if (isAdjustment.value) return 0;
+
+    // O combo entra com o preço cadastrado dele; os componentes não têm preço e não somam nada.
     return form.items.reduce((total: number, item: any) => {
         const price = parseCurrencyString(item.unit_price);
 
@@ -245,9 +310,11 @@ watch(calculatedSubtotal, (newValue) => {
 const submit = () => {
     form.transform((data) => ({
         ...data,
-        items: data.items.map(item => ({
-            ...item,
-            unit_price: parseCurrencyString(item.unit_price)
+        items: data.items.map((item: any) => ({
+            product_id: item.product_id,
+            quantity: item.quantity,
+            direction: item.direction,
+            unit_price: isAdjustment.value ? 0 : parseCurrencyString(item.unit_price)
         }))
     }));
 
@@ -352,6 +419,21 @@ const destroy = () => {
                                 </div>
                             </div>
 
+                            <div v-if="isAdjustment" class="mt-6">
+                                <InputLabel for="notes" :value="__('transition.field.notes')" />
+
+                                <textarea
+                                    id="notes"
+                                    v-model="form.notes"
+                                    rows="3"
+                                    maxlength="1000"
+                                    :placeholder="__('transition.notes.placeholder')"
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:focus:border-indigo-600 dark:focus:ring-indigo-600"
+                                />
+
+                                <InputError class="mt-2" :message="form.errors.notes ? __(form.errors.notes) : ''" />
+                            </div>
+
                             <div class="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
                                 <div class="flex justify-between items-center mb-4">
                                     <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
@@ -372,8 +454,9 @@ const destroy = () => {
 
                                 <div class="hidden md:grid grid-cols-12 gap-4 px-4 py-2 bg-gray-50 dark:bg-gray-700/40 rounded-t-lg font-medium text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider border border-gray-200 dark:border-gray-700">
                                     <div class="md:col-span-5">{{ __('transition.item.field.product.id') }}</div>
+                                    <div v-if="isAdjustment" class="md:col-span-3">{{ __('transition.item.field.direction') }}</div>
                                     <div class="md:col-span-3">{{ __('transition.item.field.quantity') }}</div>
-                                    <div class="md:col-span-3">{{ __('transition.item.field.unit.price') }}</div>
+                                    <div v-if="!isAdjustment" class="md:col-span-3">{{ __('transition.item.field.unit.price') }}</div>
                                     <div class="md:col-span-1 text-center">{{ __('transition.item.action') }}</div>
                                 </div>
 
@@ -395,13 +478,64 @@ const destroy = () => {
                                                 :id="'product_' + getGlobalIndex(localIndex)"
                                                 v-model="item.product_id"
                                                 @update:modelValue="handleProductChange(localIndex)"
-                                                :options="(props.products ?? []).map(p => ({ value: p.id, label: p.name || p.id }))"
+                                                :options="productOptions"
                                                 class="block w-full"
                                             />
+
+                                            <span
+                                                v-if="isSale && isComboItem(item)"
+                                                class="mt-1 inline-flex items-center rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-blue-800 dark:bg-blue-900/40 dark:text-blue-300"
+                                            >
+                                                {{ __('transition.item.combo.badge') }}
+                                            </span>
 
                                             <InputError
                                                 class="mt-1"
                                                 :message="getItemError(getGlobalIndex(localIndex), 'product_id')"
+                                            />
+                                        </div>
+
+                                        <div v-if="isAdjustment" class="md:col-span-3">
+                                            <InputLabel
+                                                :value="__('transition.item.field.direction')"
+                                                class="block md:hidden mb-1"
+                                            />
+
+                                            <div class="inline-flex w-full overflow-hidden rounded-md border border-gray-300 shadow-sm dark:border-gray-700" role="group">
+                                                <button
+                                                    type="button"
+                                                    @click="setDirection(getGlobalIndex(localIndex), 'IN')"
+                                                    :aria-pressed="item.direction !== 'OUT'"
+                                                    :class="[
+                                                        'flex flex-1 items-center justify-center gap-1 px-3 py-2 text-sm font-medium transition',
+                                                        item.direction !== 'OUT'
+                                                            ? 'bg-emerald-600 text-white'
+                                                            : 'bg-white text-gray-600 hover:bg-gray-50 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800'
+                                                    ]"
+                                                >
+                                                    <ArrowUpIcon class="h-4 w-4" />
+                                                    {{ __('transition.item.direction.in') }}
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    @click="setDirection(getGlobalIndex(localIndex), 'OUT')"
+                                                    :aria-pressed="item.direction === 'OUT'"
+                                                    :class="[
+                                                        'flex flex-1 items-center justify-center gap-1 border-l border-gray-300 px-3 py-2 text-sm font-medium transition dark:border-gray-700',
+                                                        item.direction === 'OUT'
+                                                            ? 'bg-red-600 text-white'
+                                                            : 'bg-white text-gray-600 hover:bg-gray-50 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800'
+                                                    ]"
+                                                >
+                                                    <ArrowDownIcon class="h-4 w-4" />
+                                                    {{ __('transition.item.direction.out') }}
+                                                </button>
+                                            </div>
+
+                                            <InputError
+                                                class="mt-1"
+                                                :message="getItemError(getGlobalIndex(localIndex), 'direction')"
                                             />
                                         </div>
 
@@ -427,7 +561,7 @@ const destroy = () => {
                                             />
                                         </div>
 
-                                        <div class="md:col-span-3">
+                                        <div v-if="!isAdjustment" class="md:col-span-3">
                                             <InputLabel
                                                 :for="'price_' + getGlobalIndex(localIndex)"
                                                 :value="__('transition.item.field.unit.price')"
@@ -441,8 +575,11 @@ const destroy = () => {
                                                     :id="'price_' + getGlobalIndex(localIndex)"
                                                     type="text"
                                                     :model-value="item.unit_price"
+                                                    :readonly="isSale && isComboItem(item)"
+                                                    :title="isSale && isComboItem(item) ? __('transition.item.combo.price.locked') : undefined"
                                                     @input="handlePriceInput($event, getGlobalIndex(localIndex))"
                                                     class="block w-full border-0 bg-transparent text-right font-mono shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
+                                                    :class="{ 'cursor-not-allowed opacity-80': isSale && isComboItem(item) }"
                                                     :mask="null"
                                                 />
                                             </div>
@@ -463,6 +600,22 @@ const destroy = () => {
                                                 <span class="md:hidden">{{ __('transition.action.remove') }}</span>
                                                 <span class="hidden md:inline" title="Excluir item">✕</span>
                                             </button>
+                                        </div>
+
+                                        <!-- Componentes do combo: só exibição (estoque baixado por componente, preço pertence ao combo) -->
+                                        <div
+                                            v-if="componentRows(item).length"
+                                            class="md:col-span-12 ml-2 md:ml-4 space-y-1 border-l-2 border-blue-400/60 pl-4 dark:border-blue-500/40"
+                                        >
+                                            <div
+                                                v-for="(component, componentIndex) in componentRows(item)"
+                                                :key="componentIndex"
+                                                class="grid grid-cols-12 gap-4 text-sm text-gray-500 dark:text-gray-400"
+                                            >
+                                                <div class="col-span-12 md:col-span-5">↳ {{ component.name }}</div>
+                                                <div class="col-span-5 md:col-span-3">{{ component.quantity }} un</div>
+                                                <div class="col-span-7 md:col-span-3 italic">{{ __('transition.item.combo.included') }}</div>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -496,7 +649,7 @@ const destroy = () => {
                                     </div>
                                 </div>
 
-                                <div class="mt-4 flex justify-end">
+                                <div v-if="!isAdjustment" class="mt-4 flex justify-end">
                                     <div class="w-full md:w-1/3 bg-gray-50 dark:bg-gray-700/20 p-4 rounded-lg border border-gray-100 dark:border-gray-700/50">
                                         <InputLabel
                                             for="subtotal"

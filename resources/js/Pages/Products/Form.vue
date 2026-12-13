@@ -41,6 +41,10 @@ interface Props {
         delete: boolean;
     };
     enums?: any;
+    // IDs das categorias que representam combos (categoria "Combo"/"Combos").
+    comboCategoryIds?: number[];
+    // Produtos que podem ser usados como componente (não inclui combos).
+    componentOptions?: Array<{ value: number; label: string }>;
 }
 
 const props = defineProps<Props>();
@@ -103,7 +107,69 @@ const form = useForm({
     name: props.item?.name ?? '',
     category_id: props.item?.category_id ?? '',
     sale_price: formatStoredMoney(props.item?.sale_price),
+    components: (props.item?.components?.map((c: any) => ({
+        product_id: c.component_id,
+        quantity: c.quantity,
+    })) ?? []) as Array<{ product_id: any; quantity: any }>,
 });
+
+// ----- Combo: definido pela categoria do produto -----
+const normalizeName = (name: string): string =>
+    name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+const isComboName = (name: string): boolean => ['combo', 'combos'].includes(normalizeName(name));
+
+const isCombo = ref<boolean>(
+    props.comboCategoryIds?.includes(Number(props.item?.category_id)) ?? false
+);
+
+// Resolve se a categoria escolhida é combo. Categorias criadas agora (no próprio seletor)
+// ainda não estão na lista inicial, então o nome é consultado no endpoint de categorias.
+const resolveIsCombo = async () => {
+    const id = Number(form.category_id);
+
+    if (!id) {
+        isCombo.value = false;
+        return;
+    }
+
+    if (props.comboCategoryIds?.includes(id)) {
+        isCombo.value = true;
+        return;
+    }
+
+    try {
+        const response = await (window as any).axios.get('/lookups/category', {
+            params: { q: '', limit: 100 },
+        });
+        const found = (response.data?.data ?? []).find((o: any) => Number(o.id) === id);
+        isCombo.value = !!found && isComboName(String(found.label));
+    } catch (e) {
+        isCombo.value = false;
+    }
+};
+
+watch(() => form.category_id, resolveIsCombo, { immediate: true });
+
+// Ao virar combo, já abre uma linha de componente em branco.
+watch(isCombo, (combo) => {
+    if (combo && form.components.length === 0) {
+        addComponent();
+    }
+});
+
+const addComponent = () => {
+    form.components.push({ product_id: '', quantity: 1 });
+};
+
+const removeComponent = (index: number) => {
+    form.components.splice(index, 1);
+};
+
+const componentError = (index: number, field: 'product_id' | 'quantity'): string => {
+    const message = (form.errors as any)[`components.${index}.${field}`];
+    return message ? __(message) : '';
+};
 
 // Manipula a digitação do campo de moeda.
 const handleCurrencyInput = (fieldName: string, event: Event) => {
@@ -124,6 +190,11 @@ const submit = () => {
             payload[field.name] = unformatMoney(payload[field.name]);
         }
     });
+
+    // Composição só vale para combos; para os demais produtos nada é enviado.
+    payload.components = isCombo.value
+        ? form.components.map(c => ({ product_id: c.product_id, quantity: c.quantity }))
+        : [];
 
     // Injeta os dados modificados.
     form.transform(() => payload);
@@ -254,6 +325,91 @@ watch(() => form.errors, (newErrors) => {
                                         class="mt-2"
                                         :message="form.errors[field.name]"
                                     />
+                                </div>
+                            </div>
+
+                            <!-- Composição do combo: aparece só quando a categoria é Combo -->
+                            <div v-if="isCombo" class="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
+                                <div class="flex justify-between items-start gap-4 mb-4">
+                                    <div>
+                                        <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
+                                            {{ __('product.combo.title') }}
+                                        </h3>
+                                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                            {{ __('product.combo.hint') }}
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        @click="addComponent"
+                                        class="inline-flex shrink-0 items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-500"
+                                    >
+                                        + {{ __('product.combo.add') }}
+                                    </button>
+                                </div>
+
+                                <InputError class="mb-3" :message="(form.errors as any).components ? __((form.errors as any).components) : ''" />
+
+                                <div class="hidden md:grid grid-cols-12 gap-4 px-4 py-2 bg-gray-50 dark:bg-gray-700/40 rounded-t-lg font-medium text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider border border-gray-200 dark:border-gray-700">
+                                    <div class="md:col-span-7">{{ __('product.combo.component') }}</div>
+                                    <div class="md:col-span-4">{{ __('product.combo.quantity') }}</div>
+                                    <div class="md:col-span-1 text-center">{{ __('product.combo.action') }}</div>
+                                </div>
+
+                                <div class="border border-t-0 md:border-t border-gray-200 dark:border-gray-700 rounded-b-lg p-4 bg-gray-50/20 dark:bg-gray-900/10 space-y-4">
+                                    <div
+                                        v-for="(component, index) in form.components"
+                                        :key="index"
+                                        class="relative grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
+                                        :style="{ zIndex: form.components.length - index }"
+                                    >
+                                        <div class="md:col-span-7">
+                                            <InputLabel
+                                                :for="'component_' + index"
+                                                :value="__('product.combo.component')"
+                                                class="block md:hidden mb-1"
+                                            />
+
+                                            <SelectInput
+                                                :id="'component_' + index"
+                                                v-model="component.product_id"
+                                                :options="props.componentOptions ?? []"
+                                                class="block w-full"
+                                            />
+
+                                            <InputError class="mt-1" :message="componentError(index, 'product_id')" />
+                                        </div>
+
+                                        <div class="md:col-span-4">
+                                            <InputLabel
+                                                :for="'component_quantity_' + index"
+                                                :value="__('product.combo.quantity')"
+                                                class="block md:hidden mb-1"
+                                            />
+
+                                            <TextInput
+                                                :id="'component_quantity_' + index"
+                                                type="number"
+                                                min="1"
+                                                v-model="component.quantity"
+                                                class="block w-full"
+                                                :mask="null"
+                                            />
+
+                                            <InputError class="mt-1" :message="componentError(index, 'quantity')" />
+                                        </div>
+
+                                        <div class="md:col-span-1 text-right md:text-center pt-1 md:pt-2">
+                                            <button
+                                                type="button"
+                                                @click="removeComponent(index)"
+                                                class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 font-medium text-sm"
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 

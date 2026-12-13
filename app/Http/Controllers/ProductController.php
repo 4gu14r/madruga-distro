@@ -12,6 +12,7 @@ use Inertia\Response;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ProductController extends Controller
@@ -62,6 +63,8 @@ class ProductController extends Controller
         return Inertia::render('Products/Form', [
             'isEdit' => false,
             'advancedFields' => ProductSchema::fields(),
+            'comboCategoryIds' => Product::comboCategoryIds(),
+            'componentOptions' => $this->componentOptions(),
             'can' => [
                 'create' => Auth::user()->can('create', Product::class),
                 'edit' => Auth::user()->can('product.action.edit'),
@@ -79,8 +82,13 @@ class ProductController extends Controller
         Gate::authorize('create', Product::class);
 
         $data = $request->validated();
+        $components = $data['components'] ?? [];
+        unset($data['components']);
 
-        Product::create($data);
+        DB::transaction(function () use ($data, $components) {
+            $product = Product::create($data);
+            $this->syncComponents($product, $components);
+        });
 
         return redirect()->route('products.index')
             ->with('success', 'product.message.create.success');
@@ -92,7 +100,7 @@ class ProductController extends Controller
     public function edit($id): Response
     {
         $item = Product::query()
-            ->with(['category'])
+            ->with(['category', 'components'])
             ->findOrFail($id);
 
         Gate::authorize('update', $item);
@@ -101,6 +109,8 @@ class ProductController extends Controller
             'item' => $item,
             'isEdit' => true,
             'advancedFields' => ProductSchema::fields(),
+            'comboCategoryIds' => Product::comboCategoryIds(),
+            'componentOptions' => $this->componentOptions($item->id),
             'can' => [
                 'create' => Auth::user()->can('create', Product::class),
                 'edit' => Auth::user()->can('update', $item),
@@ -121,7 +131,13 @@ class ProductController extends Controller
         Gate::authorize('update', $item);
 
         $data = $request->validated();
-        $item->update($data);
+        $components = $data['components'] ?? [];
+        unset($data['components']);
+
+        DB::transaction(function () use ($item, $data, $components) {
+            $item->update($data);
+            $this->syncComponents($item, $components);
+        });
 
         return redirect()->route('products.index')
             ->with('success', 'product.message.update.success');
@@ -160,4 +176,39 @@ class ProductController extends Controller
             ->with('success', 'product.message.bulk.delete.success');
     }
 
+    /**
+     * Mantém a composição de acordo com a categoria: combos guardam seus componentes;
+     * se o produto deixou de ser combo (ou nunca foi), qualquer composição é removida.
+     */
+    private function syncComponents(Product $product, array $components): void
+    {
+        $product->components()->delete();
+
+        if (! $product->isCombo()) {
+            return;
+        }
+
+        foreach ($components as $component) {
+            $product->components()->create([
+                'component_id' => $component['product_id'],
+                'quantity' => $component['quantity'],
+            ]);
+        }
+    }
+
+    /**
+     * Produtos que podem ser componentes: qualquer produto que não seja combo (nem o próprio).
+     */
+    private function componentOptions(?int $exceptId = null): array
+    {
+        $comboCategoryIds = Product::comboCategoryIds();
+
+        return Product::query()
+            ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
+            ->whereNotIn('category_id', $comboCategoryIds ?: [0])
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (Product $product) => ['value' => $product->id, 'label' => $product->name])
+            ->all();
+    }
 }

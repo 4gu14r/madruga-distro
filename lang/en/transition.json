@@ -33,5 +33,14 @@
     "transition.enums.ADJUSTMENT": "Adjustment",
     "transition.field.supplier.id": "Supplier",
     "transition.field.subtotal": "Subtotal",
-    "transition.message.stock.insufficient": "Stock insufficient. Current stock: :stock"
+    "transition.message.stock.insufficient": "Stock insufficient. Current stock: :stock",
+    "transition.field.notes": "Notes",
+    "transition.notes.placeholder": "Explain the reason for the adjustment (e.g. stock count, loss, breakage)",
+    "transition.message.notes.required": "Enter the notes explaining the reason for the adjustment.",
+    "transition.message.notes.max": "The notes may not be longer than 1000 characters.",
+    "transition.message.direction.required": "Choose whether the item is an entry or an exit.",
+    "transition.message.combo.only.sale": "Combos can only be used in sales.",
+    "transition.message.combo.empty": "This combo has no valid composition registered. Review the product.",
+    "transition.message.stock.insufficient.component": "Insufficient stock of :product. Current stock: :stock",
+    "transition.action.remove": "Remove item"
 }
