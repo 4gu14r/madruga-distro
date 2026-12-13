@@ -8,7 +8,7 @@ use App\\Models\\Product;
 use App\\Models\\ProductComponent;
 use Illuminate\\Http\\JsonResponse;
 use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Validator;
+use Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Validator;
 use Illuminate\\Validation\\Rule;
 
 class SmartAppCatalogController extends Controller
@@ -53,7 +53,7 @@ class SmartAppCatalogController extends Controller
         $perPage = (int) ($filters['per_page'] ?? 50);
         $search = trim((string) ($filters['q'] ?? ''));
 
-        $products = Product::query()
+        $paginator = Product::query()
             ->with([
                 'category:id,name',
                 'stocks:id,product_id,quantity',
@@ -70,8 +70,34 @@ class SmartAppCatalogController extends Controller
             })
             ->when(isset($filters['category_id']), fn ($query) => $query->where('category_id', $filters['category_id']))
             ->orderBy('name')
-            ->paginate($perPage)
-            ->through(fn (Product $product) => $this->formatProduct($product));
+            ->paginate($perPage);
+
+        $stockProductIds = $paginator->getCollection()
+            ->flatMap(fn (Product $product) => array_merge(
+                [$product->id],
+                $product->components->pluck('component_id')->all()
+            ))
+            ->unique()
+            ->values();
+
+        $reservedQuantities = [];
+
+        if ($stockProductIds->isNotEmpty()) {
+            $reservedQuantities = DB::table('smart_app_stock_reservations as reservations')
+                ->join('smart_app_orders as orders', 'orders.id', '=', 'reservations.smart_app_order_id')
+                ->whereIn('reservations.product_id', $stockProductIds)
+                ->where('orders.status', 'awaiting_payment')
+                ->where('orders.expires_at', '>', now())
+                ->groupBy('reservations.product_id')
+                ->selectRaw('reservations.product_id, SUM(reservations.quantity) as reserved_quantity')
+                ->pluck('reserved_quantity', 'reservations.product_id')
+                ->map(fn ($quantity) => (int) $quantity)
+                ->all();
+        }
+
+        $products = $paginator->through(
+            fn (Product $product) => $this->formatProduct($product, $reservedQuantities)
+        );
 
         return response()->json($products);
     }
@@ -79,7 +105,7 @@ class SmartAppCatalogController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function formatProduct(Product $product): array
+    private function formatProduct(Product $product, array $reservedQuantities): array
     {
         $isCombo = Product::isComboCategoryName($product->category?->name);
 
@@ -97,13 +123,13 @@ class SmartAppCatalogController extends Controller
                 ? 0
                 : $product->components->map(function (ProductComponent $component): int {
                     $requiredQuantity = max(1, (int) $component->quantity);
-                    $componentStock = max(0, (int) ($component->component?->stocks->sum('quantity') ?? 0));
+                    $componentStock = max(0, (int) ($component->component?->stocks->sum('quantity') ?? 0) - ($reservedQuantities[$component->component_id] ?? 0));
 
                     return intdiv($componentStock, $requiredQuantity);
                 })->min();
         } else {
             $components = collect();
-            $availableQuantity = max(0, (int) $product->stocks->sum('quantity'));
+            $availableQuantity = max(0, (int) $product->stocks->sum('quantity') - ($reservedQuantities[$product->id] ?? 0));
         }
 
         $availableQuantity = (int) $availableQuantity;
