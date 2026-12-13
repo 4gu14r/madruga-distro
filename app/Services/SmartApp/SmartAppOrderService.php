@@ -1,24 +1,24 @@
 <?php
 
-namespace App\Services\SmartApp;
+namespace App\\Services\\SmartApp;
 
-use App\Enums\TransitionTypeEnum;
-use App\Models\Product;
-use App\Models\ProductComponent;
-use App\Models\SmartAppOrder;
-use App\Models\Stock;
-use App\Services\Stock\PackConversion;
-use App\Services\Transition\TransitionItemBuilder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Str;
+use App\\Enums\\TransitionTypeEnum;
+use App\\Models\\Product;
+use App\\Models\\ProductComponent;
+use App\\Models\\SmartAppOrder;
+use App\\Models\\Stock;
+use App\\Services\\Stock\\PackConversion;
+use App\\Services\\Transition\\TransitionItemBuilder;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Validation\\ValidationException;
+use Illuminate\\Support\\Str;
 
 class SmartAppOrderService
 {
     public function create(int $tokenId, string $idempotencyKey, array $items): array
     {
         return DB::transaction(function () use ($tokenId, $idempotencyKey, $items): array {
-            // Serializa criações feitas pelo mesmo terminal, inclusive quando a chave ainda não existe.
+            // Serialize order creation per terminal, even when the idempotency key does not exist yet.
             $token = DB::table('personal_access_tokens')
                 ->where('id', $tokenId)
                 ->lockForUpdate()
@@ -51,7 +51,7 @@ class SmartAppOrderService
                 ->unique()
                 ->values();
 
-            // Mantém preço, categoria e composição estáveis durante a criação do pedido.
+            // Keep price, category, and composition stable while the order is being created.
             Product::query()
                 ->whereIn('id', $productIds)
                 ->orderBy('id')
@@ -76,7 +76,7 @@ class SmartAppOrderService
                 ]);
             }
 
-            // O preço informado pelo terminal é descartado. O preço comercial vem do banco.
+            // Ignore any price sent by the terminal and use the database sale price.
             $trustedItems = collect($items)->map(function (array $item) use ($products): array {
                 $product = $products->get((int) $item['product_id']);
 
@@ -150,11 +150,11 @@ class SmartAppOrderService
     }
 
     /**
-     * Reserva estoque físico e, quando aplicável, os pacotes que serão abertos
-     * para completar a quantidade de unidades avulsas.
+     * Reserve physical stock and, when required, the packages that must be opened
+     * to fulfill a sale measured in loose units.
      *
-     * @param array<int, int> $needs product_id => quantidade consumida
-     * @return array<int, int> product_id => quantidade reservada
+     * @param array<int, int> $needs product_id => consumed quantity
+     * @return array<int, int> product_id => reserved quantity
      */
     private function reserveStock(array $needs): array
     {
@@ -178,8 +178,7 @@ class SmartAppOrderService
         $involved = array_values(array_unique($involved));
         sort($involved);
 
-        // O bloqueio na linha do produto funciona como ponto de serialização mesmo quando
-        // ainda não existe uma linha de estoque para aquele produto.
+        // Lock the product row as a serialization point, even when no stock row exists yet.
         Product::query()
             ->whereIn('id', $involved)
             ->orderBy('id')
