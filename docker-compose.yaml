@@ -28,6 +28,7 @@ services:
       APP_ENV: local
       APP_DEBUG: "true"
       DB_CONNECTION: pgsql
+      DB_URL: ""
       DB_HOST: db
       DB_PORT: "5432"
       DB_DATABASE: madruga_dev
