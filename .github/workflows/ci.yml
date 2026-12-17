@@ -90,9 +90,8 @@ jobs:
         run: php artisan test --filter=DatabaseDriverCompatibilityTest
 
   legacy-application-suite:
-    name: Existing application suite (known baseline failures)
+    name: Complete application test suite
     runs-on: ubuntu-latest
-    continue-on-error: true
     env:
       APP_ENV: testing
       APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

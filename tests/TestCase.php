@@ -2,9 +2,11 @@
 
 namespace Tests;
 
+use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use RuntimeException;
+use Spatie\Permission\Models\Permission;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -59,6 +61,26 @@ abstract class TestCase extends BaseTestCase
         }
 
         return $app;
+    }
+
+    /**
+     * Create an authenticated test user with only the permissions required by a test.
+     *
+     * This keeps feature tests aligned with the application's real Spatie permission
+     * checks instead of bypassing policies or relying on a development seeder.
+     *
+     * @param array<int, string> $permissionNames
+     */
+    protected function createUserWithPermissions(array $permissionNames): User
+    {
+        $user = User::factory()->create();
+
+        $permissions = collect($permissionNames)
+            ->map(fn (string $name) => Permission::findOrCreate($name, 'web'));
+
+        $user->givePermissionTo($permissions);
+
+        return $user;
     }
 
     protected function setUp(): void

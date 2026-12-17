@@ -15,9 +15,14 @@ class ResolvesClientIpTest extends TestCase
 
         $resolver = new class {
             use \App\Traits\ResolvesClientIp;
+
+            public function resolve(Request $request): string
+            {
+                return $this->resolveClientIp($request);
+            }
         };
 
-        $this->assertSame('203.0.113.45', $resolver->resolveClientIp($request));
+        $this->assertSame('203.0.113.45', $resolver->resolve($request));
     }
 
     public function test_resolves_ipv4_from_x_real_ip(): void
@@ -28,9 +33,14 @@ class ResolvesClientIpTest extends TestCase
 
         $resolver = new class {
             use \App\Traits\ResolvesClientIp;
+
+            public function resolve(Request $request): string
+            {
+                return $this->resolveClientIp($request);
+            }
         };
 
-        $this->assertSame('203.0.113.45', $resolver->resolveClientIp($request));
+        $this->assertSame('203.0.113.45', $resolver->resolve($request));
     }
 
     public function test_unwraps_ipv4_mapped_ipv6(): void
@@ -40,19 +50,6 @@ class ResolvesClientIpTest extends TestCase
         ]);
 
         $resolver = new class {
-            use \App\Traits\ResolvesClientIp;
-        };
-
-        $this->assertSame('203.0.113.45', $resolver->resolveClientIp($request));
-    }
-
-    public function test_returns_ipv6_when_only_ipv6_is_available_and_external_fallback_fails(): void
-    {
-        $request = Request::create('/', 'GET', [], [], [], [
-            'REMOTE_ADDR' => '2804:d59:a409:f500:9ce9:bebb:57b:af32',
-        ]);
-
-        $mock = new class {
             use \App\Traits\ResolvesClientIp;
 
             public function resolve(Request $request): string
@@ -66,7 +63,30 @@ class ResolvesClientIpTest extends TestCase
             }
         };
 
-        $this->assertSame('2804:d59:a409:f500:9ce9:bebb:57b:af32', $mock->resolve($request));
+        $this->assertSame('203.0.113.45', $resolver->resolve($request));
+    }
+
+    public function test_returns_ipv6_when_only_ipv6_is_available_and_external_fallback_fails(): void
+    {
+        $request = Request::create('/', 'GET', [], [], [], [
+            'REMOTE_ADDR' => '2804:d59:a409:f500:9ce9:bebb:57b:af32',
+        ]);
+
+        $resolver = new class {
+            use \App\Traits\ResolvesClientIp;
+
+            public function resolve(Request $request): string
+            {
+                return $this->resolveClientIp($request);
+            }
+
+            protected function fetchExternalIpv4(): string
+            {
+                return '';
+            }
+        };
+
+        $this->assertSame('2804:d59:a409:f500:9ce9:bebb:57b:af32', $resolver->resolve($request));
     }
 
     public function test_uses_external_ipv4_when_only_ipv6_is_available(): void
@@ -75,7 +95,7 @@ class ResolvesClientIpTest extends TestCase
             'REMOTE_ADDR' => '2804:d59:a409:f500:9ce9:bebb:57b:af32',
         ]);
 
-        $mock = new class {
+        $resolver = new class {
             use \App\Traits\ResolvesClientIp;
 
             public function resolve(Request $request): string
@@ -89,7 +109,7 @@ class ResolvesClientIpTest extends TestCase
             }
         };
 
-        $this->assertSame('203.0.113.45', $mock->resolve($request));
+        $this->assertSame('203.0.113.45', $resolver->resolve($request));
     }
 
     public function test_parses_forwarded_header_with_ipv4(): void
@@ -100,8 +120,13 @@ class ResolvesClientIpTest extends TestCase
 
         $resolver = new class {
             use \App\Traits\ResolvesClientIp;
+
+            public function resolve(Request $request): string
+            {
+                return $this->resolveClientIp($request);
+            }
         };
 
-        $this->assertSame('203.0.113.45', $resolver->resolveClientIp($request));
+        $this->assertSame('203.0.113.45', $resolver->resolve($request));
     }
 }
