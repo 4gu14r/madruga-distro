@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Schemas\AuditLogSchema;
 use App\Traits\InteractsWithQueries;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Activitylog\Models\Activity;
@@ -41,9 +42,18 @@ class AuditLogController extends Controller
         $direction = in_array($direction, ['asc', 'desc'], true) ? $direction : 'desc';
 
         if ($sort === 'user') {
+            $driver = DB::connection()->getDriverName();
+
+            $userNameExpression = match ($driver) {
+                'pgsql' => "activity_log.properties->>'user_name'",
+                'mysql', 'mariadb' => "JSON_UNQUOTE(JSON_EXTRACT(activity_log.properties, '$.user_name'))",
+                'sqlite' => "json_extract(activity_log.properties, '$.user_name')",
+                default => throw new \RuntimeException("Unsupported database driver for audit sorting: {$driver}"),
+            };
+
             $query->leftJoin('users', 'activity_log.causer_id', '=', 'users.id')
                 ->select('activity_log.*')
-                ->orderByRaw("COALESCE(users.name, activity_log.properties->>'user_name') {$direction}");
+                ->orderByRaw("COALESCE(users.name, {$userNameExpression}) {$direction}");
 
             unset($filters['sort']);
         }
