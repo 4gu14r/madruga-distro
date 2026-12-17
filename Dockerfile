@@ -48,6 +48,7 @@ FROM node:22-bookworm-slim AS frontend-build
 
 WORKDIR /workspace
 
+COPY --from=composer-dev /workspace/vendor ./vendor
 COPY package.json package-lock.json ./
 
 RUN --mount=type=cache,id=npm-cache,target=/root/.npm \

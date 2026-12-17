@@ -38,7 +38,7 @@ interface Props {
         edit: boolean;
         delete: boolean;
     };
-
+    enums?: Record<string, Array<{ value: string; label: string }>>;
 }
 
 const props = defineProps<Props>();
@@ -138,7 +138,7 @@ const destroy = () => {
 
                                     <InputError 
                                         class="mt-2" 
-                                        :message="form.errors[field.name]?.replace('supplier.field.' + field.name, __( 'supplier.field.' + field.name.replaceAll('_', '.') ))" 
+                                        :message="(form.errors as any)[field.name]?.replace('supplier.field.' + field.name, __( 'supplier.field.' + field.name.replaceAll('_', '.') ))" 
                                     />
                                 </div>
                             </div>
