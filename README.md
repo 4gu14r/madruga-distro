@@ -72,7 +72,7 @@ Não use docker compose down -v para uma parada comum: a opção -v remove o vol
 
 O deploy de produção usa o Dockerfile diretamente pelo Render. O serviço web executa Nginx e PHP-FPM no mesmo container e atende na porta fornecida pelo Render.
 
-O banco de produção é PostgreSQL no Supabase. Configure no Render as variáveis secretas APP_KEY, DB_URL, APP_URL e as credenciais SMTP do Brevo. Use a URI de conexão do Supabase no **Session pooler**, com SSL obrigatório; configure também DB_SCHEMA=app e DB_SSLMODE=require.
+O banco de produção é PostgreSQL no Supabase. A fila de produção usa `sync` para não acumular jobs sem um worker dedicado; o Dev Container mantém a fila `database` com worker local. Configure no Render as variáveis secretas APP_KEY, DB_URL, APP_URL e as credenciais SMTP do Brevo. Use a URI de conexão do Supabase no **Session pooler**, com SSL obrigatório; configure também DB_SCHEMA=app e DB_SSLMODE=require.
 
 Antes do primeiro deploy, crie o schema app no SQL Editor do Supabase:
 

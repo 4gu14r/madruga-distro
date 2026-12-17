@@ -83,7 +83,7 @@ Configure these Render environment variables:
 | DB_SSLMODE | require |
 | SESSION_DRIVER | database |
 | CACHE_STORE | database |
-| QUEUE_CONNECTION | database |
+| QUEUE_CONNECTION | sync |
 | MAIL_MAILER | smtp |
 | MAIL_HOST | smtp-relay.brevo.com |
 | MAIL_PORT | 587 |
@@ -94,6 +94,8 @@ Configure these Render environment variables:
 Keep secrets in Render's environment settings, not in render.yaml or Git. The blueprint declares secret variables with sync: false so Render prompts for them.
 
 ### First database deployment
+
+The production queue uses the synchronous driver until a dedicated Render worker is provisioned; this prevents jobs from silently accumulating without a consumer. The development container retains the database queue and local worker.
 
 The production entrypoint deliberately does not run migrations or seeders. Apply migrations as a controlled release step after the Supabase connection and schema are configured:
 

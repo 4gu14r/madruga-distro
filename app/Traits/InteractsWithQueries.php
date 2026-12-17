@@ -21,7 +21,16 @@ trait InteractsWithQueries
                     if (str_contains($target, '.')) {
                         [$relation, $attribute] = explode('.', $target);
                         $nested->orWhereHas($relation, function ($related) use ($attribute, $search) {
-                            $related->where($attribute, 'like', "%{$search}%");
+                            $driver = $related->getQuery()->getConnection()->getDriverName();
+
+                            if ($driver === 'pgsql') {
+                                $related->whereRaw(
+                                    "LOWER(CAST({$attribute} AS TEXT)) LIKE LOWER(?)",
+                                    ["%{$search}%"]
+                                );
+                            } else {
+                                $related->where($attribute, 'like', "%{$search}%");
+                            }
                         });
                     } else {
                         $driver = $nested->getQuery()->getConnection()->getDriverName();
