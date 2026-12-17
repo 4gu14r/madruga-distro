@@ -3,15 +3,16 @@ set -Eeuo pipefail
 
 cd /workspace
 
-if [[ "$APP_ENV" == "production" ]]; then
-    if [[ -z "$APP_KEY" ]]; then
+app_env="$(printenv APP_ENV 2>/dev/null || printf 'local')"
+
+if [[ "$app_env" == "production" ]]; then
+    app_key="$(printenv APP_KEY 2>/dev/null || true)"
+    if [[ -z "$app_key" ]]; then
         echo "APP_KEY must be configured in the deployment environment." >&2
         exit 1
     fi
 
-    if [[ -z "$PORT" ]]; then
-        PORT=10000
-    fi
+    PORT="$(printenv PORT 2>/dev/null || printf '10000')"
     export PORT
 
     mkdir -p /tmp/client_temp /tmp/fastcgi_temp /tmp/proxy_temp \

@@ -42,8 +42,8 @@
     },
     "scripts": {
         "setup": [
-            "composer install --no-interaction --prefer-dist",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
+            "composer install --no-interaction --prefer-dist",
             "@php scripts/ensure-app-key.php",
             "npm ci",
             "npm run build"
