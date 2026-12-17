@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     $PHPIZE_DEPS ca-certificates curl git unzip zip \
     libfreetype6-dev libjpeg62-turbo-dev libpng-dev \
     libonig-dev libxml2-dev libzip-dev libicu-dev libpq-dev \
-    libcurl4-openssl-dev libssl-dev nginx supervisor gettext-base \
+    libcurl4-openssl-dev libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
