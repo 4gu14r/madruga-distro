@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" \
-        bcmath exif gd intl mbstring opcache pcntl pdo_mysql pdo_pgsql zip
+        bcmath curl exif gd intl mbstring opcache pcntl pdo_mysql pdo_pgsql zip
 
 RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get update \
@@ -83,7 +83,7 @@ CMD ["composer", "run", "dev"]
 FROM php:8.4-fpm-bookworm AS production
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates libfreetype6 libjpeg62-turbo libpng16-16 \
+    ca-certificates libcurl4 libfreetype6 libjpeg62-turbo libpng16-16 \
     libonig5 libxml2 libzip4 libicu72 libpq5 \
     nginx supervisor gettext-base \
     && rm -rf /var/lib/apt/lists/* \
@@ -102,6 +102,7 @@ RUN groupadd --gid "$USER_GID" "$USERNAME" \
 COPY --from=php-build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=php-build /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 
+COPY docker/php-fpm/php-fpm.conf /usr/local/etc/php-fpm.conf
 COPY docker/php-fpm/www.conf /usr/local/etc/php-fpm.d/www.conf
 COPY docker/supervisor/app.conf /etc/supervisor/conf.d/app.conf
 COPY docker/nginx/default.conf.template /etc/nginx/default.conf.template
