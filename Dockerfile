@@ -83,6 +83,8 @@ CMD ["composer", "run", "dev"]
 
 FROM php:8.4-fpm-bookworm AS production
 
+ENV APP_ENV=production PORT=10000
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates libcurl4 libfreetype6 libjpeg62-turbo libpng16-16 \
     libonig5 libxml2 libzip4 libicu72 libpq5 \

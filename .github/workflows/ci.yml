@@ -138,5 +138,36 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Build Render production image
         run: docker buildx build --load --target production -t madruga-distro:production .
+      - name: Smoke test Render production runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name madruga-render-smoke \
+            -p 127.0.0.1:10000:10000 \
+            -e APP_ENV=production \
+            -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+            -e APP_URL=http://localhost:10000 \
+            -e APP_DEBUG=false \
+            -e DB_CONNECTION=pgsql \
+            -e DB_URL= \
+            -e DB_SCHEMA=app \
+            -e DB_SSLMODE=require \
+            -e CACHE_STORE=file \
+            -e SESSION_DRIVER=file \
+            -e QUEUE_CONNECTION=sync \
+            -e MAIL_MAILER=log \
+            madruga-distro:production
+          cleanup() { docker stop madruga-render-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:10000/up >/dev/null; then
+              echo "Render runtime health endpoint is responding."
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs madruga-render-smoke
+          echo "Render runtime failed its /up smoke test." >&2
+          exit 1
       - name: Build Dev Container image
         run: docker buildx build --load --target development -t madruga-distro:development .
