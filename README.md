@@ -30,6 +30,8 @@ Desenvolvido com Laravel 13, PHP 8.4, Inertia.js, Vue 3, TypeScript e PostgreSQL
 
 ## Desenvolvimento
 
+Antes de trocar o ambiente local, faça backup do banco MySQL atual se ele contiver dados que você deseja manter. O Compose novo usa o volume `postgres_data`; o volume legado `db_data` não é montado nem apagado por esta alteração, mas os dados não são copiados automaticamente para PostgreSQL. Não execute `docker compose down -v` durante essa transição.
+
 O Dev Container é o único ambiente de desenvolvimento em Docker. A imagem é construída com dependências em cache, mas o código continua montado do host para manter o hot reload.
 
 1. Clone o repositório e entre na pasta.

@@ -8,6 +8,8 @@ The local Dev Container uses PostgreSQL 17, matching the production database fam
 
 ## Local development
 
+Antes de trocar o ambiente local, faça backup do banco MySQL atual se ele contiver dados que você deseja manter. O Compose novo usa o volume `postgres_data`; o volume legado `db_data` não é montado nem apagado por esta alteração, mas os dados não são copiados automaticamente para PostgreSQL. Não execute `docker compose down -v` durante essa transição.
+
 Create the local environment file:
 
 ~~~bash
