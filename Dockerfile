@@ -61,8 +61,8 @@ FROM php-build AS development
 
 WORKDIR /workspace
 
-COPY --from=composer-dev /workspace/vendor ./vendor
-COPY --from=frontend-build /workspace/node_modules ./node_modules
+COPY --from=composer-dev --chown=laravel:laravel /workspace/vendor ./vendor
+COPY --from=frontend-build --chown=laravel:laravel /workspace/node_modules ./node_modules
 COPY . .
 
 RUN mkdir -p bootstrap/cache storage/logs storage/framework/cache \

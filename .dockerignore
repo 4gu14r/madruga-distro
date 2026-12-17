@@ -29,3 +29,5 @@ phpunit.xml
 DOCKER_SETUP.md
 docker-compose.override.yaml
 docker-compose.prod.yaml
+public/build
+public/hot

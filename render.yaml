@@ -7,6 +7,12 @@ services:
     dockerContext: .
     healthCheckPath: /up
     envVars:
+      - key: APP_NAME
+        value: Madruga Distro
+      - key: APP_LOCALE
+        value: pt_BR
+      - key: APP_FALLBACK_LOCALE
+        value: en
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
