@@ -10,6 +10,10 @@ on:
       - main
       - dev
 
+concurrency:
+  group: madruga-ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   backend-sqlite:
     name: Database compatibility (SQLite)
