@@ -11,9 +11,7 @@
 node_modules
 vendor
 storage/logs
-storage/framework/cache
-storage/framework/sessions
-storage/framework/views
+storage/framework
 bootstrap/cache
 .phpunit.result.cache
 .npm
@@ -28,5 +26,6 @@ CHANGELOG.md
 .github
 tests
 phpunit.xml
-vite.config.js.map
-tsconfig.json.map
+DOCKER_SETUP.md
+docker-compose.override.yaml
+docker-compose.prod.yaml

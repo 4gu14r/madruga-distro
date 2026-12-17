@@ -1,213 +1,103 @@
-# 📦 Sistema de Gestão de Estoque
+# Madruga Distro
 
-Sistema web para controle de **estoque** com **dashboard gerencial**, **controle de acesso por papéis** e **trilha de auditoria** completa.
+Sistema de gestão de estoque com dashboard gerencial, controle de acesso por papéis, auditoria e integração com o Madruga SmartPOS.
 
-> Desenvolvido com Laravel + Inertia.js + Vue 3.
-
----
-
-## Índice
-
-- [Sobre o projeto](#sobre-o-projeto)
-- [Funcionalidades](#funcionalidades)
-- [Observação técnica importante](#observação-técnica-importante)
-- [Stack tecnológica](#stack-tecnológica)
-- [Pré-requisitos](#pré-requisitos)
-- [Instalação](#instalação)
-  - [Opção A — Ambiente local](#opção-a--ambiente-local-php--node-instalados-na-máquina)
-  - [Opção B — Docker](#opção-b--docker)
-- [Acesso padrão (usuário de teste)](#acesso-padrão-usuário-de-teste)
-- [Módulos do sistema](#módulos-do-sistema)
-- [Estrutura de pastas](#estrutura-de-pastas-resumida)
-- [Scripts disponíveis](#scripts-disponíveis)
-- [Testes](#testes)
-- [Licença](#licença)
-
----
-
-## Sobre o projeto
-
-Este sistema foi criado para dar a uma empresa **visibilidade e controle sobre o próprio estoque**: quantos produtos existem, quanto entrou e saiu, quem são os fornecedores e como o negócio está indo (via dashboard), tudo em uma única aplicação web, com login e permissões por usuário.
-
-Toda movimentação de estoque (compra, venda, devolução, transferência ou ajuste) é registrada de forma auditável, e o **saldo de cada produto é recalculado automaticamente** a partir dessas movimentações — ninguém precisa editar a quantidade em estoque manualmente.
+Desenvolvido com Laravel 13, PHP 8.4, Inertia.js, Vue 3, TypeScript e PostgreSQL.
 
 ## Funcionalidades
 
-**Autenticação e acesso**
-- Login, registro, recuperação e confirmação de senha, verificação de e-mail
-- Controle de acesso por papéis e permissões (`admin`, `user`)
-- Tela de administração de usuários e de permissões
+- Autenticação, recuperação de senha e verificação de e-mail.
+- Controle de acesso por papéis e permissões.
+- Auditoria de alterações e tentativas de login.
+- Dashboard com KPIs, tendências, faturamento, gastos, fornecedores e produtos mais/menos vendidos.
+- Cadastro e gerenciamento de produtos, categorias, fornecedores e estoque.
+- Movimentações de compra, venda, devolução, transferência e ajuste.
+- Combos com composição de produtos e conversão de embalagens.
+- API do SmartPOS com catálogo, pedidos, reserva de estoque e idempotência.
+- Interface em português e inglês.
 
-**Auditoria**
-- Log de alterações relevantes no sistema (quem fez o quê e quando)
-- Registro de tentativas de login
-- Tela dedicada para consulta dos logs de auditoria
+## Stack
 
-**Dashboard gerencial**
-- Indicadores (KPIs) de estoque e movimentação
-- Gráficos de faturamento x gasto com reposição
-- Tendência de movimentação nos últimos dias
-- Ranking de fornecedores mais ativos
-- Produtos mais e menos vendidos
+| Camada | Tecnologia |
+| --- | --- |
+| Backend | PHP 8.4, Laravel 13 |
+| Frontend | Vue 3, TypeScript, Inertia.js, Vite |
+| Database | PostgreSQL (Supabase em produção; PostgreSQL local no Dev Container) |
+| Tests | PHPUnit, SQLite e PostgreSQL |
+| Runtime | Docker multi-stage, Nginx, PHP-FPM |
+| Development | Docker Compose e VS Code Dev Containers |
+| Production | Render Web Service + Supabase PostgreSQL |
 
-**Fornecedores**
-- Cadastro simples de fornecedores, usados nas movimentações de compra
+## Desenvolvimento
 
-**Produtos**
-- Nome, preço de venda e categoria
-- Categoria pode ser criada direto na tela de cadastro do produto, sem precisar sair da tela
+O Dev Container é o único ambiente de desenvolvimento em Docker. A imagem é construída com dependências em cache, mas o código continua montado do host para manter o hot reload.
 
-**Estoque**
-- Saldo atual por produto
-- Atualizado automaticamente sempre que uma movimentação é lançada (nunca editado manualmente)
+1. Clone o repositório e entre na pasta.
+2. Copie o arquivo .env.example para .env antes de abrir o Dev Container. Se o arquivo estiver ausente, o entrypoint de desenvolvimento cria uma cópia.
+3. Abra a pasta no VS Code e selecione **Reopen in Container**.
+4. Execute as migrations locais uma única vez:
 
-**Movimentações**
-- Tipos suportados: **Compra**, **Venda**, **Devolução**, **Transferência** e **Ajuste**
-- Cada movimentação pode conter vários itens (produto + quantidade + preço unitário)
-- O estoque de cada produto é recalculado automaticamente a cada item lançado
+~~~bash
+docker compose exec app php artisan migrate
+~~~
 
-**Internacionalização**
-- Interface disponível em português (pt_BR) e inglês
+Para popular o banco local com dados de demonstração, execute o seeder somente em um banco de desenvolvimento vazio:
 
-## Observação técnica importante
+~~~bash
+docker compose exec app php artisan db:seed
+~~~
 
-O tipo de movimentação **Transferência, Devolução e Ajuste ** já existe no sistema (aparece como opção ao lançar uma movimentação), mas **ainda não estão programados para serem usados** — hoje só os tipos `Compra` e `Venda` têm o efeito de altera o saldo de estoque automaticamente.
+O comando composer run dev inicia o servidor Laravel, o worker local, o Pail e o Vite. Ele não apaga nem recria o banco.
 
-## Stack tecnológica
+A aplicação fica em http://localhost:8000; o Vite usa http://localhost:5173.
 
-| Camada | Tecnologias |
-|---|---|
-| Backend | PHP 8.3+, Laravel 13, Inertia.js (adapter Laravel), Laravel Breeze, Laravel Sanctum |
-| Autorização e auditoria | `spatie/laravel-permission`, `spatie/laravel-activitylog` |
-| Frontend | Vue 3 + TypeScript, Inertia.js (adapter Vue), Vite, Tailwind CSS |
-| Gráficos | ApexCharts / Chart.js |
-| Outros (frontend) | `laravel-vue-i18n` (traduções), Maska (máscaras de input), v-calendar |
-| Banco de dados | SQLite (padrão em ambiente local) ou MySQL 9 (via Docker) |
-| Infraestrutura | Docker (build multi-stage dev/produção), Docker Compose, Nginx (produção), Dev Containers (VS Code) |
+## Comandos úteis
 
-## Pré-requisitos
+~~~bash
+docker compose ps
+docker compose logs -f app
+docker compose logs -f db
+docker compose exec app php artisan migrate:status
+docker compose exec app php artisan migrate
+docker compose exec app php artisan tinker
+docker compose exec app composer install
+docker compose exec app npm ci
+docker compose exec app php artisan test
+docker compose down
+~~~
 
-- PHP 8.3 ou superior, com as extensões padrão exigidas pelo Laravel (`mbstring`, `pdo`, `xml`, `curl`, `zip`, `gd`, `intl`)
-- Composer 2.x
-- Node.js 20+ e NPM
-- SQLite (padrão) **ou** MySQL 8/9, caso não use SQLite
-- Docker e Docker Compose — apenas se for usar a opção com containers
+Não use docker compose down -v para uma parada comum: a opção -v remove o volume persistente do PostgreSQL local.
 
-## Instalação
+## Deploy
 
-### Opção A — Ambiente local (PHP + Node instalados na máquina)
+O deploy de produção usa o Dockerfile diretamente pelo Render. O serviço web executa Nginx e PHP-FPM no mesmo container e atende na porta fornecida pelo Render.
 
-```bash
-git clone <url-do-repositorio>
-cd <pasta-do-projeto>
+O banco de produção é PostgreSQL no Supabase. Configure no Render as variáveis secretas APP_KEY, DB_URL, APP_URL e as credenciais SMTP do Brevo. Use a URI de conexão do Supabase no **Session pooler**, com SSL obrigatório; configure também DB_SCHEMA=app e DB_SSLMODE=require.
 
-composer install
-npm install
+Antes do primeiro deploy, crie o schema app no SQL Editor do Supabase:
 
-cp .env.example .env
-php artisan key:generate
+~~~sql
+CREATE SCHEMA IF NOT EXISTS app;
+~~~
 
-# .env.example usa SQLite por padrão — crie o arquivo do banco:
-touch database/database.sqlite
+Depois de configurar as variáveis, aplique as migrations de forma controlada:
 
-php artisan migrate --seed
-```
+~~~bash
+php artisan migrate --force
+~~~
 
-Suba a aplicação com um único comando (recomendado):
+Esse comando deve ser executado no contexto do serviço Render antes de liberar a aplicação para uso. Não execute migrate:fresh nem db:seed em produção. O entrypoint de produção não executa migrations automaticamente.
 
-```bash
-composer run dev
-```
+O blueprint render.yaml cria o Web Service a partir da branch main. Integre e valide as mudanças na branch dev; publique em produção quando dev for promovida para main.
 
-Esse comando roda `migrate:fresh --seed` e sobe, em paralelo e no mesmo terminal: o servidor Laravel (`serve`), o worker de filas (`queue:listen`), os logs (`pail`) e o Vite (`npm run dev`).
-
-Se preferir controlar cada processo manualmente, em dois terminais separados:
-
-```bash
-php artisan serve   # terminal 1 — http://localhost:8000
-npm run dev          # terminal 2 — Vite (hot reload)
-```
-
-### Opção B — Docker
-
-```bash
-git clone <url-do-repositorio>
-cd <pasta-do-projeto>
-cp .env.local .env
-
-docker-compose up --build
-```
-
-Isso sobe dois containers: `app` (Laravel + Vite, com hot-reload) e `db` (MySQL 9). A aplicação fica em `http://localhost:8000` e o Vite (HMR) em `http://localhost:5173`.
-
-> **Atenção:** o `docker-compose.yaml` já usa por padrão o estágio de **desenvolvimento** da imagem (hot-reload ligado). Para simular o ambiente de **produção** (imagem otimizada + Nginx na frente), use o arquivo dedicado:
-> ```bash
-> docker-compose -f docker-compose.prod.yaml up --build
-> ```
-
-## Módulos do sistema
-
-| Módulo | O que faz |
-|---|---|
-| **Dashboard** | Visão geral: KPIs, gráficos de faturamento x gasto, tendências e rankings |
-| **Fornecedores** | Cadastro dos fornecedores usados nas movimentações de compra |
-| **Produtos** | Cadastro de produtos, com preço de venda e categoria |
-| **Estoque** | Consulta do saldo atual de cada produto (somente leitura — atualizado pelas movimentações) |
-| **Movimentações** | Lançamento de compras, vendas, devoluções, transferências e ajustes, com múltiplos itens por lançamento |
-| **Usuários** *(admin)* | Gestão de usuários do sistema e seus papéis |
-| **Permissões** *(admin)* | Gestão de permissões associadas a cada papel |
-| **Logs de auditoria** *(admin)* | Histórico de alterações e tentativas de login no sistema |
-
-## Estrutura de pastas (resumida)
-
-```
-├── app/
-│   ├── Http/Controllers/         # Controllers de domínio (Product, Stock, Supplier, Transition...)
-│   │   └── Admin/                # Usuários, Permissões, Logs de auditoria
-│   ├── Models/                   # Product, Stock, Supplier, Transition, TransitionItem, Category, User
-│   ├── Observers/                # Regra de atualização automática de estoque (TransitionItemObserver)
-│   ├── Policies/                 # Regras de autorização por módulo
-│   ├── Schemas/                  # Definições usadas para montar tabelas/formulários no frontend
-│   └── Services/Dashboard/       # Cálculo dos KPIs e gráficos do dashboard
-├── resources/js/
-│   ├── Pages/                    # Telas Inertia (Dashboard, Produtos, Fornecedores, Estoque, Movimentações, Admin, Auth)
-│   ├── Components/               # Componentes Vue reutilizáveis (tabela, formulário, filtros...)
-│   └── Layouts/
-├── routes/
-│   ├── web.php, auth.php
-│   └── modules/                  # Rotas separadas por módulo
-├── database/
-│   ├── migrations/ factories/ seeders/
-├── docker/, Dockerfile, docker-compose*.yaml
-└── lang/{en,pt_BR}/              # Traduções da interface
-```
-
-## Scripts disponíveis
-
-**Backend (Composer)**
-```bash
-composer run setup   # instalação completa (composer, .env, key, migrate, npm, build)
-composer run dev      # servidor + fila + logs + vite, tudo junto
-composer run test     # limpa config e roda a suíte de testes
-```
-
-**Frontend (NPM)**
-```bash
-npm run dev     # Vite em modo desenvolvimento (hot reload)
-npm run build   # build de produção (client + SSR)
-npm run lint    # ESLint com correção automática
-```
+O filesystem do container Render é efêmero. Não use o disco local do serviço para guardar arquivos que precisem sobreviver a um novo deploy; configure um storage externo antes de introduzir uploads persistentes.
 
 ## Testes
 
-```bash
-php artisan test
-# ou
+A GitHub Actions executa a suíte backend contra SQLite e PostgreSQL e verifica o build de produção do frontend.
+
+~~~bash
 composer run test
-```
-
-A suíte cobre autenticação (login, registro, verificação de e-mail, reset de senha) e os módulos de Produtos, Estoque, Fornecedores, Movimentações e Perfil.
-
-## Licença
-
-Este é um projeto desenvolvido sob demanda para um cliente. Defina com o cliente os termos de propriedade/uso do código antes de tornar o repositório público ou reutilizá-lo em outros projetos — atualmente não há um arquivo `LICENSE` no repositório.
+npm ci
+npm run build
+~~~

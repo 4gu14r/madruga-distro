@@ -1,25 +1,35 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -Eeuo pipefail
 
-source /workspace/.env 2>/dev/null || true
+cd /workspace
 
-# Gera APP_KEY automaticamente se estiver vazia
-if [ -z "$APP_KEY" ]; then
-    echo "🔑 APP_KEY not set, generating..."
-    php artisan key:generate --force
-    source /workspace/.env
-fi
+if [[ "$APP_ENV" == "production" ]]; then
+    if [[ -z "$APP_KEY" ]]; then
+        echo "APP_KEY must be configured in the deployment environment." >&2
+        exit 1
+    fi
 
-if [ "$APP_ENV" = "local" ]; then
-    echo "🚀 Starting Laravel in DEVELOPMENT mode..."
-    php artisan migrate --seed 2>/dev/null || true
-    php artisan cache:clear
-    php artisan config:clear
-    exec composer run dev
-else
-    echo "🚀 Starting Laravel in PRODUCTION mode..."
-    php artisan migrate --force
+    if [[ -z "$PORT" ]]; then
+        PORT=10000
+    fi
+    export PORT
+
+    mkdir -p /tmp/client_temp /tmp/fastcgi_temp /tmp/proxy_temp \
+        /tmp/scgi_temp /tmp/uwsgi_temp
+
     php artisan config:cache
-    php artisan route:cache
-    exec php-fpm
+
+    envsubst '$PORT' < /etc/nginx/default.conf.template \
+        > /etc/nginx/conf.d/default.conf
+
+    exec "$@"
 fi
+
+if [[ ! -f .env ]]; then
+    cp .env.example .env
+fi
+
+php scripts/ensure-app-key.php
+php artisan package:discover --ansi
+
+exec "$@"
