@@ -53,7 +53,6 @@ class DatabaseDriverCompatibilityTest extends TestCase
             'causer_id' => null,
             'event' => null,
             'properties' => json_encode(['user_name' => 'Compatibility User']),
-            'batch_uuid' => null,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
