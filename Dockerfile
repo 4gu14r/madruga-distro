@@ -120,7 +120,7 @@ RUN mkdir -p bootstrap/cache storage/logs storage/framework/cache \
         storage/framework/sessions storage/framework/views storage/app/private \
     && chmod -R ug+rwX bootstrap/cache storage \
     && php artisan package:discover --ansi \
-    && sed -i 's|error_log /var/log/nginx/error.log;|error_log stderr warn;|' /etc/nginx/nginx.conf \
+    && sed -i -e '/^user /d' -e 's|pid /run/nginx.pid;|pid /tmp/nginx.pid;|' -e 's|error_log /var/log/nginx/error.log;|error_log stderr warn;|' /etc/nginx/nginx.conf \
     && chown -R laravel:laravel bootstrap/cache storage /etc/nginx/conf.d
 
 COPY docker-entrypoint.sh /usr/local/bin/entrypoint.sh
