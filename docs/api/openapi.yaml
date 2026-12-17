@@ -1,0 +1,408 @@
+openapi: 3.1.0
+info:
+  title: SmartApp PDV API
+  version: 1.0.0
+  summary: API do Laravel para o Mini App Android dos terminais Point Smart.
+  description: |
+    O Laravel é a **fonte da verdade** de produtos, preços, estoque e pedidos pendentes.
+    O app Android nunca envia preços nem quantidades de estoque autoritativas: qualquer
+    preço enviado pelo cliente é ignorado.
+
+    ## Autenticação
+    Cada terminal usa o seu próprio token Sanctum (Bearer), emitido com:
+
+    ```bash
+    php artisan pdv:issue-token caixa@exemplo.com --name="Point Smart 2 - Caixa 01" --days=90
+    ```
+
+    | Ability        | Libera                                          |
+    | -------------- | ----------------------------------------------- |
+    | `catalog:read` | `GET /catalog/categories`, `GET /catalog/products` |
+    | `sales:write`  | `POST /sales/orders`                            |
+
+    O token é exibido uma única vez. Nunca o versione nem o registre em logs.
+
+    ## Escopo atual
+    Esta etapa cria **pedidos pendentes** e **reserva estoque**. Ela não confirma pagamento,
+    não gera a venda final (`Transition`) e não baixa o estoque físico. A integração com o
+    Mercado Pago e a finalização do pedido são etapas futuras.
+  contact:
+    name: Equipe de desenvolvimento
+  license:
+    name: Proprietária
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Desenvolvimento local (Docker)
+  - url: https://seu-dominio.com/api/v1
+    description: Produção
+tags:
+  - name: Catálogo
+    description: Consulta de categorias e produtos (ability `catalog:read`).
+  - name: Pedidos
+    description: Criação de pedidos pendentes com reserva de estoque (ability `sales:write`).
+security:
+  - terminalToken: []
+paths:
+  /catalog/categories:
+    get:
+      tags: [Catálogo]
+      operationId: listCategories
+      summary: Lista categorias com produtos ativos
+      description: Categorias sem nenhum produto ativo (não excluído) são omitidas. Ordenadas por nome.
+      responses:
+        '200':
+          description: Lista de categorias.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CategorySummary'
+              example:
+                data:
+                  - { id: 1, name: Bebidas }
+                  - { id: 2, name: Combo }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/MissingAbility' }
+  /catalog/products:
+    get:
+      tags: [Catálogo]
+      operationId: listProducts
+      summary: Lista o catálogo de vendas (paginado)
+      description: |
+        Retorna produtos ativos, **incluindo os sem estoque** (`is_available: false`).
+        O app deve mantê-los visíveis e desabilitar apenas o botão de adicionar.
+
+        A disponibilidade já desconta as **reservas ativas** de pedidos em `awaiting_payment`
+        que ainda não expiraram. Para combos, é limitada pelo componente mais escasso
+        (`floor(estoque_disponível / quantidade_por_combo)`); combo sem composição fica indisponível.
+
+        Continue pedindo páginas até `current_page` ser igual a `last_page`.
+      parameters:
+        - name: q
+          in: query
+          description: Busca por nome do produto ou da categoria.
+          schema: { type: string, maxLength: 100 }
+          example: refri
+        - name: category_id
+          in: query
+          description: Filtra por uma categoria existente (não excluída).
+          schema: { type: integer }
+          example: 1
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          description: Página de produtos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+              examples:
+                simples:
+                  summary: Produto comum e combo
+                  value:
+                    current_page: 1
+                    data:
+                      - id: 42
+                        name: Refrigerante
+                        category: { id: 1, name: Bebidas }
+                        sale_price: '8.50'
+                        is_combo: false
+                        available_quantity: 12
+                        is_available: true
+                        availability: available
+                        components: []
+                      - id: 90
+                        name: Combo Smirnoff
+                        category: { id: 2, name: Combo }
+                        sale_price: '55.00'
+                        is_combo: true
+                        available_quantity: 3
+                        is_available: true
+                        availability: available
+                        components:
+                          - { product_id: 10, name: Smirnoff 1L, quantity: 1 }
+                          - { product_id: 11, name: Baly 2L, quantity: 1 }
+                          - { product_id: 12, name: Gelo 2kg, quantity: 1 }
+                    first_page_url: http://localhost:8000/api/v1/catalog/products?page=1
+                    from: 1
+                    last_page: 1
+                    last_page_url: http://localhost:8000/api/v1/catalog/products?page=1
+                    links:
+                      - { url: null, label: '&laquo; Previous', active: false }
+                      - { url: 'http://localhost:8000/api/v1/catalog/products?page=1', label: '1', active: true }
+                      - { url: null, label: 'Next &raquo;', active: false }
+                    next_page_url: null
+                    path: http://localhost:8000/api/v1/catalog/products
+                    per_page: 50
+                    prev_page_url: null
+                    to: 2
+                    total: 2
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/MissingAbility' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /sales/orders:
+    post:
+      tags: [Pedidos]
+      operationId: createOrder
+      summary: Cria um pedido pendente e reserva o estoque
+      description: |
+        Recalcula preços a partir do banco, valida o estoque disponível e reserva as
+        quantidades (combos reservam seus componentes; unidades avulsas sem saldo podem
+        reservar as caixinhas/packs que precisarão ser abertas — ver `config/pack_conversions.php`).
+
+        ### Idempotência
+        O header `Idempotency-Key` é **obrigatório** (até 100 caracteres) e é único por token.
+        Reenvie a **mesma chave** ao repetir o mesmo checkout após timeout ou falha de rede:
+        a API devolve o pedido existente (`200`) sem duplicar pedido nem reserva.
+        Gere uma chave nova apenas para um novo checkout.
+
+        > O replay devolve o pedido já criado **sem comparar o corpo** da requisição.
+        > Nunca reutilize uma chave com itens diferentes.
+
+        ### Expiração
+        A reserva vale por `SMARTAPP_ORDER_RESERVATION_MINUTES` (padrão 10). Reservas expiradas
+        deixam de reduzir a disponibilidade. Ao consultar via replay um pedido vencido, o
+        status passa para `expired`.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: 'Chave única do checkout (máx. 100 caracteres). Recomendado: UUID v4.'
+          schema: { type: string, minLength: 1, maxLength: 100 }
+          example: 3f6c1f5e-7a52-4a0e-9b0e-2b1b3b6f8d11
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+            example:
+              items:
+                - { product_id: 42, quantity: 2 }
+                - { product_id: 90, quantity: 1 }
+      responses:
+        '201':
+          description: Pedido criado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderResponse' }
+              example:
+                data:
+                  public_id: 0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21
+                  status: awaiting_payment
+                  amount: '72.00'
+                  expires_at: '2026-12-13T18:30:00-03:00'
+                  payment:
+                    description: MADRUGA-0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21
+                    external_reference: 0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21
+        '200':
+          description: Replay idempotente — devolve o pedido já criado com esta chave.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/MissingAbility' }
+        '422':
+          description: |
+            Falha de validação, produto inexistente, `Idempotency-Key` ausente/inválida
+            ou estoque insuficiente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+              examples:
+                semChave:
+                  summary: Idempotency-Key ausente
+                  value:
+                    message: Envie uma chave Idempotency-Key com até 100 caracteres.
+                    errors:
+                      Idempotency-Key: [Envie uma chave Idempotency-Key com até 100 caracteres.]
+                estoque:
+                  summary: Estoque insuficiente
+                  value:
+                    message: Estoque insuficiente para o produto 42.
+                    errors:
+                      items: [Estoque insuficiente para o produto 42.]
+                produto:
+                  summary: Produto inexistente
+                  value:
+                    message: Um ou mais produtos não existem ou não estão mais disponíveis.
+                    errors:
+                      items: [Um ou mais produtos não existem ou não estão mais disponíveis.]
+                itens:
+                  summary: Corpo inválido
+                  value:
+                    message: The items.0.quantity field must be at least 1.
+                    errors:
+                      items.0.quantity: [The items.0.quantity field must be at least 1.]
+      security:
+        - terminalToken: []
+components:
+  securitySchemes:
+    terminalToken:
+      type: http
+      scheme: bearer
+      description: Token Sanctum do terminal (`php artisan pdv:issue-token`).
+  schemas:
+    CategorySummary:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Bebidas }
+    ProductComponent:
+      type: object
+      required: [product_id, name, quantity]
+      properties:
+        product_id: { type: integer }
+        name: { type: [string, 'null'] }
+        quantity:
+          type: integer
+          minimum: 1
+          description: Unidades do componente consumidas por combo vendido.
+    Product:
+      type: object
+      required: [id, name, category, sale_price, is_combo, available_quantity, is_available, availability, components]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { $ref: '#/components/schemas/CategorySummary' }
+        sale_price:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+          description: Decimal em string (ponto, 2 casas) para evitar erro de arredondamento no terminal.
+        is_combo: { type: boolean }
+        available_quantity:
+          type: integer
+          minimum: 0
+          description: Quantidade vendável agora (estoque físico − reservas ativas; para combo, derivada dos componentes).
+        is_available: { type: boolean }
+        availability:
+          type: string
+          enum: [available, out_of_stock]
+        components:
+          type: array
+          description: Vazio quando não é combo.
+          items: { $ref: '#/components/schemas/ProductComponent' }
+    PaginationLink:
+      type: object
+      properties:
+        url: { type: [string, 'null'], format: uri }
+        label: { type: string }
+        active: { type: boolean }
+    ProductPage:
+      type: object
+      description: Resposta padrão do paginador do Laravel.
+      required: [current_page, data, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Product' }
+        first_page_url: { type: string, format: uri }
+        from: { type: [integer, 'null'] }
+        last_page: { type: integer }
+        last_page_url: { type: string, format: uri }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/PaginationLink' }
+        next_page_url: { type: [string, 'null'], format: uri }
+        path: { type: string, format: uri }
+        per_page: { type: integer }
+        prev_page_url: { type: [string, 'null'], format: uri }
+        to: { type: [integer, 'null'] }
+        total: { type: integer }
+    CreateOrderRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required: [product_id, quantity]
+            properties:
+              product_id: { type: integer, minimum: 1 }
+              quantity: { type: integer, minimum: 1, maximum: 500 }
+            description: Campos extras (como `unit_price`) são ignorados.
+    OrderStatus:
+      type: string
+      enum: [awaiting_payment, expired]
+      description: |
+        `awaiting_payment` — reserva ativa aguardando o pagamento.
+        `expired` — janela de reserva vencida. Outros estados (ex.: pago) serão adicionados
+        quando a confirmação de pagamento for implementada.
+    OrderResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [public_id, status, amount, expires_at, payment]
+          properties:
+            public_id: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/OrderStatus' }
+            amount:
+              type: string
+              pattern: '^\d+\.\d{2}$'
+              description: Total calculado pelo servidor (combo vale o preço cadastrado dele).
+            expires_at: { type: string, format: date-time }
+            payment:
+              type: object
+              required: [description, external_reference]
+              properties:
+                description:
+                  type: string
+                  description: Identificador `MADRUGA-{public_id}` a enviar ao meio de pagamento.
+                external_reference:
+                  type: string
+                  description: Igual ao `public_id`; use para conciliar o pagamento.
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+  responses:
+    Unauthenticated:
+      description: Token ausente, inválido ou expirado.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Unauthenticated. }
+    MissingAbility:
+      description: O token não possui a ability exigida pela rota.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Invalid ability provided. }
+    ValidationError:
+      description: Parâmetros inválidos.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationError' }
+          example:
+            message: The per page field must not be greater than 100.
+            errors:
+              per_page: [The per page field must not be greater than 100.]

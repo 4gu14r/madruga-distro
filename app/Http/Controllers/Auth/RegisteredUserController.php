@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,10 +46,19 @@ class RegisteredUserController extends Controller
 
         $user->assignRole('user');
 
-        event(new Registered($user));
-
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        // O evento Registered dispara o e-mail de verificação. Se o provedor de e-mail estiver fora
+        // do ar (ou não configurado), a conta já foi criada: registramos o erro e deixamos o usuário
+        // pedir o reenvio na tela de verificação, em vez de mostrar um erro 500.
+        try {
+            event(new Registered($user));
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()->route('verification.notice')->with('status', 'verification-link-failed');
+        }
+
+        return redirect()->route('verification.notice');
     }
 }

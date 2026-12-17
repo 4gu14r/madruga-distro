@@ -1,140 +1,188 @@
 # SmartApp PDV API
 
-The Laravel application is the source of truth for products, prices, inventory, pending orders, and payment state. The Android Mini App must never submit authoritative prices or stock quantities.
+API REST que o Mini App Android (terminais **Point Smart**) usa para consultar o catálogo e criar pedidos pendentes.
 
-## Authentication
+> O Laravel é a **fonte da verdade** de produtos, preços, estoque e pedidos. O app **nunca** envia preço ou quantidade de estoque autoritativos: qualquer preço enviado pelo cliente é ignorado.
 
-Each Point Smart terminal must use its own Sanctum token. The token has a configurable expiration period (90 days by default) and receives these abilities:
+| Recurso | Local |
+| --- | --- |
+| Especificação OpenAPI 3.1 | [`docs/api/openapi.yaml`](api/openapi.yaml) |
+| Collection Postman | [`docs/api/postman/SmartApp-PDV.postman_collection.json`](api/postman/SmartApp-PDV.postman_collection.json) |
+| Environment Postman | [`docs/api/postman/SmartApp-PDV.local.postman_environment.json`](api/postman/SmartApp-PDV.local.postman_environment.json) |
 
-- `catalog:read` — access catalog categories and products.
-- `sales:write` — create pending orders and reserve inventory.
+Base URL: `http://localhost:8000/api/v1` (local) · `https://seu-dominio.com/api/v1` (produção)
 
-Issue a terminal token on the Laravel server:
+---
 
-```bash
-php artisan pdv:issue-token cashier@example.com --name="Point Smart 2 - Register 01" --days=90
-```
+## Início rápido
 
-The command displays the token once. Store it securely on the terminal. Never commit it to source control or include it in logs.
+1. Emita um token para o terminal:
+   ```bash
+   php artisan pdv:issue-token caixa@exemplo.com --name="Point Smart 2 - Caixa 01" --days=90
+   ```
+   O token é mostrado **uma única vez**. Guarde-o em local seguro (no Android, via Android Keystore). Nunca o versione, o embuta no app ou o registre em logs.
+2. No Postman, importe a collection e o environment, preencha `token` e execute as pastas **Catálogo** → **Pedidos**.
+3. Ou via cURL:
+   ```bash
+   curl -H "Authorization: Bearer $TOKEN" -H "Accept: application/json" \
+        "http://localhost:8000/api/v1/catalog/products?per_page=20"
+   ```
 
-Send the token with every API request:
+## Autenticação e permissões
+
+Laravel Sanctum, um token por terminal, enviado em todo request:
 
 ```http
-Authorization: Bearer TERMINAL_TOKEN
+Authorization: Bearer TOKEN_DO_TERMINAL
 Accept: application/json
 ```
 
-Order creation also requires a JSON content type and an idempotency key:
-
-```http
-Content-Type: application/json
-Idempotency-Key: <unique-checkout-key>
-```
-
-Use the same idempotency key when retrying the same checkout after a timeout or network failure. Generate a new key only for a new checkout.
-
-## Catalog endpoints
-
-### `GET /api/v1/catalog/categories`
-
-Returns categories that contain at least one active product. Categories without products are omitted.
-
-Example:
-
-```json
-{
-  "data": [
-    { "id": 1, "name": "Drinks" },
-    { "id": 2, "name": "Snacks" }
-  ]
-}
-```
-
-### `GET /api/v1/catalog/products`
-
-Returns active products, including out-of-stock items. The Mini App should keep unavailable products visible but disable their add-to-cart action.
-
-Optional query parameters:
-
-| Parameter | Description |
+| Ability | Libera |
 | --- | --- |
-| `q` | Search by product or category name (up to 100 characters). |
-| `category_id` | Filter by an active category. |
-| `per_page` | Items per page (default 50, minimum 1, maximum 100). |
-| `page` | Laravel paginator page number. |
+| `catalog:read` | `GET /catalog/categories`, `GET /catalog/products` |
+| `sales:write` | `POST /sales/orders` |
 
-Example:
+O token expira (padrão **90 dias**, de 1 a 365). Envie sempre `Accept: application/json` para receber erros em JSON.
 
-```http
-GET /api/v1/catalog/products?q=soda&category_id=1&per_page=100&page=1
+## Endpoints
+
+### `GET /catalog/categories`
+
+Categorias com ao menos um produto ativo, ordenadas por nome.
+
+```json
+{ "data": [ { "id": 1, "name": "Bebidas" }, { "id": 2, "name": "Combo" } ] }
 ```
 
-Example product:
+### `GET /catalog/products`
+
+Catálogo paginado. Produtos **sem estoque continuam na lista** com `is_available: false`: mantenha-os visíveis e desabilite só o botão de adicionar.
+
+| Parâmetro | Descrição |
+| --- | --- |
+| `q` | Busca por nome do produto ou da categoria (até 100 caracteres) |
+| `category_id` | Filtra por categoria existente |
+| `per_page` | 1 a 100 (padrão 50) |
+| `page` | Página (paginador do Laravel) |
 
 ```json
 {
-  "id": 42,
-  "name": "Soda",
-  "category": { "id": 1, "name": "Drinks" },
-  "sale_price": "8.50",
-  "is_combo": false,
-  "available_quantity": 12,
-  "is_available": true,
-  "availability": "available",
-  "components": []
+  "current_page": 1,
+  "data": [
+    {
+      "id": 42,
+      "name": "Refrigerante",
+      "category": { "id": 1, "name": "Bebidas" },
+      "sale_price": "8.50",
+      "is_combo": false,
+      "available_quantity": 12,
+      "is_available": true,
+      "availability": "available",
+      "components": []
+    }
+  ],
+  "last_page": 1,
+  "per_page": 50,
+  "total": 1
 }
 ```
 
-The products endpoint uses the standard Laravel paginator response, including `data`, `links`, `current_page`, and `last_page`. Clients must continue requesting pages until `current_page` reaches `last_page`.
+Continue pedindo páginas até `current_page == last_page`.
 
-The `sale_price` field is a decimal string to avoid floating-point rounding. `available_quantity` is the current sellable quantity. Combo availability is derived from its component stock; a combo without a configured composition is unavailable.
+**Regras de disponibilidade**
 
-## Pending order endpoint
+- `sale_price` é uma **string decimal** (`"8.50"`) para evitar erro de ponto flutuante no terminal.
+- `available_quantity` = estoque físico − reservas ativas de pedidos `awaiting_payment` ainda não expirados.
+- **Combos**: a disponibilidade é limitada pelo componente mais escasso (`floor(disponível / quantidade_por_combo)`). Combo sem composição cadastrada é sempre indisponível.
 
-### `POST /api/v1/sales/orders`
+### `POST /sales/orders`
 
-Creates a pending order and reserves the required inventory. The backend recalculates prices from the database and validates current stock; any client-provided price is ignored.
+Cria um pedido **pendente** e **reserva** o estoque. Preços e totais são recalculados pelo servidor.
 
-Request:
+Headers obrigatórios: `Content-Type: application/json` e `Idempotency-Key: <chave única>` (até 100 caracteres; recomendado UUID v4).
 
 ```json
-{
-  "items": [
-    { "product_id": 42, "quantity": 2 },
-    { "product_id": 73, "quantity": 1 }
-  ]
-}
+{ "items": [ { "product_id": 42, "quantity": 2 }, { "product_id": 73, "quantity": 1 } ] }
 ```
 
-Successful response:
+| Campo | Regra |
+| --- | --- |
+| `items` | 1 a 50 itens |
+| `items[].product_id` | inteiro ≥ 1, produto existente |
+| `items[].quantity` | inteiro de 1 a 500 |
+
+Resposta (`201 Created`):
 
 ```json
 {
   "data": {
-    "public_id": "order-uuid",
+    "public_id": "0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21",
     "status": "awaiting_payment",
     "amount": "25.00",
     "expires_at": "2026-12-13T18:30:00-03:00",
     "payment": {
-      "description": "MADRUGA-order-uuid",
-      "external_reference": "order-uuid"
+      "description": "MADRUGA-0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21",
+      "external_reference": "0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21"
     }
   }
 }
 ```
 
-The API returns HTTP `201` when an order is created and `200` when the same idempotency key returns an existing order.
+Use `payment.external_reference` para conciliar o pagamento com o pedido.
 
-## Inventory reservations
+#### Idempotência
 
-Pending orders reserve the inventory required for their items. Other inventory movements must respect active reservations to prevent overselling. The default reservation window is 10 minutes and can be changed with `SMARTAPP_ORDER_RESERVATION_MINUTES`.
+- Reenvie a **mesma** `Idempotency-Key` ao repetir o mesmo checkout após timeout ou queda de rede. A API devolve o pedido existente com `200 OK`, sem duplicar pedido nem reserva.
+- Gere uma chave nova **apenas** para um novo checkout.
+- A chave é única **por token** (terminal).
+- ⚠️ O replay devolve o pedido original **sem comparar o corpo** da requisição. Nunca reutilize uma chave com itens diferentes.
 
-Expired reservations are excluded from available stock calculations. The payment flow must later confirm the payment with Mercado Pago and finalize the order through a separate, idempotent backend operation.
+#### Reservas de estoque
 
-## Security and current scope
+- A reserva dura `SMARTAPP_ORDER_RESERVATION_MINUTES` (padrão **10**). Reservas expiradas deixam de reduzir a disponibilidade, e um pedido vencido consultado via replay passa a `expired`.
+- Combos reservam seus **componentes**.
+- Unidades avulsas (lata/long neck) sem saldo podem reservar as **caixinhas/packs** que precisarão ser abertas (regras em `config/pack_conversions.php`).
+- Movimentações manuais do sistema web (vendas, ajustes de saída) **não conseguem consumir** estoque reservado.
 
-- All routes require `auth:sanctum` and the ability appropriate to the operation.
-- Prices and sellable quantities are calculated by Laravel.
-- The Android app stores the terminal token using Android Keystore encryption; it must not hardcode API tokens or Mercado Pago credentials.
-- This stage creates pending orders only. It does not confirm payments, create the final sale transition, or decrement physical stock.
-- Mercado Pago SDK integration, payment status verification, order finalization, and reservation cleanup are separate follow-up work.
+**Status do pedido:** `awaiting_payment` (reserva ativa) · `expired` (janela vencida).
+
+## Erros
+
+Todos em JSON. Validações seguem o formato padrão do Laravel: `{ "message": "...", "errors": { "campo": ["..."] } }`.
+
+| HTTP | Quando |
+| --- | --- |
+| `401` | Token ausente, inválido ou expirado |
+| `403` | Token sem a ability exigida pela rota |
+| `422` | Corpo/parâmetros inválidos, produto inexistente, `Idempotency-Key` ausente/inválida, **estoque insuficiente** |
+
+Exemplo de estoque insuficiente:
+
+```json
+{
+  "message": "Estoque insuficiente para o produto 42.",
+  "errors": { "items": ["Estoque insuficiente para o produto 42."] }
+}
+```
+
+## Boas práticas para o app Android
+
+- Trate `422` com `errors.items` como "estoque mudou": recarregue o catálogo.
+- Em timeout, **repita com a mesma `Idempotency-Key`**.
+- Use `expires_at` para exibir a contagem regressiva do pagamento e descartar o pedido ao vencer.
+- Não cacheie `available_quantity` por muito tempo: ele muda a cada reserva.
+
+## Escopo atual e próximos passos
+
+Esta etapa cria **pedidos pendentes**. Ainda **não** faz parte dela: confirmar pagamento, gerar a venda final (`Transition`), baixar o estoque físico, limpar reservas expiradas. Falta também a integração com o Mercado Pago (verificação de status e finalização idempotente do pedido).
+
+## Manutenção da documentação
+
+O `openapi.yaml` é a fonte da verdade. Ao alterar rotas, validações ou respostas da API:
+
+1. Atualize o `openapi.yaml` e este guia.
+2. Ajuste os testes da collection Postman, se o contrato mudar.
+3. Valide a spec: `npx @redocly/cli lint docs/api/openapi.yaml`.
+4. Para visualizar localmente: `npx @redocly/cli preview-docs docs/api/openapi.yaml`.
+
+Os testes automatizados da API estão em `tests/Feature/SmartAppCatalogApiTest.php` e `tests/Feature/SmartAppSalesApiTest.php`.

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware(['auth'])
+Route::middleware(['auth', 'verified'])
     ->prefix('lookups')
     ->name('lookups.')
     ->group(function () {

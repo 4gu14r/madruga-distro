@@ -248,14 +248,17 @@ class TransitionItemBuilder
      *
      * A abertura é gravada como um Ajuste próprio (pacote sai, unidades entram), para que cada
      * operação continue registrada no seu tipo e o estoque seja atualizado pelo mesmo observer.
-     * Deve ser chamado ANTES de gravar os itens da venda, com o estoque já sem o efeito de uma
-     * versão anterior da mesma venda (na edição).
+     *
+     * ORDEM: na vida real a caixinha é aberta ANTES da venda (entram 12 latas, depois saem 4). Por isso,
+     * na criação da venda este método deve ser chamado ANTES de gravar a venda, para o ajuste receber o
+     * número menor e aparecer primeiro no histórico. Depois, linkOpening() informa o número da venda.
+     * Na edição, o estoque já precisa estar sem o efeito da versão anterior da venda.
      *
      * @param  array<int, array<string, mixed>>  $rows
      */
-    public function applyPackOpenings(Transition $sale, array $rows): ?Transition
+    public function openPacks(string $type, array $rows): ?Transition
     {
-        if (strtoupper((string) $sale->type) !== TransitionTypeEnum::SALE->value) {
+        if (strtoupper($type) !== TransitionTypeEnum::SALE->value) {
             return null;
         }
 
@@ -266,7 +269,7 @@ class TransitionItemBuilder
             return null;
         }
 
-        $needs = $this->consumption($sale->type, $rows);
+        $needs = $this->consumption($type, $rows);
 
         $involved = array_keys($needs);
         foreach (array_keys($needs) as $productId) {
@@ -284,7 +287,7 @@ class TransitionItemBuilder
         $adjustment = Transition::create([
             'type' => TransitionTypeEnum::ADJUSTMENT->value,
             'supplier_id' => null,
-            'notes' => "Abertura automática de caixinha (venda #{$sale->id})",
+            'notes' => 'Abertura automática de caixinha',
             'subtotal' => 0,
         ]);
 
@@ -305,6 +308,31 @@ class TransitionItemBuilder
                 'affects_stock' => true,
             ]);
         }
+
+        return $adjustment;
+    }
+
+    /**
+     * Informa na observação do ajuste automático a qual venda ele pertence.
+     */
+    public function linkOpening(?Transition $adjustment, Transition $sale): void
+    {
+        if (! $adjustment) {
+            return;
+        }
+
+        $adjustment->update(['notes' => "Abertura automática de caixinha (venda #{$sale->id})"]);
+    }
+
+    /**
+     * Atalho para quando a venda já existe (edição): abre os pacotes e já vincula o ajuste à venda.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    public function applyPackOpenings(Transition $sale, array $rows): ?Transition
+    {
+        $adjustment = $this->openPacks((string) $sale->type, $rows);
+        $this->linkOpening($adjustment, $sale);
 
         return $adjustment;
     }
