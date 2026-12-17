@@ -112,7 +112,7 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Run complete legacy application suite
-        run: php artisan test
+        run: vendor/bin/phpunit --display-warnings
 
   frontend:
     name: Frontend production build
