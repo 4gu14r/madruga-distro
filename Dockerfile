@@ -64,7 +64,7 @@ WORKDIR /workspace
 
 COPY --from=composer-dev --chown=laravel:laravel /workspace/vendor ./vendor
 COPY --from=frontend-build --chown=laravel:laravel /workspace/node_modules ./node_modules
-COPY . .
+COPY --chown=laravel:laravel . .
 
 RUN mkdir -p bootstrap/cache storage/logs storage/framework/cache \
         storage/framework/sessions storage/framework/views storage/app/private \
