@@ -31,11 +31,23 @@ class ProfileController extends Controller
     {
         $request->user()->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
+        $emailChanged = $request->user()->isDirty('email');
+
+        if ($emailChanged) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        // Com o novo e-mail ainda não verificado, o usuário fica retido na tela de verificação:
+        // já enviamos o link para o novo endereço (se falhar, ele pode pedir o reenvio lá).
+        if ($emailChanged && $request->user() instanceof MustVerifyEmail) {
+            try {
+                $request->user()->sendEmailVerificationNotification();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return Redirect::route('profile.edit');
     }

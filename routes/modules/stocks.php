@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\StockController;
 
-Route::middleware(['auth'])
+Route::middleware(['auth', 'verified'])
     ->prefix('stocks')
     ->name('stocks.')
     ->group(function () {

@@ -95,6 +95,10 @@ class TransitionController extends Controller
             // o preço comercial pertence ao combo, nunca à soma dos componentes.
             ['rows' => $rows] = $builder->build($data['type'], $data['items']);
 
+            // Venda de unidades avulsas sem estoque suficiente: abre as caixinhas necessárias.
+            // A abertura vem ANTES da venda (o ajuste recebe o número menor e aparece primeiro no histórico).
+            $adjustment = $builder->openPacks($data['type'], $rows);
+
             $transition = Transition::create([
                 'type' => $data['type'],
                 'supplier_id' => $data['supplier_id'] ?? null,
@@ -102,8 +106,7 @@ class TransitionController extends Controller
                 'subtotal' => $builder->subtotal($data['type'], $rows),
             ]);
 
-            // Venda de unidades avulsas sem estoque suficiente: abre as caixinhas necessárias.
-            $builder->applyPackOpenings($transition, $rows);
+            $builder->linkOpening($adjustment, $transition);
 
             $builder->persist($transition, $rows);
         });

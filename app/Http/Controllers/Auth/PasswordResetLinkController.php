@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class PasswordResetLinkController extends Controller
 {
@@ -33,19 +34,19 @@ class PasswordResetLinkController extends Controller
             'email' => 'required|email',
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        // Resposta SEMPRE neutra (enviado, e-mail inexistente ou pedido repetido em menos de 60 s):
+        // assim ninguém descobre quais e-mails têm conta no sistema. Só uma falha real de envio
+        // (provedor de e-mail fora do ar ou mal configurado) é informada ao usuário.
+        try {
+            Password::sendResetLink($request->only('email'));
+        } catch (Throwable $e) {
+            report($e);
 
-        if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+            throw ValidationException::withMessages([
+                'email' => ['auth.forgot_password.send_failed'],
+            ]);
         }
 
-        throw ValidationException::withMessages([
-            'email' => [trans($status)],
-        ]);
+        return back()->with('status', 'auth.forgot_password.sent');
     }
 }

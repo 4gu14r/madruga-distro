@@ -71,7 +71,7 @@ class TransitionItemObserver
             ->where('orders.expires_at', '>', now())
             ->sum('reservations.quantity');
 
-        if (($onHand - $quantity) < $reserved) {
+        if ($reserved > 0 && ($onHand - $quantity) < $reserved) {
             throw ValidationException::withMessages([
                 'items' => "A movimentação não pode consumir o estoque reservado para pedidos do SmartApp (produto #{$productId}).",
             ]);

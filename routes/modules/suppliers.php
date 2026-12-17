@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SupplierController;
 
-Route::middleware(['auth'])
+Route::middleware(['auth', 'verified'])
     ->prefix('suppliers')
     ->name('suppliers.')
     ->group(function () {

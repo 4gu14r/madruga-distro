@@ -30,6 +30,9 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertFalse(auth()->user()->hasPermissionTo('permissions.user.list'));
-        $response->assertRedirect(route('dashboard', absolute: false));
+
+        // O e-mail precisa ser verificado antes de usar o sistema.
+        $this->assertFalse(auth()->user()->hasVerifiedEmail());
+        $response->assertRedirect(route('verification.notice', absolute: false));
     }
 }

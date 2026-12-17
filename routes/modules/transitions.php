@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TransitionController;
 
-Route::middleware(['auth'])
+Route::middleware(['auth', 'verified'])
     ->prefix('transitions')
     ->name('transitions.')
     ->group(function () {

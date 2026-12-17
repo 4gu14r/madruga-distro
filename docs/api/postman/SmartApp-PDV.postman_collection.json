@@ -1,0 +1,588 @@
+{
+  "info": {
+    "name": "SmartApp PDV API",
+    "_postman_id": "6f2a9b54-1c3e-4d7a-8a5e-3c9d1b2e7f10",
+    "description": "API do Laravel para o Mini App Android (Point Smart).\n\n**Como usar**\n1. Importe esta collection e o environment *SmartApp PDV - Local*.\n2. Emita um token: `php artisan pdv:issue-token email@exemplo.com`.\n3. Cole o token em `token` no environment.\n4. Execute a pasta *Catálogo* (preenche `productId`) e depois *Pedidos*.\n\nOs scripts validam o contrato (campos, formato decimal, status HTTP). Especificação completa em `docs/api/openapi.yaml`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: \"Accept\", value: \"application/json\" });"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Catálogo",
+      "item": [
+        {
+          "name": "Listar categorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalog",
+                "categories"
+              ]
+            },
+            "description": "Categorias com pelo menos um produto ativo. Requer a ability `catalog:read`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Content-Type é JSON\", () => pm.response.to.have.header(\"Content-Type\", /application\\/json/));",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"data é array de {id, name}\", () => {",
+                  "  pm.expect(body.data).to.be.an(\"array\");",
+                  "  body.data.forEach(c => pm.expect(c).to.have.all.keys(\"id\",\"name\"));",
+                  "});",
+                  "if (body.data.length) pm.collectionVariables.set(\"categoryId\", body.data[0].id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/catalog/categories"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Bebidas\"\n    },\n    {\n      \"id\": 2,\n      \"name\": \"Combo\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Listar produtos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/products?per_page=50&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalog",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Busca por nome do produto/categoria (máx. 100)",
+                  "disabled": true
+                },
+                {
+                  "key": "category_id",
+                  "value": "{{categoryId}}",
+                  "description": "Filtra por categoria",
+                  "disabled": true
+                },
+                {
+                  "key": "per_page",
+                  "value": "50",
+                  "description": "1 a 100 (padrão 50)"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Catálogo paginado, incluindo itens sem estoque (`is_available: false`). A disponibilidade já desconta reservas ativas. Continue paginando até `current_page == last_page`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Content-Type é JSON\", () => pm.response.to.have.header(\"Content-Type\", /application\\/json/));",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Estrutura do paginador\", () => pm.expect(body).to.include.keys(\"current_page\",\"data\",\"last_page\",\"per_page\",\"total\"));",
+                  "pm.test(\"Contrato de cada produto\", () => {",
+                  "  body.data.forEach(p => {",
+                  "    pm.expect(p).to.include.keys(\"id\",\"name\",\"category\",\"sale_price\",\"is_combo\",\"available_quantity\",\"is_available\",\"availability\",\"components\");",
+                  "    pm.expect(p.sale_price).to.match(/^\\d+\\.\\d{2}$/);",
+                  "    pm.expect(p.availability).to.be.oneOf([\"available\",\"out_of_stock\"]);",
+                  "    pm.expect(p.is_available).to.eql(p.available_quantity > 0);",
+                  "  });",
+                  "});",
+                  "const sellable = body.data.find(p => p.is_available);",
+                  "if (sellable) pm.collectionVariables.set(\"productId\", sellable.id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/catalog/products?per_page=50&page=1"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"current_page\": 1,\n  \"data\": [\n    {\n      \"id\": 42,\n      \"name\": \"Refrigerante\",\n      \"category\": {\n        \"id\": 1,\n        \"name\": \"Bebidas\"\n      },\n      \"sale_price\": \"8.50\",\n      \"is_combo\": false,\n      \"available_quantity\": 12,\n      \"is_available\": true,\n      \"availability\": \"available\",\n      \"components\": []\n    }\n  ],\n  \"last_page\": 1,\n  \"per_page\": 50,\n  \"total\": 1\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "item": [
+        {
+          "name": "Criar pedido (1ª chamada)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "description": "Gerada automaticamente no pre-request. Reenvie a mesma chave para testar o replay idempotente."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales",
+                "orders"
+              ]
+            },
+            "description": "Cria o pedido pendente e reserva estoque. O `unit_price` enviado é propositalmente ignorado pelo servidor. Gera uma `Idempotency-Key` nova a cada execução.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"idempotencyKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Content-Type é JSON\", () => pm.response.to.have.header(\"Content-Type\", /application\\/json/));",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Pedido aguardando pagamento\", () => pm.expect(d.status).to.eql(\"awaiting_payment\"));",
+                  "pm.test(\"Valor é decimal em string\", () => pm.expect(d.amount).to.match(/^\\d+\\.\\d{2}$/));",
+                  "pm.test(\"Referência de pagamento\", () => {",
+                  "  pm.expect(d.payment.external_reference).to.eql(d.public_id);",
+                  "  pm.expect(d.payment.description).to.eql(\"MADRUGA-\" + d.public_id);",
+                  "});",
+                  "pm.collectionVariables.set(\"lastOrderId\", d.public_id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/sales/orders"
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"public_id\": \"0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21\",\n    \"status\": \"awaiting_payment\",\n    \"amount\": \"8.50\",\n    \"expires_at\": \"2026-12-13T18:30:00-03:00\",\n    \"payment\": {\n      \"description\": \"MADRUGA-0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21\",\n      \"external_reference\": \"0b3e6a9e-6f1c-4a6c-a3d1-6c0f0f4f9e21\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 Estoque insuficiente",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/sales/orders"
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Estoque insuficiente para o produto 42.\",\n  \"errors\": {\n    \"items\": [\n      \"Estoque insuficiente para o produto 42.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Repetir pedido (replay idempotente)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "description": "Gerada automaticamente no pre-request. Reenvie a mesma chave para testar o replay idempotente."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales",
+                "orders"
+              ]
+            },
+            "description": "Reenvia a **mesma** `Idempotency-Key` da última criação. Deve devolver `200` com o mesmo `public_id`, sem duplicar pedido nem reserva. Execute logo após *Criar pedido*.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Content-Type é JSON\", () => pm.response.to.have.header(\"Content-Type\", /application\\/json/));",
+                  "pm.test(\"Status 200 (replay)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Mesmo pedido da 1ª chamada\", () => pm.expect(pm.response.json().data.public_id).to.eql(pm.collectionVariables.get(\"lastOrderId\")));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cenários de erro",
+      "item": [
+        {
+          "name": "Sem token → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalog",
+                "products"
+              ]
+            },
+            "description": "Requisição sem `Authorization`.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token sem ability sales:write → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales",
+                "orders"
+              ]
+            },
+            "description": "Defina `tokenReadOnly` (token emitido só com `catalog:read`) no environment para executar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenReadOnly}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sem Idempotency-Key → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales",
+                "orders"
+              ]
+            },
+            "description": "O header é obrigatório.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erro em Idempotency-Key\", () => pm.expect(pm.response.json().errors).to.have.property(\"Idempotency-Key\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quantidade inválida → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales",
+                "orders"
+              ]
+            },
+            "description": "`quantity` deve ser inteiro entre 1 e 500.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erro em items.0.quantity\", () => pm.expect(pm.response.json().errors).to.have.property(\"items.0.quantity\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Produto inexistente → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sales/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales",
+                "orders"
+              ]
+            },
+            "description": "Produto que não existe ou foi excluído.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": 999999999,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    },
+    {
+      "key": "lastOrderId",
+      "value": ""
+    }
+  ]
+}
