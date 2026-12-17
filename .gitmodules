@@ -1,4 +1,4 @@
-[submodule "smartapp-android"]
-	path = smartapp-android
+[submodule "madruga-smartpos"]
+	path = madruga-smartpos
 	url = https://github.com/4gu14r/madruga-smartapp-android.git
 	branch = dev
