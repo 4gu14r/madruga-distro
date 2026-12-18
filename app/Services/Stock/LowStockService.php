@@ -49,8 +49,16 @@ class LowStockService
 
         DB::transaction(function () use ($stockId, &$enteredLowStock): void {
             $stock = Stock::withTrashed()->find($stockId);
-            $isLowStock = $stock !== null
-                && ! $stock->trashed()
+
+            // A force-deleted stock row has already cascaded its state row.
+            // Never recreate an alert state whose foreign key no longer exists.
+            if ($stock === null) {
+                StockLowStockAlertState::query()->whereKey($stockId)->delete();
+
+                return;
+            }
+
+            $isLowStock = ! $stock->trashed()
                 && (int) $stock->quantity <= self::THRESHOLD;
 
             $state = StockLowStockAlertState::query()
