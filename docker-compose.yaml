@@ -1,45 +1,56 @@
 services:
   db:
-    container_name: laravel_db
-    image: mysql:${MYSQL_VERSION:-9.0}
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USERNAME}", "-p${DB_PASSWORD}"]
-      timeout: 1s
-      retries: 3
-      interval: 10s
-      start_period: 10s
-    env_file:
-      - .env
+    image: postgres:17-alpine
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-      MYSQL_DATABASE: ${DB_DATABASE}
+      POSTGRES_DB: madruga_dev
+      POSTGRES_USER: madruga
+      POSTGRES_PASSWORD: madruga-local
     ports:
-      - "${DB_PORT:-3306}:3306"
-    restart: unless-stopped
+      - "127.0.0.1:5432:5432"
     volumes:
-      - db_data:/var/lib/mysql
-    networks:
-      - minha-rede
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U madruga -d madruga_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
 
   app:
     build:
       context: .
       dockerfile: Dockerfile
       target: development
-    container_name: laravel_app
     working_dir: /workspace
-    restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DB_CONNECTION: pgsql
+      DB_URL: ""
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: madruga_dev
+      DB_USERNAME: madruga
+      DB_PASSWORD: madruga-local
+      DB_SCHEMA: app
+      DB_SSLMODE: disable
+    volumes:
+      - .:/workspace
+      - vendor_data:/workspace/vendor
+      - node_modules_data:/workspace/node_modules
+    ports:
+      - "8000:8000"
+      - "5173:5173"
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - minha-rede
-
-networks:
-  minha-rede:
-    driver: bridge
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
 
 volumes:
-  db_data:
+  postgres_data:
+  vendor_data:
+  node_modules_data:

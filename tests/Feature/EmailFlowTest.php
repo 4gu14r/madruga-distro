@@ -4,16 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
-use Database\Seeders\UserSeeder;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -52,10 +53,10 @@ class EmailFlowTest extends TestCase
 
     // ------------------------------------------------------------------ cadastro
 
-    public function test_registration_sends_the_verification_email_and_holds_the_user_on_the_verify_screen(): void
+    public function test_registration_sends_the_verification_email_and_assigns_admin_to_the_first_owner(): void
     {
         Notification::fake();
-        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed();
 
         $this->post('/register', $this->registerPayload())
             ->assertRedirect(route('verification.notice', absolute: false));
@@ -64,14 +65,54 @@ class EmailFlowTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertFalse($user->hasVerifiedEmail());
-        $this->assertTrue($user->hasRole('user'));
+        $this->assertTrue($user->hasRole('admin'));
+        $this->assertFalse($user->hasRole('user'));
+        $this->assertTrue($user->hasPermissionTo('product.action.list'));
         Notification::assertSentTo($user, VerifyEmail::class);
         Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     }
 
+    public function test_the_first_business_owner_is_admin_even_when_a_developer_account_exists(): void
+    {
+        Notification::fake();
+        $this->seed();
+
+        $developer = User::factory()->create();
+        $developer->assignRole(Role::findByName('Super Admin', 'web'));
+
+        $this->post('/register', $this->registerPayload())
+            ->assertRedirect(route('verification.notice', absolute: false));
+
+        $owner = User::where('email', 'novo@example.com')->firstOrFail();
+
+        $this->assertTrue($owner->hasRole('admin'));
+        $this->assertFalse($owner->hasRole('Super Admin'));
+    }
+
+    public function test_subsequent_registrations_receive_the_regular_user_role(): void
+    {
+        Notification::fake();
+        $this->seed();
+
+        $this->post('/register', $this->registerPayload())
+            ->assertRedirect(route('verification.notice', absolute: false));
+
+        Auth::logout();
+
+        $this->post('/register', $this->registerPayload(['email' => 'second@example.com']))
+            ->assertRedirect(route('verification.notice', absolute: false));
+
+        $owner = User::where('email', 'novo@example.com')->firstOrFail();
+        $member = User::where('email', 'second@example.com')->firstOrFail();
+
+        $this->assertTrue($owner->hasRole('admin'));
+        $this->assertTrue($member->hasRole('user'));
+        $this->assertFalse($member->hasRole('admin'));
+    }
+
     public function test_registration_still_works_when_the_mail_provider_fails(): void
     {
-        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed();
         $this->breakMailTransport();
 
         $this->post('/register', $this->registerPayload())
@@ -363,13 +404,6 @@ class EmailFlowTest extends TestCase
     }
 
     // ------------------------------------------------------------------ dados existentes
-
-    public function test_the_default_seeded_user_is_already_verified(): void
-    {
-        $this->seed(UserSeeder::class);
-
-        $this->assertTrue(User::where('email', 'joao@gmail.com')->firstOrFail()->hasVerifiedEmail());
-    }
 
     public function test_the_migration_marks_existing_unverified_accounts_as_verified(): void
     {

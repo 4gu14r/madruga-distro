@@ -29,7 +29,8 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $this->assertFalse(auth()->user()->hasPermissionTo('permissions.user.list'));
+        $this->assertTrue(auth()->user()->hasRole('admin'));
+        $this->assertTrue(auth()->user()->hasPermissionTo('permissions.user.list'));
 
         // O e-mail precisa ser verificado antes de usar o sistema.
         $this->assertFalse(auth()->user()->hasVerifiedEmail());

@@ -379,7 +379,7 @@ const destroy = () => {
                                         <SelectInput
                                             :id="field.name"
                                             v-model="(form as any)[field.name]"
-                                            :options="(((props as any)[field.relation ? (field.relation === 'user' ? 'users' : field.relation + 's') : ''] ?? []) as any[]).map((p: any) => ({ value: p.id, label: p[field.relation_display_form] }))"
+                                            :options="(((props as any)[field.relation ? (field.relation === 'user' ? 'users' : field.relation + 's') : ''] ?? []) as any[]).map((p: any) => ({ value: p.id, label: p[field.relation_display_form || 'id'] }))"
                                             class="mt-1 block w-full"
                                         />
                                     </template>
@@ -412,7 +412,7 @@ const destroy = () => {
 
                                     <InputError
                                         class="mt-2"
-                                        :message="form.errors[field.name]
+                                        :message="(form.errors as any)[field.name]
                                             ?.replace('transition.field.' + field.name, __('transition.field.' + field.name.replaceAll('_', '.')))
                                             ?.replace('transition.field.' + field.name.replaceAll('_', '.'), __('transition.field.' + field.name.replaceAll('_', '.')))"
                                     />

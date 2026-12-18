@@ -1,79 +1,78 @@
-# Stage 1: Dependencies
-FROM php:8.4-fpm AS dependencies
+# syntax=docker/dockerfile:1.7
+
+FROM php:8.4-fpm-bookworm AS php-build
+
+ARG USERNAME=laravel
+ARG USER_UID=1000
+ARG USER_GID=1000
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git curl libpng-dev libonig-dev libxml2-dev zip unzip libzip-dev libicu-dev ca-certificates \
+    $PHPIZE_DEPS ca-certificates curl git unzip zip \
+    libfreetype6-dev libjpeg62-turbo-dev libpng-dev \
+    libonig-dev libxml2-dev libzip-dev libicu-dev libpq-dev \
+    libcurl4-openssl-dev libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" \
+        bcmath curl exif gd intl mbstring opcache pcntl pdo_mysql pdo_pgsql zip
+
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get update \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip intl
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
-# Stage 2: Builder
-FROM dependencies AS builder
+RUN groupadd --gid "$USER_GID" "$USERNAME" \
+    && useradd --uid "$USER_UID" --gid "$USER_GID" --create-home --shell /bin/bash "$USERNAME"
 
 WORKDIR /workspace
 
-COPY package*.json composer*.json ./
+FROM php-build AS composer-dev
 
-RUN composer install --no-interaction --no-plugins --no-scripts --prefer-dist \
-    && npm install --verbose
+COPY composer.json composer.lock ./
+
+RUN --mount=type=cache,id=composer-dev-cache,target=/root/.composer/cache \
+    composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+FROM php-build AS composer-prod
+
+COPY composer.json composer.lock ./
+
+RUN --mount=type=cache,id=composer-prod-cache,target=/root/.composer/cache \
+    composer install --no-dev --no-interaction --prefer-dist --no-progress \
+        --no-scripts --optimize-autoloader
+
+FROM node:22-bookworm-slim AS frontend-build
+
+WORKDIR /workspace
+
+COPY --from=composer-dev /workspace/vendor ./vendor
+COPY package.json package-lock.json ./
+
+RUN --mount=type=cache,id=npm-cache,target=/root/.npm \
+    npm ci --no-audit --no-fund
 
 COPY . .
 
-RUN mkdir -p bootstrap/cache storage/logs storage/framework/views storage/framework/cache storage/framework/sessions \
-    && chmod -R 775 bootstrap/cache storage
+RUN npm run build
 
-RUN npm run build || true
-
-RUN php artisan config:cache || true \
-    && php artisan route:cache || true
-
-ARG USERNAME=laravel
-ARG USER_UID=1000
-ARG USER_GID=$USER_UID
-
-RUN groupadd --gid $USER_GID $USERNAME \
-    && useradd --uid $USER_UID --gid $USER_GID -m $USERNAME \
-    && chown -R $USERNAME:$USERNAME /workspace
-
-COPY docker-entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
-
-# Stage 3: Production runtime
-FROM php:8.4-fpm AS production
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libonig5 libzip5 libicu76 libpng16-16t64 \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip intl
-
-ARG USERNAME=laravel
-ARG USER_UID=1000
-ARG USER_GID=$USER_UID
-
-RUN groupadd --gid $USER_GID $USERNAME \
-    && useradd --uid $USER_UID --gid $USER_GID -m $USERNAME
+FROM php-build AS development
 
 WORKDIR /workspace
 
-COPY --from=builder --chown=$USERNAME:$USERNAME /workspace /workspace
-COPY --from=builder /usr/local/bin/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --from=composer-dev --chown=laravel:laravel /workspace/vendor ./vendor
+COPY --from=frontend-build --chown=laravel:laravel /workspace/node_modules ./node_modules
+COPY --chown=laravel:laravel . .
 
-USER $USERNAME
+RUN mkdir -p bootstrap/cache storage/logs storage/framework/cache \
+        storage/framework/sessions storage/framework/views storage/app/private \
+    && chown -R laravel:laravel bootstrap/cache storage
 
-EXPOSE 9000
+COPY docker-entrypoint.sh /usr/local/bin/entrypoint.sh
 
-ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-CMD ["php-fpm"]
-
-# Stage 4: Development
-FROM builder AS development
+RUN chmod 0755 /usr/local/bin/entrypoint.sh
 
 USER laravel
 
@@ -81,3 +80,56 @@ EXPOSE 8000 5173
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["composer", "run", "dev"]
+
+FROM php:8.4-fpm-bookworm AS production
+
+ENV APP_ENV=production PORT=10000
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates libcurl4 libfreetype6 libjpeg62-turbo libpng16-16 \
+    libonig5 libxml2 libzip4 libicu72 libpq5 \
+    nginx supervisor gettext-base \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /etc/nginx/sites-enabled/default
+
+ARG USERNAME=laravel
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+RUN groupadd --gid "$USER_GID" "$USERNAME" \
+    && useradd --uid "$USER_UID" --gid "$USER_GID" --create-home --shell /usr/sbin/nologin "$USERNAME" \
+    && mkdir -p /workspace /etc/nginx/conf.d /etc/supervisor/conf.d \
+        /tmp/client_temp /tmp/fastcgi_temp /tmp/proxy_temp /tmp/scgi_temp /tmp/uwsgi_temp \
+    && chown -R "$USERNAME:$USERNAME" /workspace /etc/nginx/conf.d /tmp
+
+COPY --from=php-build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=php-build /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+
+COPY docker/php-fpm/php-fpm.conf /usr/local/etc/php-fpm.conf
+COPY docker/php-fpm/www.conf /usr/local/etc/php-fpm.d/www.conf
+COPY docker/supervisor/app.conf /etc/supervisor/conf.d/app.conf
+COPY docker/nginx/default.conf.template /etc/nginx/default.conf.template
+
+WORKDIR /workspace
+
+COPY --from=composer-prod --chown=laravel:laravel /workspace/vendor ./vendor
+COPY --from=frontend-build --chown=laravel:laravel /workspace/public/build ./public/build
+COPY --chown=laravel:laravel . .
+
+RUN mkdir -p bootstrap/cache storage/logs storage/framework/cache \
+        storage/framework/sessions storage/framework/views storage/app/private \
+    && chmod -R ug+rwX bootstrap/cache storage \
+    && php artisan package:discover --ansi \
+    && sed -i -e '/^user /d' -e 's|pid /run/nginx.pid;|pid /tmp/nginx.pid;|' -e 's|error_log /var/log/nginx/error.log;|error_log stderr warn;|' -e 's|access_log /var/log/nginx/access.log;|access_log /dev/stdout;|' /etc/nginx/nginx.conf \
+    && chown -R laravel:laravel bootstrap/cache storage /etc/nginx/conf.d
+
+COPY docker-entrypoint.sh /usr/local/bin/entrypoint.sh
+
+RUN chmod 0755 /usr/local/bin/entrypoint.sh
+
+USER laravel
+
+EXPOSE 10000
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["supervisord", "-c", "/etc/supervisor/conf.d/app.conf"]

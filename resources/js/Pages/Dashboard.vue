@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
+import type { ApexOptions } from 'apexcharts';
 import { trans as __ } from 'laravel-vue-i18n';
 import { router } from '@inertiajs/vue3';
 import {
@@ -77,7 +78,7 @@ const heroTotal = computed(() => {
     return values.reduce((sum, v) => sum + v, 0);
 });
 
-const heroOptions = computed(() => ({
+const heroOptions = computed<ApexOptions>(() => ({
     chart: { toolbar: { show: false }, fontFamily: 'ui-sans-serif, system-ui, sans-serif' },
     colors: [currentHeroSlide.value.color],
     stroke: { curve: 'smooth', width: 3 },
@@ -111,7 +112,7 @@ const prevSlide = () => {
 };
 
 // ---- Gráficos existentes ----
-const trendOptions = computed(() => ({
+const trendOptions = computed<ApexOptions>(() => ({
     chart: { toolbar: { show: false }, fontFamily: 'ui-sans-serif, system-ui, sans-serif' },
     colors: ['#3B82F6', '#EF4444'],
     stroke: { curve: 'smooth', width: 2 },
@@ -127,7 +128,7 @@ const trendSeries = computed(() => [
     { name: __('dashboard.trend.sales'), data: props.widgets.movement_trend.sales },
 ]);
 
-const supplierOptions = computed(() => ({
+const supplierOptions = computed<ApexOptions>(() => ({
     chart: { 
         toolbar: { show: false }, 
         fontFamily: 'ui-sans-serif, system-ui, sans-serif',

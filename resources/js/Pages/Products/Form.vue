@@ -103,7 +103,15 @@ const unformatMoney = (value: string): number => {
 };
 
 // Inicialização do formulário com o useForm do Inertia.
-const form = useForm({
+interface ProductFormData {
+    [key: string]: any;
+    name: string;
+    category_id: string | number;
+    sale_price: string;
+    components: Array<{ product_id: any; quantity: any }>;
+}
+
+const form = useForm<ProductFormData>({
     name: props.item?.name ?? '',
     category_id: props.item?.category_id ?? '',
     sale_price: formatStoredMoney(props.item?.sale_price),

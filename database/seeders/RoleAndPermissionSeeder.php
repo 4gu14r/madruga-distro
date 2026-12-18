@@ -2,12 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
-use \Spatie\Permission\PermissionRegistrar;
-use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleAndPermissionSeeder extends Seeder
 {
@@ -18,21 +16,39 @@ class RoleAndPermissionSeeder extends Seeder
     {
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        Permission::create(['name' => 'permissions.user.list']);
-        Permission::create(['name' => 'permissions.user.create']);
-        Permission::create(['name' => 'permissions.user.edit']);
-        Permission::create(['name' => 'permissions.user.delete']);
+        $permissions = [
+            'permissions.user.list',
+            'permissions.user.create',
+            'permissions.user.edit',
+            'permissions.user.delete',
+        ];
 
-        $superAdminRole = Role::create(['name' => 'Super Admin']);
-        $adminRole = Role::create(['name' => 'admin']);
-        $userRole = Role::create(['name' => 'user']);
-
-        $adminRole->givePermissionTo(Permission::all());
-
-        $firstUser = User::find(1);
-        if ($firstUser) {
-            $firstUser->roles()->detach(); 
-            $firstUser->assignRole($superAdminRole);
+        foreach ($permissions as $permission) {
+            Permission::firstOrCreate([
+                'name' => $permission,
+                'guard_name' => 'web',
+            ]);
         }
+
+        // Super Admin is reserved for local developer accounts created by
+        // developer:create-user. It is never assigned to the business owner.
+        Role::firstOrCreate([
+            'name' => 'Super Admin',
+            'guard_name' => 'web',
+        ]);
+
+        $adminRole = Role::firstOrCreate([
+            'name' => 'admin',
+            'guard_name' => 'web',
+        ]);
+
+        Role::firstOrCreate([
+            'name' => 'user',
+            'guard_name' => 'web',
+        ]);
+
+        $adminRole->givePermissionTo(
+            Permission::query()->where('guard_name', 'web')->get()
+        );
     }
 }

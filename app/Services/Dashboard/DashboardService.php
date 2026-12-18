@@ -4,7 +4,6 @@ namespace App\Services\Dashboard;
 
 use App\Models\Product;
 use App\Models\Stock;
-use App\Models\Supplier;
 use App\Models\Transition;
 use App\Models\TransitionItem;
 use Carbon\Carbon;
@@ -12,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
-    // TODO: replace with a real `minimum_quantity` column on products/stocks once it exists.
     const LOW_STOCK_THRESHOLD = 5;
     const DEAD_STOCK_DAYS = 30;
     const TREND_DAYS = 14;
@@ -26,28 +24,21 @@ class DashboardService
             'top_suppliers' => $this->topSuppliers(),
             'top_selling' => $this->topSellingProducts(),
             'least_selling' => $this->leastSellingProducts(),
-            // Widget principal: faturamento (vendas) e gasto com reposição de estoque (compras).
             'revenue' => $this->transitionEvolution('SALE'),
             'spending' => $this->transitionEvolution('PURCHASE'),
         ];
     }
 
-    /**
-     * Evolução semanal (últimos 7 dias) e mensal (últimos 6 meses) do somatório de `subtotal`
-     * das transições de um tipo (SALE = faturamento, PURCHASE = gasto com estoque).
-     * Isso é faturamento/gasto bruto, não lucro (lucro precisaria descontar custo de outro lado).
-     */
     private function transitionEvolution(string $type): array
     {
-        // 1. SEMANAL (últimos 7 dias individualmente)
         $sevenDaysAgo = now()->subDays(6)->startOfDay();
 
         $weeklyRows = Transition::query()
-            ->select(DB::raw('DATE(created_at) as day'), DB::raw('SUM(subtotal) as total'))
+            ->selectRaw('DATE(created_at) AS day, SUM(subtotal) AS total')
             ->where('created_at', '>=', $sevenDaysAgo)
             ->where('type', $type)
             ->whereNull('deleted_at')
-            ->groupBy('day')
+            ->groupByRaw('DATE(created_at)')
             ->get();
 
         $weeklyLabels = [];
@@ -63,19 +54,25 @@ class DashboardService
             $weeklyValues[] = $dayMatch ? round((float) $dayMatch->total, 2) : 0;
         }
 
-        // 2. MENSAL (últimos 6 meses agrupados)
         $sixMonthsAgo = now()->subMonths(5)->startOfMonth();
+        $driver = DB::connection()->getDriverName();
+
+        [$yearExpression, $monthExpression] = match ($driver) {
+            'pgsql' => ['EXTRACT(YEAR FROM created_at)', 'EXTRACT(MONTH FROM created_at)'],
+            'sqlite' => [
+                "CAST(strftime('%Y', created_at) AS INTEGER)",
+                "CAST(strftime('%m', created_at) AS INTEGER)",
+            ],
+            'mysql', 'mariadb' => ['YEAR(created_at)', 'MONTH(created_at)'],
+            default => throw new \RuntimeException("Unsupported dashboard database driver: {$driver}"),
+        };
 
         $monthlyRows = Transition::query()
-            ->select(
-                DB::raw('YEAR(created_at) as year'),
-                DB::raw('MONTH(created_at) as month'),
-                DB::raw('SUM(subtotal) as total')
-            )
+            ->selectRaw("{$yearExpression} AS year, {$monthExpression} AS month, SUM(subtotal) AS total")
             ->where('created_at', '>=', $sixMonthsAgo)
             ->where('type', $type)
             ->whereNull('deleted_at')
-            ->groupBy('year', 'month')
+            ->groupByRaw("{$yearExpression}, {$monthExpression}")
             ->get();
 
         $monthlyLabels = [];
@@ -83,11 +80,11 @@ class DashboardService
 
         for ($i = 5; $i >= 0; $i--) {
             $monthDate = now()->subMonths($i);
-
             $monthlyLabels[] = $monthDate->translatedFormat('M/Y');
 
-            $monthMatch = $monthlyRows->first(function ($r) use ($monthDate) {
-                return (int) $r->year === $monthDate->year && (int) $r->month === $monthDate->month;
+            $monthMatch = $monthlyRows->first(function ($row) use ($monthDate) {
+                return (int) $row->year === $monthDate->year
+                    && (int) $row->month === $monthDate->month;
             });
 
             $monthlyValues[] = $monthMatch ? round((float) $monthMatch->total, 2) : 0;
@@ -105,10 +102,6 @@ class DashboardService
         ];
     }
 
-    /**
-     * Average price paid per product across active (non soft-deleted) purchase items.
-     * Used as a cost proxy since products has no cost/price column.
-     */
     private function averageCostSubquery()
     {
         return TransitionItem::query()
@@ -119,9 +112,6 @@ class DashboardService
             ->groupBy('transition_items.product_id');
     }
 
-    /**
-     * Base query for products considered "estoque parado" (sem movimentação recente).
-     */
     private function deadStockQuery()
     {
         $threshold = now()->subDays(self::DEAD_STOCK_DAYS);
@@ -135,9 +125,9 @@ class DashboardService
             ->leftJoinSub($lastMovement, 'movement', function ($join) {
                 $join->on('products.id', '=', 'movement.product_id');
             })
-            ->where(function ($q) use ($threshold) {
-                $q->where('movement.last_moved', '<', $threshold)
-                  ->orWhereNull('movement.last_moved');
+            ->where(function ($query) use ($threshold) {
+                $query->where('movement.last_moved', '<', $threshold)
+                    ->orWhereNull('movement.last_moved');
             });
     }
 
@@ -150,7 +140,6 @@ class DashboardService
             ->sum(DB::raw('stocks.quantity * costs.avg_cost'));
 
         $lowStockCount = Stock::where('quantity', '<=', self::LOW_STOCK_THRESHOLD)->count();
-
         $recentTransitions = Transition::where('created_at', '>=', now()->subDays(7))->count();
 
         $activeSuppliers = Transition::where('type', 'PURCHASE')
@@ -177,25 +166,25 @@ class DashboardService
         $since = now()->subDays(self::TREND_DAYS - 1)->startOfDay();
 
         $rows = Transition::query()
-            ->select(DB::raw('DATE(created_at) as day'), 'type', DB::raw('COUNT(*) as total'))
+            ->selectRaw('DATE(created_at) AS day, type, COUNT(*) AS total')
             ->where('created_at', '>=', $since)
             ->whereIn('type', ['PURCHASE', 'SALE'])
-            ->groupBy('day', 'type')
+            ->groupByRaw('DATE(created_at), type')
             ->get();
 
         $days = collect(range(0, self::TREND_DAYS - 1))
-            ->map(fn ($i) => $since->copy()->addDays($i)->toDateString());
+            ->map(fn ($index) => $since->copy()->addDays($index)->toDateString());
 
         $purchases = $days->map(fn ($day) => (int) optional(
-            $rows->first(fn ($r) => $r->day === $day && $r->type === 'PURCHASE')
+            $rows->first(fn ($row) => $row->day === $day && $row->type === 'PURCHASE')
         )->total);
 
         $sales = $days->map(fn ($day) => (int) optional(
-            $rows->first(fn ($r) => $r->day === $day && $r->type === 'SALE')
+            $rows->first(fn ($row) => $row->day === $day && $row->type === 'SALE')
         )->total);
 
         return [
-            'labels' => $days->map(fn ($d) => Carbon::parse($d)->format('d/m'))->toArray(),
+            'labels' => $days->map(fn ($day) => Carbon::parse($day)->format('d/m'))->toArray(),
             'purchases' => $purchases->toArray(),
             'sales' => $sales->toArray(),
         ];
@@ -216,14 +205,10 @@ class DashboardService
 
         return [
             'labels' => $rows->pluck('name')->toArray(),
-            'values' => $rows->pluck('total')->map(fn ($v) => round($v, 2))->toArray(),
+            'values' => $rows->pluck('total')->map(fn ($value) => round($value, 2))->toArray(),
         ];
     }
 
-    /**
-     * Produtos vendidos (quantidade + faturamento) na janela de TREND_DAYS,
-     * usada tanto para "mais vendidos" quanto "menos vendidos".
-     */
     private function sellingProducts(int $limit, string $direction): array
     {
         return TransitionItem::query()
@@ -231,7 +216,6 @@ class DashboardService
             ->join('products', 'products.id', '=', 'transition_items.product_id')
             ->where('transitions.type', 'SALE')
             ->whereNull('transitions.deleted_at')
-            // Componentes de combo não entram: o que foi vendido (e faturado) é o combo.
             ->whereNull('transition_items.parent_item_id')
             ->whereNull('products.deleted_at')
             ->where('transitions.created_at', '>=', now()->subDays(self::TREND_DAYS))

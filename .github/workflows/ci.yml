@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - main
+      - dev
+
+concurrency:
+  group: madruga-ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  backend-sqlite:
+    name: Database compatibility (SQLite)
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      TEST_DATABASE_DRIVER: sqlite
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          extensions: bcmath, exif, gd, intl, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, zip
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Run backend tests
+        run: php artisan test --filter=DatabaseDriverCompatibilityTest
+
+  backend-postgres:
+    name: Database compatibility (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: madruga_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d madruga_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      TEST_DATABASE_DRIVER: pgsql
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_DATABASE: madruga_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SCHEMA: app
+      DB_SSLMODE: disable
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          extensions: bcmath, exif, gd, intl, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, zip
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Create application schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d madruga_test -c "CREATE SCHEMA app AUTHORIZATION postgres;"
+      - name: Run backend tests
+        run: php artisan test --filter=DatabaseDriverCompatibilityTest
+
+  legacy-application-suite:
+    name: Complete application test suite
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      TEST_DATABASE_DRIVER: sqlite
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          extensions: bcmath, exif, gd, intl, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, zip
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Run complete legacy application suite
+        run: vendor/bin/phpunit --display-warnings
+
+  frontend:
+    name: Frontend production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+      - name: Install PHP dependencies for Ziggy's TypeScript types
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build Render production image
+        run: docker buildx build --load --target production -t madruga-distro:production .
+      - name: Smoke test Render production runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name madruga-render-smoke \
+            -p 127.0.0.1:10000:10000 \
+            -e APP_ENV=production \
+            -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+            -e APP_URL=http://localhost:10000 \
+            -e APP_DEBUG=false \
+            -e DB_CONNECTION=pgsql \
+            -e DB_URL= \
+            -e DB_SCHEMA=app \
+            -e DB_SSLMODE=require \
+            -e CACHE_STORE=file \
+            -e SESSION_DRIVER=file \
+            -e QUEUE_CONNECTION=sync \
+            -e MAIL_MAILER=log \
+            madruga-distro:production
+          cleanup() { docker stop madruga-render-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:10000/up >/dev/null; then
+              echo "Render runtime health endpoint is responding."
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs madruga-render-smoke
+          echo "Render runtime failed its /up smoke test." >&2
+          exit 1
+      - name: Build Dev Container image
+        run: docker buildx build --load --target development -t madruga-distro:development .
