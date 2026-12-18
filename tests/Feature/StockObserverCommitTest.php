@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Stock;
+use App\Models\Transition;
+use App\Models\TransitionItem;
 use App\Models\TelegramConnection;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +43,50 @@ class StockObserverCommitTest extends TestCase
             'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
             'chat_id' => '987654321',
             'connected_at' => now(),
+        ]);
+    }
+
+    public function test_transition_item_inventory_changes_trigger_low_stock_alerts(): void
+    {
+        $stock = Stock::query()->create([
+            'product_id' => $this->product->id,
+            'quantity' => 6,
+        ]);
+
+        $transition = Transition::factory()->create([
+            'type' => 'SALE',
+        ]);
+
+        TransitionItem::query()->create([
+            'transition_id' => $transition->id,
+            'product_id' => $this->product->id,
+            'quantity' => 1,
+            'direction' => 'OUT',
+            'unit_price' => 10,
+            'affects_stock' => true,
+        ]);
+
+        $this->assertSame(5, (int) $stock->fresh()->quantity);
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321');
+    }
+
+    public function test_force_deleting_stock_does_not_recreate_a_cascaded_alert_state(): void
+    {
+        $stock = Stock::query()->create([
+            'product_id' => $this->product->id,
+            'quantity' => 6,
+        ]);
+
+        $this->assertDatabaseHas('stock_low_stock_alert_states', [
+            'stock_id' => $stock->id,
+        ]);
+
+        $stock->forceDelete();
+
+        $this->assertDatabaseMissing('stock_low_stock_alert_states', [
+            'stock_id' => $stock->id,
         ]);
     }
 
