@@ -37,6 +37,7 @@ const manageMode = ref(false);
 const errorMessage = ref('');
 const activeIndex = ref(-1);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+let requestSequence = 0;
 
 const placeholder = computed(() => __('global.select.any'));
 const listboxId = computed(() => (props.id ? `${props.id}-listbox` : undefined));
@@ -47,7 +48,7 @@ const activeDescendant = computed(() =>
 );
 const activeOption = computed(() => options.value[activeIndex.value] ?? null);
 
-const fetchOptions = async (search = '') => {
+const fetchOptions = async (search = '', requestId = ++requestSequence) => {
     loading.value = true;
     errorMessage.value = '';
 
@@ -56,13 +57,24 @@ const fetchOptions = async (search = '') => {
             params: { q: search, limit: props.limit },
         });
 
+        // Ignore an older response when a newer query was entered meanwhile.
+        if (requestId !== requestSequence) {
+            return;
+        }
+
         options.value = response.data?.data ?? [];
         activeIndex.value = -1;
         syncSelectedFromValue();
     } catch {
-        errorMessage.value = __('global.select_creatable.load_error');
+        if (requestId === requestSequence) {
+            options.value = [];
+            activeIndex.value = -1;
+            errorMessage.value = __('global.select_creatable.load_error');
+        }
     } finally {
-        loading.value = false;
+        if (requestId === requestSequence) {
+            loading.value = false;
+        }
     }
 };
 
@@ -111,14 +123,22 @@ watch(
 
 watch(query, (value) => {
     activeIndex.value = -1;
-    loading.value = true;
 
     if (searchTimeout) {
         clearTimeout(searchTimeout);
     }
 
+    const requestId = ++requestSequence;
+
+    // Closing the popup also clears the query. Do not issue an unnecessary lookup.
+    if (!open.value) {
+        loading.value = false;
+        return;
+    }
+
+    loading.value = true;
     searchTimeout = setTimeout(() => {
-        void fetchOptions(value);
+        void fetchOptions(value, requestId);
     }, 300);
 });
 
