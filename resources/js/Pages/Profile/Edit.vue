@@ -53,7 +53,7 @@ const disconnectTelegram = () => {
 };
 
 const refreshTelegramStatus = () => {
-    router.reload({ only: ['telegram'], preserveScroll: true });
+    router.reload({ only: ['telegram'] });
 };
 </script>
 
