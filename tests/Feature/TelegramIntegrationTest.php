@@ -221,6 +221,22 @@ class TelegramIntegrationTest extends TestCase
         $this->assertDatabaseCount('telegram_connections', 0);
     }
 
+    public function test_profile_explains_when_the_latest_telegram_link_has_expired(): void
+    {
+        $plainToken = $this->requestLink($this->admin);
+
+        TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->update(['expires_at' => now()->subSecond()]);
+
+        $this->actingAs($this->admin)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('telegram.link_expired', true)
+                ->where('telegram.pending_link_token_id', null));
+    }
+
     public function test_expired_link_token_is_ignored_by_the_webhook(): void
     {
         $plainToken = $this->requestLink($this->admin);
