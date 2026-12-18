@@ -32,6 +32,15 @@ class ProfileController extends Controller
                 ->first()
             : null;
 
+        $latestLink = $canManageTelegram
+            ? TelegramLinkToken::query()
+                ->where('requested_by_user_id', $user->id)
+                ->latest('id')
+                ->first()
+            : null;
+
+        $linkExpired = $latestLink !== null && $latestLink->expires_at->isPast();
+
         $connected = $canManageTelegram && TelegramConnection::query()
             ->where('connection_key', TelegramConnection::PRIMARY_CONNECTION)
             ->whereNotNull('chat_id')
@@ -45,6 +54,7 @@ class ProfileController extends Controller
                 'can_manage' => $canManageTelegram,
                 'connected' => $connected,
                 'pending_link_token_id' => $pendingLink?->id,
+                'link_expired' => $linkExpired,
             ],
         ]);
     }
