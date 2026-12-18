@@ -1,73 +1,68 @@
 # Telegram low-stock alerts
 
-Madruga Distro uses one official Telegram bot only to notify the responsible person at Distribuidora Madruga when a stock row enters the application's existing low-stock condition.
+This integration sends low-stock notifications from the Madruga Distro application to one confirmed private Telegram chat. The bot is notification-only: it does not expose commands, stock queries, reports, or management actions.
 
-The integration does not provide commands, stock queries, reports, product management, groups, channels, multiple recipients, or general chatbot behavior.
+## Telegram bot setup
 
-## Low-stock rule
+1. Open Telegram and start a conversation with **@BotFather**.
+2. Run `/newbot` and follow the prompts.
+3. Save the bot token as a server-side secret. Never commit it, expose it in Vue/Inertia props, or write it to application logs.
+4. Keep the bot private to the responsible person. The application accepts linking only from private chats.
 
-The application treats each stock record independently. A row is low when its quantity is less than or equal to **5**. The application currently counts stock rows; it does not aggregate quantities by product. The dashboard, stock listing shortcut, and Telegram alerts use the same definition.
+## Server environment
 
-An alert is sent when a stock row enters that condition. Further quantity changes while the row remains low do not generate additional alerts. If it recovers above 5 and later returns to 5 or less, a new alert is sent.
+Configure these environment variables in Render for the existing `madruga-distro` web service:
 
-## Required environment variables
+- `TELEGRAM_BOT_TOKEN`: token returned by BotFather.
+- `TELEGRAM_WEBHOOK_SECRET`: a random secret of 1-256 characters using Telegram's supported characters (`A-Z`, `a-z`, `0-9`, underscore, and hyphen).
 
-Configure these values as secrets in the existing Render web service. Do not commit real values:
+Do not add a separate Render worker or service. The application sends notifications synchronously after the database transaction commits; Telegram API failures are logged without logging credentials and do not roll back stock changes.
 
-- \`TELEGRAM_BOT_TOKEN\`: token provided by BotFather.
-- \`TELEGRAM_WEBHOOK_SECRET\`: a random secret of 1–256 characters used to validate Telegram webhook requests.
+After saving the environment variables, open the Render Shell for the existing web service and run:
 
-The token and webhook secret stay server-side. They are never sent to the browser or written into application logs. \`APP_URL\` must be the public HTTPS URL of the deployed Madruga Distro application.
-
-The Render service template includes both Telegram environment variables with \`sync: false\`; set their values in the Render dashboard.
-
-## Create the official bot
-
-1. Open Telegram and start a conversation with the verified **@BotFather** account.
-2. Use \`/newbot\` and follow its prompts to choose the official Distribuidora Madruga bot name and username.
-3. Copy the bot token into the Render secret \`TELEGRAM_BOT_TOKEN\`.
-4. Generate a long random secret and configure it as \`TELEGRAM_WEBHOOK_SECRET\`.
-5. Deploy the application with these environment variables and a public HTTPS \`APP_URL\`.
-
-Do not send the bot token or webhook secret to the responsible person or place them in GitHub, frontend settings, chat messages, or screenshots.
-
-## Register the webhook
-
-After deployment and secret configuration, run this command in the application environment:
-
-\`\`\`bash
+```bash
+php artisan config:clear
 php artisan telegram:webhook:set
-\`\`\`
+```
 
-The command registers \`https://YOUR-APP-URL/api/telegram/webhook\` and subscribes only to Telegram \`message\` updates. It never prints the token or webhook secret. No polling process, additional Render service, or worker is required.
+The command registers `https://<APP_URL>/api/telegram/webhook` with Telegram, configures the webhook secret header, and subscribes only to message updates. It requires `APP_URL` to be the public HTTPS URL of the deployed application.
 
-## Connect the responsible person's Telegram account
+## Link the responsible person's chat
 
-1. Sign in to Madruga Distro using the business administrator account.
-2. Open **Profile** and find the **Telegram low-stock alerts** section.
-3. Select **Connect Telegram** and open the generated Telegram link on the responsible person's own phone.
-4. In the private conversation with the official bot, press **Start**.
-5. Return to Madruga Distro, refresh the Telegram section, and confirm the pending connection.
-6. Once confirmed, the application sends one initial snapshot when low-stock rows already exist.
+1. Sign in to Madruga Distro with an account that has the `admin` role.
+2. Open **Profile** and find **Telegram low-stock alerts**.
+3. Select **Connect Telegram**. The application creates a one-time token that expires after five minutes; only its SHA-256 hash is stored.
+4. Open the generated Telegram link using the responsible person's Telegram account and press **Start** in the private conversation with the bot.
+5. Return to the profile page and refresh the Telegram status.
+6. Confirm the pending connection in Madruga Distro.
 
-The link is single-use, stored only as a SHA-256 hash, tied to the administrator who requested it, and expires after five minutes. Starting a new link invalidates previous outstanding links. The Telegram webhook accepts only a private-chat \`/start <token>\` handshake and validates Telegram's \`X-Telegram-Bot-Api-Secret-Token\` header. The same authenticated administrator must confirm the pending connection in the panel before it becomes active.
+The webhook only records a pending private chat. It cannot activate or replace the destination by itself. The same administrator who generated the link must confirm it while authenticated in the application. Only one destination can be active. Disconnecting removes it immediately and invalidates outstanding link tokens.
 
-Only one private chat can be active. The application never accepts a chat ID from a browser form.
+## Alert behavior
 
-## Disconnect
+- Low stock is defined as an individual stock row with `quantity <= 5`, matching the existing stock listing filter and dashboard KPI. Rows are not aggregated by product.
+- A notification is sent when a row enters the low-stock state.
+- No additional alert is sent while that row remains low.
+- If the row recovers above five and later enters the low-stock state again, a new alert is sent.
+- On initial confirmation, the responsible person receives a snapshot of all currently low-stock rows. Existing rows are initialized as already low to avoid sending duplicate entry alerts.
+- Telegram errors never roll back inventory transactions. Failed notifications are logged with the API method and HTTP status only; bot tokens, webhook secrets, chat IDs, request URLs, and response bodies are not logged.
 
-An authorized administrator can disconnect the integration from the same Profile section. The active destination is removed immediately, so subsequent stock changes do not send Telegram messages. A new connection can be created later.
+## Local HTTPS testing
 
-## Local development
+Telegram requires a publicly reachable HTTPS webhook. For local development:
 
-Use a separate test bot created with BotFather. Configure the two Telegram variables in the local \`.env\` file and expose the local app through a temporary HTTPS tunnel, such as ngrok or Cloudflare Tunnel. Set \`APP_URL\` to that HTTPS tunnel URL and run \`php artisan telegram:webhook:set\`.
+1. Start the application using the normal local development workflow.
+2. Start an HTTPS tunnel to the application's HTTP port (for example, with a developer-controlled tunnel such as ngrok).
+3. Temporarily set `APP_URL` to the tunnel's HTTPS URL and configure `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` in the local server environment.
+4. Clear cached configuration and register the webhook:
 
-Never use the production bot token in local development and never commit local credentials. The integration has no polling mode.
+```bash
+php artisan config:clear
+php artisan telegram:webhook:set
+```
 
-## Troubleshooting
+5. Use the profile flow above to link a private chat and confirm it.
+6. Change a stock row from quantity six to five to test the entry notification. Change it to six and then five again to test recovery and re-entry.
+7. When local testing is complete, restore the normal local `APP_URL` and register the production webhook again from the Render Shell.
 
-- **Connect Telegram reports that the bot is unavailable:** verify the token in the server environment and check application logs for the sanitized Telegram API method/status.
-- **Webhook registration fails:** verify \`APP_URL\` is public HTTPS and both secrets are configured.
-- **No pending confirmation appears:** the responsible person must press **Start** in the bot's private chat, then refresh the Profile page. The link may have expired after five minutes; generate a new one.
-- **No alert is sent:** verify the connection is active and the stock row has crossed from above 5 to 5 or less. Repeated updates while it stays low are intentionally suppressed.
-- **Telegram is temporarily unavailable:** the stock operation still succeeds. The application logs only a sanitized method/status and never logs the bot token, webhook secret, link token, or private chat ID.
+Do not share tunnel URLs or bot credentials publicly. Only one webhook can be configured per Telegram bot, so registering the local webhook temporarily replaces the production webhook until it is registered again.
