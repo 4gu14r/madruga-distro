@@ -46,22 +46,38 @@ class TelegramBotService
 
     public function sendCurrentLowStockAlert(): bool
     {
-        // The issue requires every alert to show the current canonical low-stock list,
-        // not only the stock row that triggered the transition.
-        $items = app(LowStockService::class)->items();
+        try {
+            // The issue requires every alert to show the current canonical low-stock list,
+            // not only the stock row that triggered the transition.
+            $items = app(LowStockService::class)->items();
 
-        return $this->sendLowStockItems($items);
+            return $this->sendLowStockItems($items);
+        } catch (Throwable $exception) {
+            Log::warning('Telegram low-stock notification could not be prepared.', [
+                'exception' => class_basename($exception),
+            ]);
+
+            return false;
+        }
     }
 
     public function sendInitialLowStockSnapshot(): bool
     {
-        $items = app(LowStockService::class)->items();
+        try {
+            $items = app(LowStockService::class)->items();
 
-        if ($items->isEmpty()) {
-            return true;
+            if ($items->isEmpty()) {
+                return true;
+            }
+
+            return $this->sendLowStockItems($items);
+        } catch (Throwable $exception) {
+            Log::warning('Telegram initial low-stock snapshot could not be prepared.', [
+                'exception' => class_basename($exception),
+            ]);
+
+            return false;
         }
-
-        return $this->sendLowStockItems($items);
     }
 
     /**
