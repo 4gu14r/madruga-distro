@@ -122,6 +122,8 @@ const handleKeydown = (event: KeyboardEvent) => {
     }
 
     if (event.key === 'Enter' && open.value) {
+        event.preventDefault();
+
         const option =
             activeOption.value ??
             filteredOptions.value.find(
@@ -129,7 +131,6 @@ const handleKeydown = (event: KeyboardEvent) => {
             );
 
         if (option) {
-            event.preventDefault();
             selectOption(option.value);
         }
 
