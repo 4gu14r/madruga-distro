@@ -2,14 +2,11 @@
 
 namespace App\Http\Requests\Stock;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use App\Traits\ResolvesAttributesFromSchema;
-
+use Illuminate\Foundation\Http\FormRequest;
 
 class StoreStockRequest extends FormRequest
 {
-
     use ResolvesAttributesFromSchema;
 
     public function authorize(): bool
@@ -20,10 +17,8 @@ class StoreStockRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'product_id' => ['required', 'exists:products,id'],
-            'quantity' => ['required', 'numeric']
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'quantity' => ['required', 'integer', 'min:0'],
         ];
     }
-
-
 }
