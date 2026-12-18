@@ -201,7 +201,7 @@ const deleteOption = async (option: Option) => {
 const moveActiveOption = (direction: 1 | -1) => {
     const count = options.value.length;
 
-    if (!count) {
+    if (loading.value || !count) {
         activeIndex.value = -1;
         return;
     }
@@ -243,26 +243,24 @@ const handleKeydown = (event: KeyboardEvent) => {
         return;
     }
 
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && open.value) {
+        event.preventDefault();
+
         if (loading.value || creating.value) {
-            event.preventDefault();
             return;
         }
 
         if (activeOption.value) {
-            event.preventDefault();
             selectOption(activeOption.value);
             return;
         }
 
         if (exactMatchOption.value) {
-            event.preventDefault();
             selectOption(exactMatchOption.value);
             return;
         }
 
         if (query.value.trim()) {
-            event.preventDefault();
             void createOption();
         }
 
@@ -385,6 +383,7 @@ const handleKeydown = (event: KeyboardEvent) => {
 
                 <li
                     v-for="(option, index) in options"
+                    v-show="!loading"
                     :key="option.id"
                     class="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
                     :class="{
@@ -428,7 +427,7 @@ const handleKeydown = (event: KeyboardEvent) => {
                     type="button"
                     tabindex="-1"
                     @mousedown.prevent
-                    :disabled="creating"
+                    :disabled="creating || loading"
                     @click="createOption"
                     class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-indigo-600 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-400 dark:hover:bg-white/5"
                 >
