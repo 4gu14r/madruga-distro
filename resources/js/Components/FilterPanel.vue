@@ -10,7 +10,8 @@ const props = withDefaults(
             name: string;
             label: string;
             type: string;
-            options?: string[];
+            options?: string[] | Array<{ value: string | number; label: string }>;
+            placeholder?: string;
         }>;
         modelValue: Record<string, any>;
         limits: Record<string, { min: number; max: number }>;
@@ -107,6 +108,7 @@ const filteredFields = computed(() => {
                 'number',
                 'enum',
                 'boolean',
+                'select',
             ].includes(f.type.toLowerCase());
             return isVisible && isSupportedType;
         })
@@ -128,6 +130,14 @@ const filteredFields = computed(() => {
             return f;
         });
 });
+
+type FilterOption = string | { value: string | number; label: string };
+
+const getSelectOptionValue = (option: FilterOption) =>
+    typeof option === 'string' ? option : option.value;
+
+const getSelectOptionLabel = (option: FilterOption) =>
+    typeof option === 'string' ? option : option.label;
 
 const dateFilterClass =
     '!py-2 !px-3 !text-[10px] !font-bold !rounded-xl !bg-gray-50 dark:!bg-slate-800/40 !border-gray-200 dark:!border-slate-700/50 uppercase !tracking-tighter !pr-10 !shadow-none';
@@ -335,7 +345,9 @@ const dateFilterClass =
 
                 <div
                     v-else-if="
-                        field.type === 'boolean' || field.type === 'enum'
+                        ['boolean', 'enum', 'select'].includes(
+                            field.type.toLowerCase(),
+                        )
                     "
                     class="relative"
                 >
@@ -349,9 +361,12 @@ const dateFilterClass =
                         "
                         class="w-full cursor-pointer appearance-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-700 transition-all focus:border-blue-500 focus:ring-0 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
                     >
-                        >
                         <option value="" disabled selected hidden>
-                            {{ $t('global.filters.any') }}
+                            {{
+                                field.type.toLowerCase() === 'select' && field.placeholder
+                                    ? $t(field.placeholder)
+                                    : $t('global.filters.any')
+                            }}
                         </option>
 
                         <template v-if="field.type === 'boolean'">
@@ -360,6 +375,16 @@ const dateFilterClass =
                             </option>
                             <option value="0">
                                 {{ $t(`${module}.state.no`) }}
+                            </option>
+                        </template>
+
+                        <template v-else-if="field.type.toLowerCase() === 'select'">
+                            <option
+                                v-for="option in (field.options ?? [])"
+                                :key="getSelectOptionValue(option)"
+                                :value="getSelectOptionValue(option)"
+                            >
+                                {{ getSelectOptionLabel(option) }}
                             </option>
                         </template>
 
