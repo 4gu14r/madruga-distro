@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\DB;
 
 class StockController extends Controller
 {
@@ -155,9 +156,12 @@ class StockController extends Controller
 
         $ids = $request->input('ids', []);
         
-        Stock::query()
-            ->whereIn('id', $ids)
-            ->delete();
+        DB::transaction(function () use ($ids): void {
+            Stock::query()
+                ->whereIn('id', $ids)
+                ->get()
+                ->each(fn (Stock $stock) => $stock->delete());
+        });
 
         return redirect()->route('stocks.index')
             ->with('success', 'stock.message.bulk.delete.success');
