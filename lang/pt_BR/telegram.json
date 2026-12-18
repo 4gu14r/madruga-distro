@@ -1,0 +1,38 @@
+{
+    "title": "Alertas de estoque baixo pelo Telegram",
+    "description": "Conecte o Telegram privado do responsável para receber uma mensagem quando algum registro de estoque entrar na condição de estoque baixo. O bot apenas envia alertas e não aceita comandos.",
+    "status": {
+        "connected": "Conectado",
+        "disconnected": "Não conectado",
+        "pending": "Confirmação necessária"
+    },
+    "action": {
+        "connect": "Conectar Telegram",
+        "reconnect": "Gerar novo link de conexão",
+        "creating_link": "Gerando link...",
+        "confirm": "Confirmar conexão",
+        "confirming": "Confirmando...",
+        "refresh": "Atualizar status",
+        "disconnect": "Desconectar",
+        "disconnecting": "Desconectando...",
+        "open_bot": "Abrir bot oficial do Telegram"
+    },
+    "link": {
+        "ready": "Seu link seguro de conexão está pronto.",
+        "instructions": "Abra o link, pressione Iniciar na conversa privada com o bot, volte aqui, atualize o status e confirme a conexão pendente."
+    },
+    "security_note": "Somente uma conversa privada confirmada recebe alertas. A conexão só é ativada depois que o administrador a confirma aqui.",
+    "disconnect": {
+        "confirm": "Desconectar os alertas do Telegram? O bot deixará de enviar mensagens para a conversa atual imediatamente."
+    },
+    "error": {
+        "not_configured": "O Telegram não está configurado no servidor. Entre em contato com o administrador do sistema.",
+        "bot_unavailable": "O bot do Telegram está indisponível. Verifique a configuração do servidor e tente novamente.",
+        "pending_link_expired": "O link pendente do Telegram expirou ou não está mais disponível. Gere um novo link."
+    },
+    "message": {
+        "link_created": "Link de conexão do Telegram criado. Abra-o na conta do responsável.",
+        "connected": "Telegram conectado com sucesso. O resumo inicial de estoque baixo será enviado caso existam itens para informar.",
+        "disconnected": "Telegram desconectado. Nenhum novo alerta será enviado para a conversa anterior."
+    }
+}
