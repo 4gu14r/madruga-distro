@@ -1,16 +1,17 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\\Http\\Controllers\\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\TelegramLinkToken;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\TelegramLinkToken;
+use App\\Services\\Telegram\\TelegramBotService;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
 
 class TelegramWebhookController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, TelegramBotService $telegram): JsonResponse
     {
         if (strlen($request->getContent()) > 65536) {
             return response()->json(['ok' => false], 413);
@@ -35,7 +36,7 @@ class TelegramWebhookController extends Controller
 
         $text = trim((string) ($message['text'] ?? ''));
 
-        if (! preg_match('/^\/start\s+([A-Za-z0-9_-]{32,64})$/D', $text, $matches)) {
+        if (! preg_match('/^\\/start(?:@[A-Za-z0-9_]+)?(?:\\s+([A-Za-z0-9_-]{1,64}))?$/D', $text, $matches)) {
             return response()->json(['ok' => true]);
         }
 
@@ -45,28 +46,47 @@ class TelegramWebhookController extends Controller
             return response()->json(['ok' => true]);
         }
 
+        if (! isset($matches[1]) || $matches[1] === '') {
+            $telegram->sendStartInstructions($chatId);
+
+            return response()->json(['ok' => true]);
+        }
+
         $tokenHash = hash('sha256', $matches[1]);
 
-        DB::transaction(function () use ($tokenHash, $chatId): void {
+        $pending = DB::transaction(function () use ($tokenHash, $chatId): bool {
             $token = TelegramLinkToken::query()
                 ->where('token_hash', $tokenHash)
-                ->whereNull('used_at')
-                ->where('expires_at', '>', now())
                 ->lockForUpdate()
                 ->first();
 
-            if ($token === null) {
-                return;
+            if ($token === null || $token->expires_at->isPast()) {
+                return false;
+            }
+
+            if ($token->used_at !== null) {
+                // Allow the same private chat to request the onboarding guidance again,
+                // but never allow another chat to claim an already-used token.
+                return is_string($token->pending_chat_id)
+                    && hash_equals($token->pending_chat_id, $chatId);
             }
 
             $token->pending_chat_id = $chatId;
             $token->pending_at = now();
             $token->used_at = now();
             $token->save();
+
+            return true;
         });
 
-        // Unknown, expired and already-used tokens are intentionally acknowledged.
-        // Telegram should not retry irrelevant or stale updates.
+        if ($pending) {
+            $telegram->sendStartWelcomeMessage($chatId);
+        } else {
+            $telegram->sendInvalidStartLinkMessage($chatId);
+        }
+
+        // Telegram delivery failures are logged by TelegramBotService. The webhook
+        // is acknowledged so Telegram does not retry an update indefinitely.
         return response()->json(['ok' => true]);
     }
 }
