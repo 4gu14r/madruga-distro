@@ -26,13 +26,25 @@ class AuditLogTranslationTest extends TestCase
         ];
 
         foreach (['en', 'pt_BR'] as $locale) {
-            app()->setLocale($locale);
+            $translationPath = lang_path("{$locale}/log.json");
+            $translations = json_decode(
+                file_get_contents($translationPath),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
 
             foreach ($keys as $key) {
+                $this->assertArrayHasKey(
+                    $key,
+                    $translations,
+                    "Missing [{$key}] translation in [{$translationPath}]."
+                );
+                $this->assertNotSame('', trim($translations[$key]));
                 $this->assertNotSame(
                     $key,
-                    __($key),
-                    "Missing [{$key}] translation for locale [{$locale}]."
+                    $translations[$key],
+                    "The [{$key}] translation must be human-readable for locale [{$locale}]."
                 );
             }
         }
