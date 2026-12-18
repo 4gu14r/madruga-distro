@@ -72,11 +72,14 @@ class LowStockServiceTest extends TestCase
 
         $kpis = app(DashboardService::class)->build()['kpis'];
 
-        $this->assertSame(2, $kpis['low_stock_count']);
-        $this->assertSame(2, $kpis['dead_stock_count']);
-        $this->assertSame($cutoff->toDateTimeString(), $kpis['stock_activity_cutoff']);
+        $this->assertSame(1, $kpis['low_stock_count']);
+        $this->assertSame(3, $kpis['dead_stock_count']);
         $this->assertSame(
-            $cutoff->copy()->subSecond()->toDateTimeString(),
+            $cutoff->copy()->addSecond()->toDateTimeString(),
+            $kpis['low_stock_min_updated_at']
+        );
+        $this->assertSame(
+            $cutoff->toDateTimeString(),
             $kpis['dead_stock_max_updated_at']
         );
     }

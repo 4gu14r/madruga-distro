@@ -69,14 +69,13 @@ class StockTest extends TestCase
             'page' => 1,
             'quantity_max' => 5,
             'sort' => 'quantity',
-            'updated_at_min' => $cutoff->toDateTimeString(),
+            'updated_at_min' => $cutoff->copy()->addSecond()->toDateTimeString(),
         ]));
 
         $lowStockResponse->assertInertia(fn (Assert $page) => $page
             ->component('Stocks/Index')
-            ->has('items.data', 2)
-            ->where('items.data.0.id', $recentLowStock->id)
-            ->where('items.data.1.id', $boundaryLowStock->id));
+            ->has('items.data', 1)
+            ->where('items.data.0.id', $recentLowStock->id));
 
         $deadStockResponse = $this->actingAs($this->user)->get(route('stocks.index', [
             'direction' => 'asc',
@@ -84,14 +83,15 @@ class StockTest extends TestCase
             'page' => 1,
             'quantity_min' => 1,
             'sort' => 'quantity',
-            'updated_at_max' => $cutoff->copy()->subSecond()->toDateTimeString(),
+            'updated_at_max' => $cutoff->toDateTimeString(),
         ]));
 
         $deadStockResponse->assertInertia(fn (Assert $page) => $page
             ->component('Stocks/Index')
-            ->has('items.data', 2)
+            ->has('items.data', 3)
             ->where('items.data.0.id', $staleLowStock->id)
-            ->where('items.data.1.id', $staleNormalStock->id));
+            ->where('items.data.1.id', $boundaryLowStock->id)
+            ->where('items.data.2.id', $staleNormalStock->id));
 
         $emptyDeadStockResponse = $this->actingAs($this->user)->get(route('stocks.index', [
             'quantity_min' => 1,
