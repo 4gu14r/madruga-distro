@@ -105,6 +105,28 @@ class TelegramIntegrationTest extends TestCase
             && str_contains($request['text'], 'Refrigerante'));
     }
 
+    public function test_pending_telegram_link_does_not_receive_alerts_before_panel_confirmation(): void
+    {
+        $category = Category::factory()->create();
+        $product = Product::factory()->create([
+            'name' => 'Produto pendente',
+            'category_id' => $category->id,
+        ]);
+        $stock = Stock::query()->create([
+            'product_id' => $product->id,
+            'quantity' => 5,
+        ]);
+
+        $plainToken = $this->requestLink($this->admin);
+        $this->sendStartUpdate($plainToken, '987654321');
+
+        // The webhook only records a pending private chat. It does not activate it.
+        app(\App\Services\Stock\LowStockService::class)->synchronizeStock($stock->id);
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/sendMessage'));
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
     public function test_only_an_administrator_can_start_confirm_or_disconnect_the_integration(): void
     {
         $regularUser = User::factory()->create();
