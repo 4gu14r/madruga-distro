@@ -78,6 +78,26 @@ class TransitionItemObserver
         }
     }
 
+    /**
+     * Apply inventory changes made by transition items and reconcile low-stock
+     * alerts only after the surrounding inventory transaction has committed.
+     */
+    private function changeStock(int $productId, int $delta): void
+    {
+        $stock = Stock::firstOrCreate(
+            ['product_id' => $productId],
+            ['quantity' => 0]
+        );
+
+        $stock->increment('quantity', $delta);
+        $stockId = (int) $stock->getKey();
+
+        DB::afterCommit(function () use ($stockId): void {
+            app(\App\Services\Stock\LowStockService::class)
+                ->synchronizeStock($stockId);
+        });
+    }
+
     public function created(TransitionItem $item): void
     {
         $effect = $this->effect(
@@ -95,10 +115,7 @@ class TransitionItemObserver
             $this->ensureStockIsNotReserved((int) $item->product_id, -$effect);
         }
 
-        Stock::firstOrCreate(
-            ['product_id' => $item->product_id],
-            ['quantity' => 0]
-        )->increment('quantity', $effect);
+        $this->changeStock((int) $item->product_id, $effect);
     }
 
     public function updated(TransitionItem $item): void
@@ -123,7 +140,7 @@ class TransitionItemObserver
             }
 
             if ($oldEffect !== 0) {
-                Stock::where('product_id', $oldProductId)->first()?->decrement('quantity', $oldEffect);
+                $this->changeStock((int) $oldProductId, -$oldEffect);
             }
 
             if ($newEffect < 0) {
@@ -131,10 +148,7 @@ class TransitionItemObserver
             }
 
             if ($newEffect !== 0) {
-                Stock::firstOrCreate(
-                    ['product_id' => $item->product_id],
-                    ['quantity' => 0]
-                )->increment('quantity', $newEffect);
+                $this->changeStock((int) $item->product_id, $newEffect);
             }
 
             return;
@@ -147,10 +161,7 @@ class TransitionItemObserver
         }
 
         if ($difference !== 0) {
-            Stock::firstOrCreate(
-                ['product_id' => $item->product_id],
-                ['quantity' => 0]
-            )->increment('quantity', $difference);
+            $this->changeStock((int) $item->product_id, $difference);
         }
     }
 
@@ -171,6 +182,6 @@ class TransitionItemObserver
             $this->ensureStockIsNotReserved((int) $item->product_id, $effect);
         }
 
-        Stock::where('product_id', $item->product_id)->first()?->decrement('quantity', $effect);
+        $this->changeStock((int) $item->product_id, -$effect);
     }
 }

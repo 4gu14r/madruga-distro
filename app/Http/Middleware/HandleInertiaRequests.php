@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error'   => fn () => $request->session()->get('error'),
+                'telegram_link_url' => fn () => $request->session()->get('telegram_link_url'),
             ],
         ];
     }

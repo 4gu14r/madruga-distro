@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\TelegramConnection;
+use App\Models\TelegramLinkToken;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,9 +20,42 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $canManageTelegram = $user->hasRole('admin');
+
+        $pendingLink = $canManageTelegram
+            ? TelegramLinkToken::query()
+                ->where('requested_by_user_id', $user->id)
+                ->whereNotNull('pending_chat_id')
+                ->where('expires_at', '>', now())
+                ->latest('id')
+                ->first()
+            : null;
+
+        $latestLink = $canManageTelegram
+            ? TelegramLinkToken::query()
+                ->where('requested_by_user_id', $user->id)
+                ->latest('id')
+                ->first()
+            : null;
+
+        $linkExpired = $latestLink !== null && $latestLink->expires_at->isPast();
+
+        $connected = $canManageTelegram && TelegramConnection::query()
+            ->where('connection_key', TelegramConnection::PRIMARY_CONNECTION)
+            ->whereNotNull('chat_id')
+            ->whereNotNull('connected_at')
+            ->exists();
+
         return Inertia::render('Profile/Edit', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
+            'telegram' => [
+                'can_manage' => $canManageTelegram,
+                'connected' => $connected,
+                'pending_link_token_id' => $pendingLink?->id,
+                'link_expired' => $linkExpired,
+            ],
         ]);
     }
 
