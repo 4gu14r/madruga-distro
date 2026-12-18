@@ -29,5 +29,17 @@ class StockAuditLogTest extends TestCase
                 ->where('subject_id', $stock->id)
                 ->exists()
         );
+
+        // Keep explicit row deletion auditable while suppressing noisy balance
+        // creation/update entries. Movement snapshots remain the source of truth
+        // for inventory changes caused by sales, purchases and adjustments.
+        $stock->delete();
+
+        $this->assertDatabaseHas('activity_log', [
+            'log_name' => 'stock',
+            'description' => 'deleted',
+            'subject_type' => Stock::class,
+            'subject_id' => $stock->id,
+        ]);
     }
 }
