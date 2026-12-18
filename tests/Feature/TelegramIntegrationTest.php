@@ -1,0 +1,265 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\TelegramConnection;
+use App\Models\TelegramLinkToken;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class TelegramIntegrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.telegram.bot_token' => '123456:test-token',
+            'services.telegram.webhook_secret' => 'test-webhook-secret',
+        ]);
+
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response([
+                'ok' => true,
+                'result' => [
+                    'username' => 'madruga_low_stock_bot',
+                    'message_id' => 1,
+                ],
+            ], 200),
+        ]);
+
+        $adminRole = Role::findOrCreate('admin', 'web');
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole($adminRole);
+    }
+
+    public function test_admin_can_link_a_private_chat_and_confirm_it_from_the_panel(): void
+    {
+        $category = Category::factory()->create();
+        $product = Product::factory()->create([
+            'name' => 'Refrigerante',
+            'category_id' => $category->id,
+        ]);
+
+        Stock::query()->create([
+            'product_id' => $product->id,
+            'quantity' => 5,
+        ]);
+
+        $plainToken = $this->requestLink($this->admin);
+
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 100,
+            'message' => [
+                'chat' => ['id' => 987654321, 'type' => 'private'],
+                'text' => '/start ' . $plainToken,
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+
+        $linkToken = TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->firstOrFail();
+
+        $this->assertSame('987654321', $linkToken->pending_chat_id);
+        $this->assertNotNull($linkToken->used_at);
+
+        $this->actingAs($this->admin)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Profile/Edit')
+                ->where('telegram.can_manage', true)
+                ->where('telegram.connected', false)
+                ->where('telegram.pending_link_token_id', $linkToken->id)
+                ->missing('telegram.chat_id')
+            );
+
+        $this->actingAs($this->admin)
+            ->post(route('profile.telegram.confirm', $linkToken->id))
+            ->assertRedirect();
+
+        $connection = TelegramConnection::query()
+            ->where('connection_key', TelegramConnection::PRIMARY_CONNECTION)
+            ->firstOrFail();
+
+        $this->assertSame('987654321', $connection->chat_id);
+        $this->assertSame($this->admin->id, $connection->linked_by_user_id);
+        $this->assertNotNull($connection->connected_at);
+        $this->assertDatabaseCount('telegram_link_tokens', 0);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Refrigerante'));
+    }
+
+    public function test_only_an_administrator_can_start_confirm_or_disconnect_the_integration(): void
+    {
+        $regularUser = User::factory()->create();
+
+        $this->actingAs($regularUser)
+            ->post(route('profile.telegram.link'))
+            ->assertForbidden();
+
+        $this->actingAs($regularUser)
+            ->delete(route('profile.telegram.disconnect'))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('telegram_link_tokens', 0);
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    public function test_webhook_rejects_missing_or_incorrect_secret_header(): void
+    {
+        $payload = [
+            'update_id' => 101,
+            'message' => [
+                'chat' => ['id' => 987654321, 'type' => 'private'],
+                'text' => '/start ' . str_repeat('a', 48),
+            ],
+        ];
+
+        $this->postJson('/api/telegram/webhook', $payload)->assertForbidden();
+
+        $this->postJson('/api/telegram/webhook', $payload, [
+            'X-Telegram-Bot-Api-Secret-Token' => 'wrong-secret',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('telegram_link_tokens', 0);
+    }
+
+    public function test_webhook_ignores_group_chats_and_non_start_messages(): void
+    {
+        $plainToken = $this->requestLink($this->admin);
+
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 102,
+            'message' => [
+                'chat' => ['id' => -100123456789, 'type' => 'supergroup'],
+                'text' => '/start ' . $plainToken,
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 103,
+            'message' => [
+                'chat' => ['id' => 987654321, 'type' => 'private'],
+                'text' => '/help',
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+
+        $linkToken = TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->firstOrFail();
+
+        $this->assertNull($linkToken->used_at);
+        $this->assertNull($linkToken->pending_chat_id);
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    public function test_link_token_is_single_use_and_cannot_be_confirmed_by_another_admin(): void
+    {
+        $plainToken = $this->requestLink($this->admin);
+        $this->sendStartUpdate($plainToken, '987654321');
+
+        $linkToken = TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->firstOrFail();
+
+        // A replay from another private chat must not replace the first pending chat.
+        $this->sendStartUpdate($plainToken, '123123123');
+
+        $linkToken->refresh();
+        $this->assertSame('987654321', $linkToken->pending_chat_id);
+
+        $anotherAdminRole = Role::findOrCreate('admin', 'web');
+        $anotherAdmin = User::factory()->create();
+        $anotherAdmin->assignRole($anotherAdminRole);
+
+        $this->actingAs($anotherAdmin)
+            ->post(route('profile.telegram.confirm', $linkToken->id))
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    public function test_expired_link_token_is_ignored_by_the_webhook(): void
+    {
+        $plainToken = $this->requestLink($this->admin);
+
+        TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->update(['expires_at' => now()->subSecond()]);
+
+        $this->sendStartUpdate($plainToken, '987654321');
+
+        $linkToken = TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->firstOrFail();
+
+        $this->assertNull($linkToken->used_at);
+        $this->assertNull($linkToken->pending_chat_id);
+    }
+
+    public function test_disconnect_removes_the_only_destination_immediately(): void
+    {
+        TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'linked_by_user_id' => $this->admin->id,
+            'connected_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete(route('profile.telegram.disconnect'), ['chat_id' => '123123123'])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    private function requestLink(User $admin): string
+    {
+        $this->actingAs($admin)
+            ->post(route('profile.telegram.link'))
+            ->assertRedirect()
+            ->assertSessionHas('telegram_link_url');
+
+        $url = (string) session('telegram_link_url');
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        $this->assertStringStartsWith('https://t.me/madruga_low_stock_bot?start=', $url);
+        $this->assertArrayHasKey('start', $query);
+        $this->assertSame(48, strlen($query['start']));
+
+        return $query['start'];
+    }
+
+    private function sendStartUpdate(string $plainToken, string $chatId): void
+    {
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => random_int(1000, 999999),
+            'message' => [
+                'chat' => ['id' => (int) $chatId, 'type' => 'private'],
+                'text' => '/start ' . $plainToken,
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+    }
+}
