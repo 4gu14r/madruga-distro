@@ -69,6 +69,7 @@ Principais documentos:
 - [Usuários e permissões](docs/ACCESS_CONTROL.md)
 - [Desenvolvimento local e fluxo Git](docs/DEVELOPMENT.md)
 - [Operação, Render e Supabase](docs/OPERATIONS.md)
+- [Versões, changelog e publicação](docs/RELEASING.md)
 - [Integrações](docs/INTEGRATIONS.md)
 - [Contrato da API SmartPOS](docs/SMARTAPP_PDV_API.md)
 - [Configuração Docker](DOCKER_SETUP.md)
@@ -103,6 +104,8 @@ docker compose exec app npm run build
 - **dev** é a branch de integração. Features, correções e documentação devem entrar nela por pull request após aprovação do CI.
 - **main** é a branch de publicação acompanhada pelo blueprint Render.
 - A promoção de **dev** para **main** é uma etapa explícita. Não envie features diretamente para main.
+
+O deploy e a criação de uma versão são etapas diferentes. O Render publica o código que chega à **main**; tags e GitHub Releases devem ser criadas apenas para marcos relevantes do produto. Consulte [o processo de publicação](docs/RELEASING.md).
 
 O guia de deploy explica configuração do Supabase, variáveis Render, migrações controladas, filas, logs e armazenamento: [Operação e produção](docs/OPERATIONS.md).
 
