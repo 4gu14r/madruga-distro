@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\Stock;
 use App\Services\Stock\LowStockService;
+use App\Services\Stock\StockCleanupService;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 
 class StockObserver implements ShouldHandleEventsAfterCommit
@@ -15,6 +16,13 @@ class StockObserver implements ShouldHandleEventsAfterCommit
 
     public function updated(Stock $stock): void
     {
+        // A deleted product can keep its physical stock while it is non-zero.
+        // Once the balance reaches zero, remove this row instead of keeping an
+        // unusable stock record with a reference to an inactive product.
+        if (app(StockCleanupService::class)->deleteEmptyStockRowIfProductDeleted($stock)) {
+            return;
+        }
+
         $this->synchronize($stock);
     }
 
