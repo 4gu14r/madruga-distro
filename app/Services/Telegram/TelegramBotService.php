@@ -44,11 +44,11 @@ class TelegramBotService
         ]) !== null;
     }
 
-    public function sendStockLowStockAlert(int $stockId): bool
+    public function sendCurrentLowStockAlert(): bool
     {
-        $items = app(LowStockService::class)->query()
-            ->whereKey($stockId)
-            ->get();
+        // The issue requires every alert to show the current canonical low-stock list,
+        // not only the stock row that triggered the transition.
+        $items = app(LowStockService::class)->items();
 
         return $this->sendLowStockItems($items);
     }
