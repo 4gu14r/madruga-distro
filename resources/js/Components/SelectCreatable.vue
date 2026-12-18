@@ -111,6 +111,7 @@ watch(
 
 watch(query, (value) => {
     activeIndex.value = -1;
+    loading.value = true;
 
     if (searchTimeout) {
         clearTimeout(searchTimeout);
@@ -297,7 +298,7 @@ const handleKeydown = (event: KeyboardEvent) => {
     <div ref="root" class="relative">
         <div class="relative flex items-center rounded-md bg-white shadow-sm dark:bg-gray-900">
             <input
-                :id="id"
+                :id="props.id"
                 ref="input"
                 v-model="query"
                 type="text"
@@ -392,7 +393,7 @@ const handleKeydown = (event: KeyboardEvent) => {
                     }"
                 >
                     <button
-                        :id="id ? `${id}-option-${index}` : undefined"
+                        :id="props.id ? `${props.id}-option-${index}` : undefined"
                         type="button"
                         role="option"
                         :aria-selected="selected?.id === option.id"
