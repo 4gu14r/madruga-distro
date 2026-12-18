@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Product::observe(ProductObserver::class);
         TransitionItem::observe(TransitionItemObserver::class);
         Stock::observe(StockObserver::class);
 
