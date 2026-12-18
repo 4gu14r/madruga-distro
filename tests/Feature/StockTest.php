@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -148,4 +149,138 @@ class StockTest extends TestCase
         $response->assertRedirect(route('stocks.index'));
         $this->assertSoftDeleted('stocks', ['id' => $item->id]);
     }
+
+    public function test_manual_stock_reduction_cannot_consume_active_smartapp_reservations(): void
+    {
+        $stock = Stock::factory()->create([
+            'product_id' => $this->product->id,
+            'quantity' => 5,
+        ]);
+        $this->reserveSmartAppStock(3);
+
+        $this->actingAs($this->user)
+            ->put(route('stocks.update', $stock->id), [
+                'product_id' => $this->product->id,
+                'quantity' => 2,
+            ])
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantity' => 5,
+        ]);
+    }
+
+    public function test_manual_stock_deletion_cannot_remove_active_smartapp_reservations(): void
+    {
+        $stock = Stock::factory()->create([
+            'product_id' => $this->product->id,
+            'quantity' => 5,
+        ]);
+        $this->reserveSmartAppStock(3);
+
+        $this->actingAs($this->user)
+            ->delete(route('stocks.destroy', $stock->id))
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'deleted_at' => null,
+            'quantity' => 5,
+        ]);
+    }
+
+    public function test_expired_smartapp_reservations_do_not_block_manual_stock_reduction(): void
+    {
+        $stock = Stock::factory()->create([
+            'product_id' => $this->product->id,
+            'quantity' => 5,
+        ]);
+        $this->reserveSmartAppStock(3);
+
+        DB::table('smart_app_orders')
+            ->update(['expires_at' => now()->subMinute()]);
+
+        $this->actingAs($this->user)
+            ->put(route('stocks.update', $stock->id), [
+                'product_id' => $this->product->id,
+                'quantity' => 2,
+            ])
+            ->assertRedirect(route('stocks.index'));
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantity' => 2,
+        ]);
+    }
+
+    public function test_bulk_stock_deletion_cannot_remove_active_smartapp_reservations(): void
+    {
+        $stock = Stock::factory()->create([
+            'product_id' => $this->product->id,
+            'quantity' => 5,
+        ]);
+        $this->reserveSmartAppStock(3);
+
+        $this->actingAs($this->user)
+            ->delete(route('stocks.bulk-destroy'), ['ids' => [$stock->id]])
+            ->assertSessionHasErrors('ids');
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'deleted_at' => null,
+            'quantity' => 5,
+        ]);
+    }
+
+    public function test_stock_quantities_must_be_non_negative_integers(): void
+    {
+        foreach ([-1, 1.5] as $quantity) {
+            $this->actingAs($this->user)
+                ->post(route('stocks.store'), [
+                    'product_id' => $this->product->id,
+                    'quantity' => $quantity,
+                ])
+                ->assertSessionHasErrors('quantity');
+        }
+    }
+
+    public function test_stock_create_and_update_events_are_audited(): void
+    {
+        $stock = Stock::create([
+            'product_id' => $this->product->id,
+            'quantity' => 4,
+        ]);
+
+        $this->assertDatabaseHas('activity_log', [
+            'subject_type' => Stock::class,
+            'subject_id' => $stock->id,
+            'description' => 'created',
+        ]);
+
+        $stock->update(['quantity' => 7]);
+
+        $this->assertDatabaseHas('activity_log', [
+            'subject_type' => Stock::class,
+            'subject_id' => $stock->id,
+            'description' => 'updated',
+        ]);
+    }
+
+    private function reserveSmartAppStock(int $quantity): void
+    {
+        $owner = User::factory()->create();
+        $token = $owner->createToken('Stock reservation test', ['catalog:read', 'sales:write'])->plainTextToken;
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'stock-reservation-'.$this->product->id.'-'.$quantity)
+            ->postJson('/api/v1/sales/orders', [
+                'items' => [[
+                    'product_id' => $this->product->id,
+                    'quantity' => $quantity,
+                ]],
+            ])
+            ->assertCreated();
+    }
+
 }

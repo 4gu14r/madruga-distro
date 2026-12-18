@@ -12,7 +12,7 @@ class StockAuditLogTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_creating_and_updating_stock_does_not_write_audit_log_entries(): void
+    public function test_creating_updating_and_deleting_stock_are_audited(): void
     {
         $product = Product::factory()->create();
 
@@ -21,25 +21,33 @@ class StockAuditLogTest extends TestCase
             'quantity' => 12,
         ]);
 
-        $stock->update(['quantity' => 17]);
-
-        $this->assertFalse(
+        $this->assertTrue(
             Activity::query()
                 ->where('subject_type', Stock::class)
                 ->where('subject_id', $stock->id)
+                ->where('description', 'created')
                 ->exists()
         );
 
-        // Keep explicit row deletion auditable while suppressing noisy balance
-        // creation/update entries. Movement snapshots remain the source of truth
-        // for inventory changes caused by sales, purchases and adjustments.
+        $stock->update(['quantity' => 17]);
+
+        $this->assertTrue(
+            Activity::query()
+                ->where('subject_type', Stock::class)
+                ->where('subject_id', $stock->id)
+                ->where('description', 'updated')
+                ->exists()
+        );
+
+        // Keep direct stock-row changes auditable alongside transition snapshots.
         $stock->delete();
 
-        $this->assertDatabaseHas('activity_log', [
-            'log_name' => 'stock',
-            'description' => 'deleted',
-            'subject_type' => Stock::class,
-            'subject_id' => $stock->id,
-        ]);
+        $this->assertTrue(
+            Activity::query()
+                ->where('subject_type', Stock::class)
+                ->where('subject_id', $stock->id)
+                ->where('description', 'deleted')
+                ->exists()
+        );
     }
 }

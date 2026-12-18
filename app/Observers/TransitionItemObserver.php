@@ -3,12 +3,11 @@
 namespace App\Observers;
 
 use App\Enums\TransitionTypeEnum;
-use App\Models\Product;
 use App\Models\Stock;
 use App\Models\Transition;
 use App\Models\TransitionItem;
+use App\Services\Stock\StockReservationGuard;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /**
  * The single source responsible for updating inventory from movement items.
@@ -39,43 +38,13 @@ class TransitionItemObserver
         return TransitionTypeEnum::stockSign($type, $direction) * (int) $quantity;
     }
 
-
     /**
      * Prevent inventory movements outside SmartApp from consuming units reserved by
-     * orders awaiting payment. Locking the product row synchronizes movements
-     * with the creation of new reservations.
+     * orders awaiting payment. The guard follows the same lock order as SmartApp.
      */
     private function ensureStockIsNotReserved(int $productId, int $quantity): void
     {
-        if ($quantity <= 0) {
-            return;
-        }
-
-        Product::query()
-            ->whereKey($productId)
-            ->lockForUpdate()
-            ->first();
-
-        $stocks = Stock::query()
-            ->where('product_id', $productId)
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get(['id', 'quantity']);
-
-        $onHand = (int) $stocks->sum('quantity');
-
-        $reserved = (int) DB::table('smart_app_stock_reservations as reservations')
-            ->join('smart_app_orders as orders', 'orders.id', '=', 'reservations.smart_app_order_id')
-            ->where('reservations.product_id', $productId)
-            ->where('orders.status', 'awaiting_payment')
-            ->where('orders.expires_at', '>', now())
-            ->sum('reservations.quantity');
-
-        if ($reserved > 0 && ($onHand - $quantity) < $reserved) {
-            throw ValidationException::withMessages([
-                'items' => "A movimentação não pode consumir o estoque reservado para pedidos do SmartApp (produto #{$productId}).",
-            ]);
-        }
+        app(StockReservationGuard::class)->ensureCanRemove($productId, $quantity);
     }
 
     /**

@@ -13,8 +13,8 @@ class Stock extends Model
 {
     use HasFactory, SoftDeletes, InteractsWithQueries, HasAuditLogs;
 
-    /** Only explicit stock-row deletions are audited; movements audit balance changes. */
-    protected static $recordEvents = ['deleted'];
+    /** Record every direct stock-row change; movement effects are audited separately. */
+    protected static $recordEvents = ['created', 'updated', 'deleted'];
 
     protected $fillable = [
         'product_id',
