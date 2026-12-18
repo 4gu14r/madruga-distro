@@ -11,11 +11,13 @@ Esta pasta reúne a documentação funcional, técnica e operacional do projeto.
 | [Usuários, papéis e permissões](ACCESS_CONTROL.md) | Cadastro, primeiro administrador, papéis, autorização e auditoria. |
 | [Desenvolvimento local](DEVELOPMENT.md) | Pré-requisitos, Docker/Dev Container, comandos, testes e fluxo Git. |
 | [Operação e produção](OPERATIONS.md) | Render, Supabase, variáveis de ambiente, deploy, migrações, filas e armazenamento. |
+| [Versões e publicação](RELEASING.md) | Versionamento, changelog, GitHub Releases, Dependabot e checklist de publicação. |
 | [Integrações](INTEGRATIONS.md) | SmartPOS, e-mail/Brevo e alertas Telegram. |
 
 ## Guias especializados
 
 - [Configuração Docker e deploy](../DOCKER_SETUP.md)
+- [Changelog do projeto](../CHANGELOG.md)
 - [Contrato da API SmartPOS](SMARTAPP_PDV_API.md)
 - [OpenAPI 3.1](api/openapi.yaml)
 - [Collection Postman](api/postman/SmartApp-PDV.postman_collection.json)
