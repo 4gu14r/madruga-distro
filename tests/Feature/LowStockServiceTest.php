@@ -133,6 +133,51 @@ class LowStockServiceTest extends TestCase
         );
     }
 
+    public function test_notification_preparation_errors_do_not_fail_stock_updates(): void
+    {
+        Http::fake();
+
+        config([
+            'services.telegram.bot_token' => '123456:test-token',
+            'services.telegram.webhook_secret' => 'webhook-secret',
+        ]);
+
+        \\Illuminate\\Support\\Facades\\Log::spy();
+
+        $category = Category::factory()->create();
+        $product = Product::factory()->create(['category_id' => $category->id]);
+
+        $connection = TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'connected_at' => now(),
+        ]);
+
+        // Simulate corrupted encrypted connection data in the database.
+        \\Illuminate\\Support\\Facades\\DB::table('telegram_connections')
+            ->where('id', $connection->id)
+            ->update(['chat_id' => 'not-a-valid-encrypted-value']);
+
+        $stock = Stock::query()->create([
+            'product_id' => $product->id,
+            'quantity' => 6,
+        ]);
+
+        $stock->update(['quantity' => 5]);
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantity' => 5,
+        ]);
+
+        \\Illuminate\\Support\\Facades\\Log::shouldHaveReceived('warning')->withArgs(
+            fn ($message, $context) => $message === 'Telegram low-stock notification could not be prepared.'
+                && ($context['exception'] ?? null) === 'DecryptException'
+        );
+
+        Http::assertNothingSent();
+    }
+
     public function test_no_telegram_message_is_sent_when_there_is_no_confirmed_connection(): void
     {
         Http::fake();
