@@ -1,11 +1,11 @@
 <?php
 
-namespace Database\\Factories;
+namespace Database\Factories;
 
-use App\\Models\\Product;
-use App\\Models\\Transition;
-use App\\Models\\TransitionItem;
-use Illuminate\\Database\\Eloquent\\Factories\\Factory;
+use App\Models\Product;
+use App\Models\Transition;
+use App\Models\TransitionItem;
+use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * @extends Factory<TransitionItem>
