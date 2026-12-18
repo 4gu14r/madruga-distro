@@ -1,38 +1,26 @@
 {
-    "title": "Telegram low-stock alerts",
-    "description": "Connect the responsible person's private Telegram chat to receive a message when stock enters the low-stock condition. The bot only sends alerts and does not accept commands.",
-    "status": {
-        "connected": "Connected",
-        "disconnected": "Not connected",
-        "pending": "Confirmation required"
-    },
-    "action": {
-        "connect": "Connect Telegram",
-        "reconnect": "Create a new connection link",
-        "creating_link": "Creating link...",
-        "confirm": "Confirm connection",
-        "confirming": "Confirming...",
-        "refresh": "Refresh status",
-        "disconnect": "Disconnect",
-        "disconnecting": "Disconnecting...",
-        "open_bot": "Open the official Telegram bot"
-    },
-    "link": {
-        "ready": "Your secure connection link is ready.",
-        "instructions": "Open the link, press Start in the private bot conversation, return here, refresh the status and confirm the pending connection."
-    },
-    "security_note": "Only one confirmed private chat receives alerts. The connection is not activated until the administrator confirms it here.",
-    "disconnect": {
-        "confirm": "Disconnect Telegram alerts? The bot will stop sending messages to the current chat immediately."
-    },
-    "error": {
-        "not_configured": "Telegram is not configured on the server. Contact the system administrator.",
-        "bot_unavailable": "The Telegram bot is unavailable. Check its server configuration and try again.",
-        "pending_link_expired": "The pending Telegram link expired or is no longer available. Create a new link."
-    },
-    "message": {
-        "link_created": "Telegram connection link created. Open it in the responsible person's Telegram account.",
-        "connected": "Telegram connected successfully. The initial low-stock snapshot will be sent when there are items to report.",
-        "disconnected": "Telegram disconnected. No further alerts will be sent to the previous chat."
-    }
+    "telegram.title": "Telegram low-stock alerts",
+    "telegram.description": "Connect the responsible person's private Telegram chat to receive a message when stock enters the low-stock condition. The bot only sends alerts and does not accept commands.",
+    "telegram.status.connected": "Connected",
+    "telegram.status.disconnected": "Not connected",
+    "telegram.status.pending": "Confirmation required",
+    "telegram.action.connect": "Connect Telegram",
+    "telegram.action.reconnect": "Create a new connection link",
+    "telegram.action.creating_link": "Creating link...",
+    "telegram.action.confirm": "Confirm connection",
+    "telegram.action.confirming": "Confirming...",
+    "telegram.action.refresh": "Refresh status",
+    "telegram.action.disconnect": "Disconnect",
+    "telegram.action.disconnecting": "Disconnecting...",
+    "telegram.action.open_bot": "Open the official Telegram bot",
+    "telegram.link.ready": "Your secure connection link is ready.",
+    "telegram.link.instructions": "Open the link, press Start in the private bot conversation, return here, refresh the status and confirm the pending connection.",
+    "telegram.security_note": "Only one confirmed private chat receives alerts. The connection is not activated until the administrator confirms it here.",
+    "telegram.disconnect.confirm": "Disconnect Telegram alerts? The bot will stop sending messages to the current chat immediately.",
+    "telegram.error.not_configured": "Telegram is not configured on the server. Contact the system administrator.",
+    "telegram.error.bot_unavailable": "The Telegram bot is unavailable. Check its server configuration and try again.",
+    "telegram.error.pending_link_expired": "The pending Telegram link expired or is no longer available. Create a new link.",
+    "telegram.message.link_created": "Telegram connection link created. Open it in the responsible person's Telegram account.",
+    "telegram.message.connected": "Telegram connected successfully. The initial low-stock snapshot will be sent when there are items to report.",
+    "telegram.message.disconnected": "Telegram disconnected. No further alerts will be sent to the previous chat."
 }
