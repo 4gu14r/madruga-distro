@@ -1,13 +1,45 @@
 /**
  * Shared parsing and formatting helpers for editable monetary values.
  *
- * Parsing accepts Brazilian format (1.234,56) and common decimal formats
- * (1234.56). Business calculations use integer cents, never JS floats.
+ * Parsing accepts Brazilian currency input (1.234,56), plain decimal input
+ * (1234.56), and pasted values with an R$ prefix. Monetary calculations use
+ * integer cents and reject precision that the backend cannot store.
  */
+
+type MoneyParts = {
+    negative: boolean;
+    integer: string;
+    fraction: string;
+};
+
+const groupedIntegerDigits = (
+    value: string,
+    groupingSeparator: string | null,
+): string | null => {
+    if (!value) return '0';
+
+    if (!groupingSeparator || !value.includes(groupingSeparator)) {
+        return /^\d+$/.test(value) ? value : null;
+    }
+
+    const groups = value.split(groupingSeparator);
+
+    if (
+        groups.length < 2 ||
+        groups[0].length < 1 ||
+        groups[0].length > 3 ||
+        !groups.every((group) => /^\d+$/.test(group)) ||
+        groups.slice(1).some((group) => group.length !== 3)
+    ) {
+        return null;
+    }
+
+    return groups.join('');
+};
 
 const normalizedDigits = (
     value: string | number | null | undefined,
-): { negative: boolean; integer: string; fraction: string } | null => {
+): MoneyParts | null => {
     if (typeof value === 'number') {
         if (!Number.isFinite(value)) return null;
         value = value.toFixed(2);
@@ -19,38 +51,80 @@ const normalizedDigits = (
 
     if (!raw || !/\d/.test(raw)) return null;
 
-    const cleaned = raw.replace(/[^\d.,+-]/g, '');
+    // Allow a Brazilian currency prefix and spaces used as visual group separators.
+    const cleaned = raw
+        .replace(/^R\$\s*/i, '')
+        .replace(/\s+/g, '');
+
     const negative = cleaned.startsWith('-');
-    const unsigned = cleaned.replace(/[+-]/g, '');
-    const lastComma = unsigned.lastIndexOf(',');
-    const lastDot = unsigned.lastIndexOf('.');
+    const unsigned = cleaned.replace(/^[+-]/, '');
 
-    let decimalSeparator: ',' | '.' | null = null;
+    if (!/^[\d.,]+$/.test(unsigned) || !/\d/.test(unsigned)) {
+        return null;
+    }
 
-    if (lastComma >= 0 && lastDot >= 0) {
-        decimalSeparator = lastComma > lastDot ? ',' : '.';
-    } else if (lastComma >= 0) {
-        decimalSeparator = ',';
-    } else if (lastDot >= 0) {
-        const dotCount = (unsigned.match(/\./g) ?? []).length;
-        const decimalDigits = unsigned.length - lastDot - 1;
+    const commaCount = (unsigned.match(/,/g) ?? []).length;
+    const dotCount = (unsigned.match(/\./g) ?? []).length;
 
-        if (dotCount === 1 && decimalDigits > 0 && decimalDigits <= 2) {
-            decimalSeparator = '.';
+    let integerRaw = unsigned;
+    let fraction = '';
+    let groupingSeparator: string | null = null;
+
+    if (commaCount > 0 && dotCount > 0) {
+        // The last separator is the decimal separator; the other one groups thousands.
+        const decimalSeparator = unsigned.lastIndexOf(',') > unsigned.lastIndexOf('.')
+            ? ','
+            : '.';
+
+        groupingSeparator = decimalSeparator === ',' ? '.' : ',';
+        const parts = unsigned.split(decimalSeparator);
+
+        if (parts.length !== 2 || parts[1].length > 2) {
+            return null;
+        }
+
+        [integerRaw, fraction] = parts;
+    } else if (commaCount > 0) {
+        if (commaCount === 1) {
+            // In Brazilian input, a single comma always means decimal cents.
+            [integerRaw, fraction] = unsigned.split(',');
+
+            if (fraction.length > 2) {
+                return null;
+            }
+        } else {
+            // Repeated commas are accepted only as valid three-digit grouping.
+            groupingSeparator = ',';
+        }
+    } else if (dotCount > 0) {
+        if (dotCount === 1) {
+            const [whole, decimal] = unsigned.split('.');
+
+            if (decimal.length <= 2) {
+                integerRaw = whole;
+                fraction = decimal;
+            } else if (decimal.length === 3 && whole.length >= 1 && whole.length <= 3) {
+                // A single three-digit group is the Brazilian thousands form, e.g. 1.234.
+                groupingSeparator = '.';
+            } else {
+                return null;
+            }
+        } else {
+            // Repeated dots are accepted only as valid three-digit grouping.
+            groupingSeparator = '.';
         }
     }
 
-    const separatorIndex =
-        decimalSeparator === null ? -1 : unsigned.lastIndexOf(decimalSeparator);
-    const integerPart =
-        separatorIndex >= 0 ? unsigned.slice(0, separatorIndex) : unsigned;
-    const fractionPart =
-        separatorIndex >= 0 ? unsigned.slice(separatorIndex + 1) : '';
+    const integer = groupedIntegerDigits(integerRaw, groupingSeparator);
+
+    if (integer === null || !/^\d*$/.test(fraction)) {
+        return null;
+    }
 
     return {
         negative,
-        integer: integerPart.replace(/\D/g, '') || '0',
-        fraction: fractionPart.replace(/\D/g, ''),
+        integer: integer || '0',
+        fraction,
     };
 };
 
@@ -61,12 +135,9 @@ export const parseMoneyInputToCents = (
 
     if (!parts) return null;
 
-    const firstTwoDigits = parts.fraction.slice(0, 2).padEnd(2, '0');
-    let cents = Number(parts.integer) * 100 + Number(firstTwoDigits);
-
-    if (parts.fraction.length > 2 && Number(parts.fraction[2]) >= 5) {
-        cents += 1;
-    }
+    const whole = Number(parts.integer);
+    const fraction = Number(parts.fraction.padEnd(2, '0') || '0');
+    const cents = whole * 100 + fraction;
 
     if (!Number.isSafeInteger(cents)) return null;
 
