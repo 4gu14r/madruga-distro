@@ -425,12 +425,10 @@ watch(() => form.errors, (newErrors) => {
                                                 R$
                                             </span>
 
-                                            <TextInput
+                                            <MoneyInput
                                                 :id="field.name"
-                                                :model-value="(form as any)[field.name]"
-                                                @input="handleCurrencyInput(field.name, $event)"
+                                                v-model="(form as any)[field.name]"
                                                 class="block w-full border-0 bg-transparent font-mono text-right shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
-                                                :mask="null"
                                             />
                                         </div>
                                     </template>
