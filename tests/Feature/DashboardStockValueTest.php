@@ -1,17 +1,17 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\Category;
-use App\\Models\\Product;
-use App\\Models\\Stock;
-use App\\Models\\Supplier;
-use App\\Models\\Transition;
-use App\\Models\\TransitionItem;
-use App\\Services\\Dashboard\\DashboardService;
-use Database\\Seeders\\TransitionSeeder;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\Supplier;
+use App\Models\Transition;
+use App\Models\TransitionItem;
+use App\Services\Dashboard\DashboardService;
+use Database\Seeders\TransitionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class DashboardStockValueTest extends TestCase
 {
@@ -94,7 +94,7 @@ class DashboardStockValueTest extends TestCase
     public function test_transition_seeder_creates_a_consistent_purchase_item_for_each_stocked_product(): void
     {
         $category = Category::create(['name' => 'Beverages']);
-        $supplier = Supplier::factory()->create();
+        Supplier::factory()->create();
         $products = Product::factory()->count(3)->create(['category_id' => $category->id]);
 
         foreach ($products as $product) {
