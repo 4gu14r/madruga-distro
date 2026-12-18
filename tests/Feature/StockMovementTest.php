@@ -665,4 +665,22 @@ class StockMovementTest extends TestCase
         $this->assertSame(2, $rows[0]['quantity_sold']);
         $this->assertEquals(110.00, $rows[0]['revenue']);
     }
+
+    public function test_transition_subtotal_uses_integer_cents_without_binary_float_drift(): void
+    {
+        $first = $this->product('Produto dez centavos', 0.10, null, 3);
+        $second = $this->product('Produto vinte centavos', 0.20, null, 1);
+
+        $this->sell([
+            $this->line($first, 3, 'IN', '0.10'),
+            $this->line($second, 1, 'IN', '0.20'),
+        ])->assertSessionHasNoErrors();
+
+        $transition = Transition::firstOrFail();
+
+        $this->assertSame('0.50', $transition->subtotal);
+        $this->assertSame(['0.10', '0.20'], $transition->items()->orderBy('id')->pluck('unit_price')->all());
+    }
+
+
 }

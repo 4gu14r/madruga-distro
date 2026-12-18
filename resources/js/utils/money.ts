@@ -1,26 +1,23 @@
 /**
  * Shared parsing and formatting helpers for editable monetary values.
  *
- * Inputs are accepted in Brazilian format (1.234,56) and common decimal
- * formats (1234.56). The application submits plain numeric values to Laravel.
+ * Parsing accepts Brazilian format (1.234,56) and common decimal formats
+ * (1234.56). Business calculations use integer cents, never JS floats.
  */
 
-export const parseMoneyInput = (
+const normalizedDigits = (
     value: string | number | null | undefined,
-): number | null => {
+): { negative: boolean; integer: string; fraction: string } | null => {
     if (typeof value === 'number') {
-        return Number.isFinite(value) ? value : null;
+        if (!Number.isFinite(value)) return null;
+        value = value.toFixed(2);
     }
 
-    if (value === null || value === undefined) {
-        return null;
-    }
+    if (value === null || value === undefined) return null;
 
     const raw = value.trim();
 
-    if (!raw || !/\d/.test(raw)) {
-        return null;
-    }
+    if (!raw || !/\d/.test(raw)) return null;
 
     const cleaned = raw.replace(/[^\d.,+-]/g, '');
     const negative = cleaned.startsWith('-');
@@ -38,8 +35,6 @@ export const parseMoneyInput = (
         const dotCount = (unsigned.match(/\./g) ?? []).length;
         const decimalDigits = unsigned.length - lastDot - 1;
 
-        // A single dot followed by one or two digits is treated as a decimal
-        // separator. Three-digit groups are treated as thousands separators.
         if (dotCount === 1 && decimalDigits > 0 && decimalDigits <= 2) {
             decimalSeparator = '.';
         }
@@ -52,30 +47,75 @@ export const parseMoneyInput = (
     const fractionPart =
         separatorIndex >= 0 ? unsigned.slice(separatorIndex + 1) : '';
 
-    const integerDigits = integerPart.replace(/\D/g, '') || '0';
-    const fractionDigits = fractionPart.replace(/\D/g, '');
-    const normalized = fractionDigits
-        ? `${integerDigits}.${fractionDigits}`
-        : integerDigits;
-    const amount = Number(normalized);
+    return {
+        negative,
+        integer: integerPart.replace(/\D/g, '') || '0',
+        fraction: fractionPart.replace(/\D/g, ''),
+    };
+};
 
-    if (!Number.isFinite(amount)) {
-        return null;
+export const parseMoneyInputToCents = (
+    value: string | number | null | undefined,
+): number | null => {
+    const parts = normalizedDigits(value);
+
+    if (!parts) return null;
+
+    const firstTwoDigits = parts.fraction.slice(0, 2).padEnd(2, '0');
+    let cents = Number(parts.integer) * 100 + Number(firstTwoDigits);
+
+    if (parts.fraction.length > 2 && Number(parts.fraction[2]) >= 5) {
+        cents += 1;
     }
 
-    return negative ? -amount : amount;
+    if (!Number.isSafeInteger(cents)) return null;
+
+    return parts.negative ? -cents : cents;
+};
+
+export const moneyInputToDecimal = (
+    value: string | number | null | undefined,
+): string | null => {
+    const cents = parseMoneyInputToCents(value);
+
+    return cents === null ? null : centsToMoneyDecimal(cents);
+};
+
+export const shouldSelectAllOnKeyboardFocus = (
+    pointerInitiatedFocus: boolean,
+    readonly: boolean,
+    disabled: boolean,
+): boolean => !pointerInitiatedFocus && !readonly && !disabled;
+
+export const centsToMoneyDecimal = (cents: number): string => {
+    if (!Number.isSafeInteger(cents)) {
+        throw new RangeError('Money cents must be a safe integer.');
+    }
+
+    const negative = cents < 0;
+    const absolute = Math.abs(cents);
+    const whole = Math.floor(absolute / 100);
+    const fraction = String(absolute % 100).padStart(2, '0');
+
+    return (negative ? '-' : '') + whole + '.' + fraction;
+};
+
+export const parseMoneyInput = (
+    value: string | number | null | undefined,
+): number | null => {
+    const cents = parseMoneyInputToCents(value);
+
+    return cents === null ? null : cents / 100;
 };
 
 export const formatMoneyInput = (
     value: string | number | null | undefined,
 ): string => {
-    const amount = parseMoneyInput(value);
+    const cents = parseMoneyInputToCents(value);
 
-    if (amount === null) {
-        return '';
-    }
+    if (cents === null) return '';
 
-    return amount.toLocaleString('pt-BR', {
+    return (cents / 100).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     });

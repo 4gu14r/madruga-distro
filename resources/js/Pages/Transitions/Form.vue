@@ -8,7 +8,7 @@ import { ArrowUpIcon, ArrowDownIcon } from '@heroicons/vue/20/solid';
 
 import TextInput from '@/Components/TextInput.vue';
 import MoneyInput from '@/Components/MoneyInput.vue';
-import { formatMoneyInput, parseMoneyInput } from '@/utils/money';
+import { centsToMoneyDecimal, formatMoneyInput, moneyInputToDecimal, parseMoneyInputToCents } from '@/utils/money';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -68,15 +68,16 @@ const currencyFormatter = new Intl.NumberFormat(systemLocale, {
 const formatAsCurrency = (value: string | number) => {
     if (value === undefined || value === null || value === '') return '';
 
-    const amount = typeof value === 'number' ? value : parseCurrencyString(value);
-    return currencyFormatter.format(amount);
+    const decimal = typeof value === 'number' ? moneyInputToDecimal(value) : value;
+    return currencyFormatter.format(Number(decimal ?? '0.00'));
 };
 
 // Use the shared formatter for values loaded from the server or selected products.
 const formatPriceInput = (value: string | number): string => formatMoneyInput(value);
 
-// Convert the formatted or currently edited price to the numeric value sent to Laravel.
-const parseCurrencyString = (value: string | number): number => parseMoneyInput(value) ?? 0;
+// Keep the API payload as a canonical decimal string; monetary math uses integer cents.
+const parseCurrencyString = (value: string | number): string => moneyInputToDecimal(value) ?? '0.00';
+const parseCurrencyToCents = (value: string | number): number => parseMoneyInputToCents(value) ?? 0;
 
 const currentPage = ref(1);
 const itemsPerPage = 5;
@@ -96,7 +97,7 @@ const form = useForm({
     type: props.item?.type ?? '',
     supplier_id: props.item?.supplier_id ?? '',
     notes: props.item?.notes ?? '',
-    subtotal: props.item?.subtotal ?? 0,
+    subtotal: props.item?.subtotal ?? '0.00',
     items: (props.item?.items?.map((i: any) => ({
         product_id: i.product_id,
         quantity: i.quantity,
@@ -244,14 +245,14 @@ const getItemError = (globalIndex: number, field: string) => {
 
 const calculatedSubtotal = computed(() => {
     // Ajustes não têm valor financeiro.
-    if (isAdjustment.value) return 0;
+    if (isAdjustment.value) return '0.00';
 
-    // O combo entra com o preço cadastrado dele; os componentes não têm preço e não somam nada.
-    return form.items.reduce((total: number, item: any) => {
-        const price = parseCurrencyString(item.unit_price);
-
-        return total + (Number(item.quantity || 0) * price);
+    // Somente centavos inteiros entram no cálculo; componentes de combos têm preço zero.
+    const totalCents = form.items.reduce((total: number, item: any) => {
+        return total + (Number(item.quantity || 0) * parseCurrencyToCents(item.unit_price));
     }, 0);
+
+    return centsToMoneyDecimal(totalCents);
 });
 
 watch(calculatedSubtotal, (newValue) => {
@@ -265,7 +266,7 @@ const submit = () => {
             product_id: item.product_id,
             quantity: item.quantity,
             direction: item.direction,
-            unit_price: isAdjustment.value ? 0 : parseCurrencyString(item.unit_price)
+            unit_price: isAdjustment.value ? '0.00' : parseCurrencyString(item.unit_price)
         }))
     }));
 

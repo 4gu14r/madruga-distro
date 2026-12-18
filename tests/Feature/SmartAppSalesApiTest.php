@@ -209,4 +209,29 @@ class SmartAppSalesApiTest extends TestCase
         });
     }
 
+
+    public function test_order_totals_use_exact_integer_cents_for_fractional_prices(): void
+    {
+        $token = $this->salesToken();
+        $category = Category::factory()->create(['name' => 'Bebidas']);
+        $product = Product::factory()->create([
+            'category_id' => $category->id,
+            'sale_price' => '0.10',
+        ]);
+        Stock::create(['product_id' => $product->id, 'quantity' => 5]);
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'fractional-price-001')
+            ->postJson('/api/v1/sales/orders', [
+                'items' => [[
+                    'product_id' => $product->id,
+                    'quantity' => 3,
+                    'unit_price' => '999.99',
+                ]],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.amount', '0.30');
+    }
+
+
 }

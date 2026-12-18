@@ -9,6 +9,7 @@ use App\Models\Transition;
 use App\Models\TransitionItem;
 use App\Services\Stock\PackConversion;
 use App\Services\Audit\TransitionAuditLogger;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -80,7 +81,7 @@ class TransitionItemBuilder
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $quantity,
-                    'unit_price' => (float) $product->sale_price,
+                    'unit_price' => Money::normalize($product->getRawOriginal('sale_price')),
                     'direction' => TransitionItemDirectionEnum::IN->value,
                     'affects_stock' => false,
                 ];
@@ -92,7 +93,7 @@ class TransitionItemBuilder
                         'product_id' => $component->component_id,
                         'product_name' => $component->component->name,
                         'quantity' => $quantity * $component->quantity,
-                        'unit_price' => 0.0,
+                        'unit_price' => '0.00',
                         'direction' => TransitionItemDirectionEnum::IN->value,
                         'affects_stock' => true,
                     ];
@@ -107,7 +108,7 @@ class TransitionItemBuilder
                 'product_id' => $product->id,
                 'product_name' => $product->name,
                 'quantity' => $quantity,
-                'unit_price' => $isAdjustment ? 0.0 : (float) ($item['unit_price'] ?? 0),
+                'unit_price' => $isAdjustment ? '0.00' : Money::normalize($item['unit_price'] ?? '0.00'),
                 'direction' => $isAdjustment
                     ? (string) ($item['direction'] ?? TransitionItemDirectionEnum::IN->value)
                     : TransitionItemDirectionEnum::IN->value,
@@ -122,19 +123,19 @@ class TransitionItemBuilder
      * Subtotal financeiro: soma quantidade x preço das linhas que têm preço.
      * Componentes têm preço 0, então o combo vale exatamente o seu preço cadastrado.
      */
-    public function subtotal(string $type, array $rows): float
+    public function subtotal(string $type, array $rows): string
     {
         if (strtoupper($type) === TransitionTypeEnum::ADJUSTMENT->value) {
-            return 0.0;
+            return '0.00';
         }
 
-        $total = 0.0;
+        $totalCents = 0;
 
         foreach ($rows as $row) {
-            $total += $row['quantity'] * $row['unit_price'];
+            $totalCents += (int) $row['quantity'] * Money::toCents($row['unit_price']);
         }
 
-        return round($total, 2);
+        return Money::fromCents($totalCents);
     }
 
     /**

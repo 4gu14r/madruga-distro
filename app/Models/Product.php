@@ -22,7 +22,7 @@ class Product extends Model
     ];
 
     protected $casts = [
-        'sale_price' => 'float',
+        'sale_price' => 'decimal:2',
     ];
 
     public function category(): BelongsTo

@@ -102,12 +102,7 @@ class SmartAppOrderService
                 ]);
             }
 
-            $amount = number_format(
-                $builder->subtotal(TransitionTypeEnum::SALE->value, $rows),
-                2,
-                '.',
-                ''
-            );
+            $amount = $builder->subtotal(TransitionTypeEnum::SALE->value, $rows);
 
             $needs = $builder->consumption(TransitionTypeEnum::SALE->value, $rows);
             $reservations = $this->reserveStock($needs);

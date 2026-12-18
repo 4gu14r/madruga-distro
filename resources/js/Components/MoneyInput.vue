@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
-import { formatMoneyInput, parseMoneyInput } from '@/utils/money';
+import { formatMoneyInput, parseMoneyInput, shouldSelectAllOnKeyboardFocus } from '@/utils/money';
 
 defineOptions({ inheritAttrs: false });
 
@@ -44,7 +44,7 @@ const handlePointerDown = () => {
 };
 
 const handleFocus = () => {
-    const shouldSelectAll = !pointerInitiatedFocus;
+    const shouldSelectAll = shouldSelectAllOnKeyboardFocus(pointerInitiatedFocus, props.readonly, props.disabled);
     pointerInitiatedFocus = false;
 
     if (shouldSelectAll && !props.readonly && !props.disabled) {
