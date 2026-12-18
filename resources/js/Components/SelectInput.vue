@@ -181,7 +181,7 @@ defineExpose({
     <div ref="root" class="relative mt-1">
         <div class="relative flex items-center rounded-md bg-white shadow-sm dark:bg-gray-900">
             <input
-                :id="id"
+                :id="props.id"
                 ref="input"
                 v-model="query"
                 type="text"
@@ -256,7 +256,7 @@ defineExpose({
                     }"
                 >
                     <button
-                        :id="id ? `${id}-option-${index}` : undefined"
+                        :id="props.id ? `${props.id}-option-${index}` : undefined"
                         type="button"
                         role="option"
                         :aria-selected="selected?.value === option.value"
