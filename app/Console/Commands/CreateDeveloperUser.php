@@ -20,7 +20,7 @@ class CreateDeveloperUser extends Command
 
     public function handle(): int
     {
-        if (! app()->environment(['local', 'testing'])) {
+        if (! in_array(config('app.env'), ['local', 'testing'], true)) {
             $this->error('This command is available only in local and testing environments.');
 
             return self::FAILURE;
@@ -48,8 +48,8 @@ class CreateDeveloperUser extends Command
             return self::FAILURE;
         }
 
-        $role = Role::firstOrCreate([
-            'name' => 'user',
+        $developerRole = Role::firstOrCreate([
+            'name' => 'Super Admin',
             'guard_name' => 'web',
         ]);
 
@@ -59,7 +59,7 @@ class CreateDeveloperUser extends Command
             'email_verified_at' => now(),
             'password' => Hash::make($password),
         ]);
-        $user->assignRole($role);
+        $user->assignRole($developerRole);
 
         $this->info("Developer user {$email} created successfully.");
 

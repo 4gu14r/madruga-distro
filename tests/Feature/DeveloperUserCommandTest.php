@@ -12,7 +12,7 @@ class DeveloperUserCommandTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_creates_the_first_developer_as_super_admin(): void
+    public function test_it_creates_a_developer_with_the_internal_super_admin_role(): void
     {
         $this->seed(RoleAndPermissionSeeder::class);
 
@@ -27,6 +27,7 @@ class DeveloperUserCommandTest extends TestCase
         $this->assertTrue(Hash::check('developer-password', $user->password));
         $this->assertSame('Dev', $user->name);
         $this->assertTrue($user->hasRole('Super Admin'));
+        $this->assertFalse($user->hasRole('admin'));
         $this->assertNotNull($user->email_verified_at);
     }
 
