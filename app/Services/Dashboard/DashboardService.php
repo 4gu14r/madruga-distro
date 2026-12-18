@@ -6,12 +6,13 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\Transition;
 use App\Models\TransitionItem;
+use App\Services\Stock\LowStockService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
-    const LOW_STOCK_THRESHOLD = 5;
+    const LOW_STOCK_THRESHOLD = LowStockService::THRESHOLD;
     const DEAD_STOCK_DAYS = 30;
     const TREND_DAYS = 14;
     const SUPPLIER_WINDOW_DAYS = 30;
@@ -139,7 +140,7 @@ class DashboardService
             })
             ->sum(DB::raw('stocks.quantity * costs.avg_cost'));
 
-        $lowStockCount = Stock::where('quantity', '<=', self::LOW_STOCK_THRESHOLD)->count();
+        $lowStockCount = app(LowStockService::class)->count();
         $recentTransitions = Transition::where('created_at', '>=', now()->subDays(7))->count();
 
         $activeSuppliers = Transition::where('type', 'PURCHASE')
