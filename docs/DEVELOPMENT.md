@@ -169,6 +169,10 @@ Para visualizar a documentação OpenAPI localmente:
 npx @redocly/cli preview-docs docs/api/openapi.yaml
 ~~~
 
+## Proteção das branches
+
+Consulte **docs/GITHUB_BRANCH_PROTECTION.md** para configurar as regras obrigatórias de Pull Request, CI e limpeza de branches no GitHub.
+
 ## Fluxo Git do projeto
 
 - **dev** é a branch de integração e desenvolvimento.
