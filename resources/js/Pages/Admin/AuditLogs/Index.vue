@@ -102,7 +102,7 @@ const updateData = (resetPage = false) => {
     });
 };
 
-watch([sortField, sortDirection], () => updateData(false));
+watch([sortField, sortDirection], () => updateData(true));
 watch([search, field], () => updateData(true));
 watch(advancedFilters, () => updateData(true), { deep: true });
 

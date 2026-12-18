@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Schemas\AuditLogSchema;
 use App\Traits\InteractsWithQueries;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class AuditLogController extends Controller
     public function index(Request $request): Response
     {
         $currentLocale = app()->getLocale();
-        $query = Activity::with('causer')->latest();
+        $query = Activity::with('causer');
 
         $searchableColumns = [
             'id' => 'activity_log.id',
@@ -27,7 +28,7 @@ class AuditLogController extends Controller
 
         $filters = $request->all();
 
-        if (!empty($filters['action'])) {
+        if (! empty($filters['action'])) {
             if ($filters['action'] === 'auth') {
                 $query->where('log_name', 'auth');
             } else {
@@ -37,32 +38,64 @@ class AuditLogController extends Controller
             unset($filters['action']);
         }
 
-        $sort = $request->input('sort', 'id');
+        $allowedSorts = ['id', 'user', 'action', 'created_at'];
+        $sort = (string) $request->input('sort', 'id');
+        $sort = in_array($sort, $allowedSorts, true) ? $sort : 'id';
+
         $direction = strtolower((string) $request->input('direction', 'desc'));
         $direction = in_array($direction, ['asc', 'desc'], true) ? $direction : 'desc';
 
-        if ($sort === 'user') {
-            $driver = DB::connection()->getDriverName();
-
-            $userNameExpression = match ($driver) {
-                'pgsql' => "activity_log.properties->>'user_name'",
-                'mysql', 'mariadb' => "JSON_UNQUOTE(JSON_EXTRACT(activity_log.properties, '$.user_name'))",
-                'sqlite' => "json_extract(activity_log.properties, '$.user_name')",
-                default => throw new \RuntimeException("Unsupported database driver for audit sorting: {$driver}"),
-            };
-
-            $query->leftJoin('users', 'activity_log.causer_id', '=', 'users.id')
-                ->select('activity_log.*')
-                ->orderByRaw("COALESCE(users.name, {$userNameExpression}) {$direction}");
-
-            unset($filters['sort']);
-        }
+        // Sorting is AuditLog-specific. Do not let the shared query trait add
+        // a default or request ordering before the selected order is applied.
+        unset($filters['sort'], $filters['direction']);
 
         $helperModel = new class extends Activity {
             use InteractsWithQueries;
         };
 
-        $query = $helperModel->scopeApplyFilters($query, $filters, $searchableColumns);
+        $query = $helperModel->scopeApplyFilters($query, $filters, $searchableColumns)
+            ->reorder();
+
+        switch ($sort) {
+            case 'user':
+                $driver = DB::connection()->getDriverName();
+
+                $userNameExpression = match ($driver) {
+                    'pgsql' => "activity_log.properties->>'user_name'",
+                    'mysql', 'mariadb' => "JSON_UNQUOTE(JSON_EXTRACT(activity_log.properties, '$.user_name'))",
+                    'sqlite' => "json_extract(activity_log.properties, '$.user_name')",
+                    default => throw new \RuntimeException("Unsupported database driver for audit sorting: {$driver}"),
+                };
+
+                $query->leftJoin('users', function ($join): void {
+                    $join->on('activity_log.causer_id', '=', 'users.id')
+                        ->where('activity_log.causer_type', User::class);
+                })
+                    ->select('activity_log.*')
+                    ->orderByRaw("COALESCE({$userNameExpression}, users.name, 'system') {$direction}");
+                break;
+
+            case 'action':
+                // Match the value rendered in the table for authentication events.
+                $query->orderByRaw(
+                    "CASE WHEN activity_log.log_name = 'auth' THEN 'auth' ELSE activity_log.description END {$direction}"
+                );
+                break;
+
+            case 'created_at':
+                $query->orderBy('activity_log.created_at', $direction);
+                break;
+
+            case 'id':
+            default:
+                $query->orderBy('activity_log.id', $direction);
+                break;
+        }
+
+        // Stable pagination when multiple rows share the selected sort value.
+        if ($sort !== 'id') {
+            $query->orderBy('activity_log.id', 'desc');
+        }
 
         $logs = $query->paginate($request->input('perPage', 10))
             ->withQueryString()
