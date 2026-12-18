@@ -16,5 +16,9 @@
     "transition.item.direction.out": "Exit",
     "transition.item.combo.badge": "Combo",
     "transition.item.combo.included": "included in combo",
-    "transition.item.combo.price.locked": "Combo price (set in the product)"
+    "transition.item.combo.price.locked": "Combo price (set in the product)",
+    "transitionitem.field.parent.item.id": "Parent Item",
+    "transitionitem.field.direction": "Direction",
+    "transitionitem.field.affects.stock": "Affects Stock",
+    "transitionitem.state.yes": "Yes"
 }
