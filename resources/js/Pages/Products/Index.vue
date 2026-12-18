@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { trans as __ } from 'laravel-vue-i18n'; 
 
 import Pagination from '@/Components/Pagination.vue';
@@ -40,7 +40,8 @@ interface Props {
         relation?: string;
         relation_display_index?: string;
         show_in_index: boolean;
-        options?: string[]
+        options?: string[] | Array<{ value: string | number; label: string }>;
+        show_in_filter?: boolean;
     }[];
     can: {
         create: boolean;
@@ -58,15 +59,29 @@ const search = ref(props.filters?.search || '');
 const field = ref(props.filters?.field || (searchableFields.length > 0 ? searchableFields[0].name : 'id'));
 const sortField = ref(props.filters?.sort || 'id');
 const sortDirection = ref(props.filters?.direction || 'asc');
-const categoryId = ref(String(props.filters?.category_id ?? ''));
 
 const advancedFilters = ref({
     ...Object.fromEntries(
         Object.entries(props.filters || {}).filter(
-            ([key]) => !['search', 'field', 'sort', 'direction', 'page', 'category_id'].includes(key)
+            ([key]) => !['search', 'field', 'sort', 'direction', 'page'].includes(key)
         )
     )
 });
+
+const filterFields = computed(() => [
+    ...advancedFields.filter((filter) => filter.name !== 'category_id'),
+    {
+        name: 'category_id',
+        label: 'product.field.category.id',
+        type: 'select',
+        show_in_filter: true,
+        placeholder: 'product.filter.all_categories',
+        options: props.categories.map((category) => ({
+            value: String(category.id),
+            label: category.name,
+        })),
+    },
+]);
 
 const toggleSort = (column: string) => {
     if (sortField.value === column) {
@@ -86,7 +101,6 @@ const updateData = (resetPage = false) => {
         sort: sortField.value, 
         direction: sortDirection.value,
         page: currentPage,
-        category_id: categoryId.value || undefined,
         ...advancedFilters.value 
     };
 
@@ -99,7 +113,6 @@ const updateData = (resetPage = false) => {
 
 watch([sortField, sortDirection], () => updateData(false));
 watch([search, field], () => updateData(true));
-watch(categoryId, () => updateData(true));
 watch(advancedFilters, () => updateData(true), { deep: true });
 
 const handleRowClick = (item: any, event: MouseEvent) => {
@@ -160,33 +173,10 @@ const deleteSelected = () => {
                     />
                 </div>
 
-                <div class="w-full space-y-2 sm:max-w-sm">
-                    <label
-                        for="product-category-filter"
-                        class="block text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400"
-                    >
-                        {{ __('product.field.category.id') }}
-                    </label>
-                    <select
-                        id="product-category-filter"
-                        v-model="categoryId"
-                        class="block w-full rounded-md border-gray-300 bg-white text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
-                    >
-                        <option value="">{{ __('product.filter.all_categories') }}</option>
-                        <option
-                            v-for="category in categories"
-                            :key="category.id"
-                            :value="String(category.id)"
-                        >
-                            {{ category.name }}
-                        </option>
-                    </select>
-                </div>
-
                 <div v-if="advancedFields.length > 0" class="w-full"> 
                     <FilterPanel 
                         v-model="advancedFilters" 
-                        :fields="advancedFields" 
+                        :fields="filterFields" 
                         :limits="rangeLimits"
                         :module="'product'"
                     />
