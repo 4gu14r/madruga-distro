@@ -197,7 +197,7 @@ class StockTest extends TestCase
         ]);
         $this->reserveSmartAppStock(3);
 
-        \\Illuminate\\Support\\Facades\\DB::table('smart_app_orders')
+        DB::table('smart_app_orders')
             ->update(['expires_at' => now()->subMinute()]);
 
         $this->actingAs($this->user)
