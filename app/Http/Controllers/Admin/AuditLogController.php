@@ -106,7 +106,9 @@ class AuditLogController extends Controller
                     'id' => $activity->id,
                     'user' => $properties['user_name'] ?? $activity->causer?->name ?? 'system',
                     'action' => $activity->log_name === 'auth' ? 'auth' : $activity->description,
-                    'description' => match ($activity->description) {
+                    'description' => $activity->log_name === 'transition' && class_basename($activity->subject_type ?? '') === 'Transition'
+                        ? ['key' => "transition.audit.{$activity->description}.message", 'params' => []]
+                        : match ($activity->description) {
                         'created', 'updated', 'deleted' => [
                             'key' => "log.{$activity->description}.message",
                             'params' => [
@@ -150,7 +152,9 @@ class AuditLogController extends Controller
             'id' => $auditLog->id,
             'user' => $properties['user_name'] ?? $auditLog->causer?->name ?? 'system',
             'action' => $auditLog->log_name === 'auth' ? 'auth' : $auditLog->description,
-            'description' => match ($auditLog->description) {
+            'description' => $auditLog->log_name === 'transition' && class_basename($auditLog->subject_type ?? '') === 'Transition'
+                ? ['key' => "transition.audit.{$auditLog->description}.detail", 'params' => []]
+                : match ($auditLog->description) {
                 'created', 'updated', 'deleted' => [
                     'key' => "log.{$auditLog->description}.message.detail",
                     'params' => [
@@ -169,7 +173,12 @@ class AuditLogController extends Controller
             },
             'ip_address' => $properties['ip_address'] ?? 'N/A',
             'properties' => $properties,
-            'changes' => $auditLog->attribute_changes,
+            'changes' => $auditLog->log_name === 'transition' && class_basename($auditLog->subject_type ?? '') === 'Transition'
+                ? []
+                : $auditLog->attribute_changes,
+            'movement' => $properties['movement'] ?? null,
+            'movement_before' => $properties['movement_before'] ?? null,
+            'movement_after' => $properties['movement_after'] ?? null,
             'subject_type' => $auditLog->subject_type ? class_basename($auditLog->subject_type) : null,
             'subject_id' => $auditLog->subject_id,
             'created_at_formatted' => $auditLog->created_at
