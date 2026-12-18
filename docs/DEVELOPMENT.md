@@ -91,6 +91,9 @@ docker compose exec app php artisan db:seed
 # Testes backend
 docker compose exec app composer run test
 
+# Testes unitários do frontend (Node 22)
+docker compose exec app npm run test:unit
+
 # Build de produção do frontend
 docker compose exec app npm run build
 
@@ -119,7 +122,7 @@ docker compose logs -f db
 - O banco de desenvolvimento é PostgreSQL 17 no serviço Docker **db**.
 - A persistência local fica no volume nomeado **postgres_data**.
 - O usuário e a senha do Compose são credenciais locais de exemplo. Nunca as reutilize em produção.
-- SQLite é utilizado pela suíte rápida e pelo CI; PostgreSQL é exercitado também no job de compatibilidade.
+- A suíte PHP completa é executada no CI tanto em SQLite quanto em PostgreSQL 17. Os jobs separados de compatibilidade continuam verificando diferenças específicas entre os drivers.
 - O diretório antigo/volume MySQL não é migrado automaticamente para PostgreSQL. Se a instalação anterior tiver dados importantes, faça backup e planeje uma migração de dados separada.
 - **docker compose down** para os containers e preserva os volumes.
 - **docker compose down -v** remove os volumes nomeados e pode apagar o banco local. Não use como comando de parada normal.
@@ -137,7 +140,7 @@ docker compose exec app npm run build
 docker compose exec app npm run lint
 ~~~
 
-O CI executa a suíte PHPUnit completa em SQLite, testes específicos de compatibilidade de banco em SQLite e PostgreSQL, build do frontend e builds/smoke test das imagens Docker de produção e desenvolvimento. Consulte **.github/workflows/ci.yml** para a definição exata.
+O CI executa a suíte PHPUnit completa em SQLite e PostgreSQL 17, testes unitários focados no parser de dinheiro e comportamento de foco por teclado/mouse, build do frontend e builds/smoke test das imagens Docker de produção e desenvolvimento. ESLint não é um check obrigatório. Consulte **.github/workflows/ci.yml** para a definição exata.
 
 Testes de API do SmartPOS:
 
