@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\TelegramLinkToken;
-use App\\Services\\Telegram\\TelegramBotService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Http\Controllers\Controller;
+use App\Models\TelegramLinkToken;
+use App\Services\Telegram\TelegramBotService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TelegramWebhookController extends Controller
 {
@@ -36,7 +36,7 @@ class TelegramWebhookController extends Controller
 
         $text = trim((string) ($message['text'] ?? ''));
 
-        if (! preg_match('/^\\/start(?:@[A-Za-z0-9_]+)?(?:\\s+([A-Za-z0-9_-]{1,64}))?$/D', $text, $matches)) {
+        if (! preg_match('/^\/start(?:@[A-Za-z0-9_]+)?(?:\s+([A-Za-z0-9_-]{1,64}))?$/D', $text, $matches)) {
             return response()->json(['ok' => true]);
         }
 
