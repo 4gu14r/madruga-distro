@@ -10,5 +10,9 @@
     "transition.item.direction.out": "Saída",
     "transition.item.combo.badge": "Combo",
     "transition.item.combo.included": "incluso no combo",
-    "transition.item.combo.price.locked": "Preço do combo (definido no cadastro)"
+    "transition.item.combo.price.locked": "Preço do combo (definido no cadastro)",
+    "transitionitem.field.parent.item.id": "Item pai",
+    "transitionitem.field.direction": "Direção",
+    "transitionitem.field.affects.stock": "Afeta o estoque",
+    "transitionitem.state.yes": "Sim"
 }
