@@ -25,6 +25,7 @@ class TelegramIntegrationTest extends TestCase
         parent::setUp();
 
         config([
+            'app.locale' => 'pt_BR',
             'services.telegram.bot_token' => '123456:test-token',
             'services.telegram.webhook_secret' => 'test-webhook-secret',
         ]);
@@ -68,6 +69,11 @@ class TelegramIntegrationTest extends TestCase
         ], [
             'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
         ])->assertOk();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Seu Telegram foi identificado')
+            && str_contains($request['text'], 'Confirmar conexão'));
 
         $linkToken = TelegramLinkToken::query()
             ->where('token_hash', hash('sha256', $plainToken))
@@ -120,10 +126,11 @@ class TelegramIntegrationTest extends TestCase
         $plainToken = $this->requestLink($this->admin);
         $this->sendStartUpdate($plainToken, '987654321');
 
-        // The webhook only records a pending private chat. It does not activate it.
+        // The webhook sends onboarding guidance but does not activate the connection.
         app(\App\Services\Stock\LowStockService::class)->synchronizeStock($stock->id);
 
-        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/sendMessage'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && str_contains($request['text'], 'ESTOQUE BAIXO'));
         $this->assertDatabaseCount('telegram_connections', 0);
     }
 
@@ -210,6 +217,10 @@ class TelegramIntegrationTest extends TestCase
         $linkToken->refresh();
         $this->assertSame('987654321', $linkToken->pending_chat_id);
 
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '123123123'
+            && str_contains($request['text'], 'Não foi possível validar este link'));
+
         $anotherAdminRole = Role::findOrCreate('admin', 'web');
         $anotherAdmin = User::factory()->create();
         $anotherAdmin->assignRole($anotherAdminRole);
@@ -253,6 +264,80 @@ class TelegramIntegrationTest extends TestCase
 
         $this->assertNull($linkToken->used_at);
         $this->assertNull($linkToken->pending_chat_id);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Não foi possível validar este link'));
+    }
+
+    public function test_plain_start_explains_how_to_connect_from_the_profile(): void
+    {
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 104,
+            'message' => [
+                'chat' => ['id' => 987654321, 'type' => 'private'],
+                'text' => '/start',
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Conectar Telegram'));
+
+        $this->assertDatabaseCount('telegram_link_tokens', 0);
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    public function test_same_private_chat_can_repeat_start_to_receive_the_onboarding_guidance_again(): void
+    {
+        $plainToken = $this->requestLink($this->admin);
+
+        $this->sendStartUpdate($plainToken, '987654321');
+        $this->sendStartUpdate($plainToken, '987654321');
+
+        $linkToken = TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->firstOrFail();
+
+        $this->assertSame('987654321', $linkToken->pending_chat_id);
+        $this->assertNotNull($linkToken->used_at);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Seu Telegram foi identificado'));
+    }
+
+    public function test_unknown_start_token_receives_a_generic_message_without_exposing_token_details(): void
+    {
+        $this->sendStartUpdate(str_repeat('z', 48), '987654321');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Não foi possível validar este link'));
+
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    public function test_telegram_api_failure_does_not_prevent_a_valid_link_from_becoming_pending(): void
+    {
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response([
+                'ok' => false,
+                'description' => 'Telegram API unavailable',
+            ], 503),
+        ]);
+
+        $plainToken = $this->requestLink($this->admin);
+        $this->sendStartUpdate($plainToken, '987654321');
+
+        $linkToken = TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->firstOrFail();
+
+        $this->assertSame('987654321', $linkToken->pending_chat_id);
+        $this->assertNotNull($linkToken->used_at);
     }
 
     public function test_disconnect_removes_the_only_destination_immediately(): void

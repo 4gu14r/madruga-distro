@@ -1,6 +1,6 @@
 # Telegram low-stock alerts
 
-This integration sends low-stock notifications from the Madruga Distro application to one confirmed private Telegram chat. The bot is notification-only: it does not expose commands, stock queries, reports, or management actions.
+This integration sends low-stock notifications from the Madruga Distro application to one confirmed private Telegram chat. The bot is notification-only: it only responds to `/start` to guide the connection flow and does not expose stock queries, reports, or management actions.
 
 ## Telegram bot setup
 
@@ -32,11 +32,20 @@ The command registers `https://<APP_URL>/api/telegram/webhook` with Telegram, co
 1. Sign in to Madruga Distro with an account that has the `admin` role.
 2. Open **Profile** and find **Telegram low-stock alerts**.
 3. Select **Connect Telegram**. The application creates a one-time token that expires after five minutes; only its SHA-256 hash is stored.
-4. Open the generated Telegram link using the responsible person's Telegram account and press **Start** in the private conversation with the bot.
+4. Open the generated Telegram link using the responsible person's Telegram account and press **Start** in the private conversation with the bot. The bot replies with a message confirming that the chat was identified and explaining the next step.
 5. Return to the profile page and refresh the Telegram status.
 6. Confirm the pending connection in Madruga Distro.
 
 The webhook only records a pending private chat. It cannot activate or replace the destination by itself. The same administrator who generated the link must confirm it while authenticated in the application. Only one destination can be active. Disconnecting removes it immediately and invalidates outstanding link tokens.
+
+## Telegram `/start` messages
+
+- When a user opens a valid, unused connection link and presses **Start**, the bot confirms that the private Telegram chat was identified and asks the user to return to the profile page, refresh the status, and confirm the pending connection.
+- Pressing **Start** without a connection token explains how to generate a link from Madruga Distro > Profile.
+- Invalid, expired, or already-used links receive a generic message asking the user to generate a new link. The bot does not reveal token or account details.
+- Repeating the same valid token from the same private chat can display the onboarding instructions again. A different chat cannot claim that token.
+- Other messages and commands remain ignored. The bot does not provide stock queries or management actions.
+- Sending an onboarding message happens after the pending link transaction commits. Telegram API failures do not undo the pending connection.
 
 ## Alert behavior
 

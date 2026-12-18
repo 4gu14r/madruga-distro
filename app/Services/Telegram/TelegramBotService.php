@@ -44,6 +44,34 @@ class TelegramBotService
         ]) !== null;
     }
 
+    public function sendStartWelcomeMessage(string $chatId): bool
+    {
+        return $this->sendPrivateMessage($chatId, __('telegram.bot.start.welcome'));
+    }
+
+    public function sendStartInstructions(string $chatId): bool
+    {
+        return $this->sendPrivateMessage($chatId, __('telegram.bot.start.instructions'));
+    }
+
+    public function sendInvalidStartLinkMessage(string $chatId): bool
+    {
+        return $this->sendPrivateMessage($chatId, __('telegram.bot.start.invalid_link'));
+    }
+
+    private function sendPrivateMessage(string $chatId, string $message): bool
+    {
+        if (! preg_match('/^[1-9][0-9]{0,19}$/D', $chatId)) {
+            return false;
+        }
+
+        return $this->request('sendMessage', [
+            'chat_id' => $chatId,
+            'text' => $message,
+            'disable_web_page_preview' => true,
+        ]) !== null;
+    }
+
     public function sendCurrentLowStockAlert(): bool
     {
         try {

@@ -1,6 +1,6 @@
 {
     "telegram.title": "Telegram low-stock alerts",
-    "telegram.description": "Connect the responsible person's private Telegram chat to receive a message when stock enters the low-stock condition. The bot only sends alerts and does not accept commands.",
+    "telegram.description": "Connect the responsible person's private Telegram chat to receive low-stock alerts. The bot only responds to /start to guide account linking; all other messages and commands are ignored.",
     "telegram.status.connected": "Connected",
     "telegram.status.disconnected": "Not connected",
     "telegram.status.pending": "Confirmation required",
@@ -23,5 +23,8 @@
     "telegram.message.link_created": "Telegram connection link created. Open it in the responsible person's Telegram account.",
     "telegram.message.connected": "Telegram connected successfully. The initial low-stock snapshot will be sent when there are items to report.",
     "telegram.message.disconnected": "Telegram disconnected. No further alerts will be sent to the previous chat.",
-    "telegram.link.expired": "The Telegram link expired or was already used. Create a new link to connect again."
+    "telegram.link.expired": "The Telegram link expired or was already used. Create a new link to connect again.",
+    "telegram.bot.start.welcome": "Hello! 👋 You started connecting to Estoque Madruga.\n\nYour Telegram account was identified successfully. To finish connecting:\n1. Return to Madruga Distro.\n2. Open Profile > Telegram low-stock alerts.\n3. Refresh the connection status.\n4. Click “Confirm connection”.\n\nYou will only start receiving alerts after confirming the connection in the application.",
+    "telegram.bot.start.instructions": "Hello! 👋 I am Estoque Madruga, the low-stock notification bot for Distribuidora Madruga.\n\nTo connect your Telegram, sign in to Madruga Distro, open Profile > Telegram low-stock alerts, and click “Connect Telegram”. Then open the generated link here and press Start.",
+    "telegram.bot.start.invalid_link": "This connection link could not be validated. It may have expired, already been used, or be invalid.\n\nReturn to Madruga Distro, open Profile > Telegram low-stock alerts, and create a new link."
 }
