@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class StockTest extends TestCase
@@ -34,6 +35,72 @@ class StockTest extends TestCase
         $response = $this->actingAs($this->user)->get(route('stocks.index'));
 
         $response->assertOk();
+    }
+
+
+    public function test_dashboard_timestamp_filters_return_only_the_matching_stock_rows(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-18 12:00:00'));
+
+        $cutoff = now()->subDays(30)->startOfSecond();
+
+        $createStockAt = function (int $quantity, \Carbon\Carbon $updatedAt): Stock {
+            $stock = Stock::factory()->create([
+                'product_id' => $this->product->id,
+                'quantity' => $quantity,
+            ]);
+
+            \Illuminate\Support\Facades\DB::table('stocks')
+                ->where('id', $stock->id)
+                ->update(['updated_at' => $updatedAt]);
+
+            return $stock;
+        };
+
+        $recentLowStock = $createStockAt(5, $cutoff->copy()->addSecond());
+        $boundaryLowStock = $createStockAt(5, $cutoff);
+        $staleLowStock = $createStockAt(3, $cutoff->copy()->subSecond());
+        $staleNormalStock = $createStockAt(12, $cutoff->copy()->subSecond());
+        $createStockAt(0, $cutoff->copy()->subSecond());
+
+        $lowStockResponse = $this->actingAs($this->user)->get(route('stocks.index', [
+            'direction' => 'asc',
+            'field' => 'quantity',
+            'page' => 1,
+            'quantity_max' => 5,
+            'sort' => 'quantity',
+            'updated_at_min' => $cutoff->toDateTimeString(),
+        ]));
+
+        $lowStockResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Stocks/Index')
+            ->has('items.data', 2)
+            ->where('items.data.0.id', $recentLowStock->id)
+            ->where('items.data.1.id', $boundaryLowStock->id));
+
+        $deadStockResponse = $this->actingAs($this->user)->get(route('stocks.index', [
+            'direction' => 'asc',
+            'field' => 'quantity',
+            'page' => 1,
+            'quantity_min' => 1,
+            'sort' => 'quantity',
+            'updated_at_max' => $cutoff->copy()->subSecond()->toDateTimeString(),
+        ]));
+
+        $deadStockResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Stocks/Index')
+            ->has('items.data', 2)
+            ->where('items.data.0.id', $staleLowStock->id)
+            ->where('items.data.1.id', $staleNormalStock->id));
+
+        $emptyDeadStockResponse = $this->actingAs($this->user)->get(route('stocks.index', [
+            'quantity_min' => 1,
+            'updated_at_max' => $cutoff->copy()->subDays(1)->toDateTimeString(),
+        ]));
+
+        $emptyDeadStockResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Stocks/Index')
+            ->has('items.data', 0));
     }
 
     public function test_validation_rules_for_creating_stocks(): void

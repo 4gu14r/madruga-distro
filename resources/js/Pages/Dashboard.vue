@@ -28,6 +28,8 @@ interface Props {
             active_suppliers: number;
             dead_stock_count: number;
             dead_stock_days: number;
+            stock_activity_cutoff: string;
+            dead_stock_max_updated_at: string;
         };
         movement_trend: { labels: string[]; purchases: number[]; sales: number[] };
         top_suppliers: { labels: string[]; values: number[] };
@@ -203,7 +205,14 @@ const getPastDateString = (daysAgo: number) => {
 
                 <Link
                     href="/stocks"
-                    :data="{ direction: 'asc', field: 'quantity', page: 1, quantity_max: widgets.kpis.low_stock_threshold, sort: 'quantity' }"
+                    :data="{
+                        direction: 'asc',
+                        field: 'quantity',
+                        page: 1,
+                        quantity_max: widgets.kpis.low_stock_threshold,
+                        sort: 'quantity',
+                        updated_at_min: widgets.kpis.stock_activity_cutoff,
+                    }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-red-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
                     <div class="flex items-center gap-2 text-red-400 mb-2">
@@ -217,13 +226,16 @@ const getPastDateString = (daysAgo: number) => {
                     </p>
                 </Link>
 
-                <!--
-                    NOTE: ajuste o parâmetro de filtro abaixo (`days_idle_min`) para o nome real
-                    que a tela /stocks aceitar para filtrar por última movimentação.
-                -->
                 <Link
                     href="/stocks"
-                    :data="{ direction: 'asc', field: 'quantity', page: 1, days_idle_min: widgets.kpis.dead_stock_days }"
+                    :data="{
+                        direction: 'asc',
+                        field: 'quantity',
+                        page: 1,
+                        quantity_min: 1,
+                        sort: 'quantity',
+                        updated_at_max: widgets.kpis.dead_stock_max_updated_at,
+                    }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-amber-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
                     <div class="flex items-center gap-2 text-amber-400 mb-2">

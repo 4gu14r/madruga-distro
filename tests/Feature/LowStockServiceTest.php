@@ -41,6 +41,46 @@ class LowStockServiceTest extends TestCase
         $this->assertSame(2, app(DashboardService::class)->build()['kpis']['low_stock_count']);
     }
 
+
+    public function test_dashboard_stock_kpis_use_the_same_30_day_activity_boundary(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-18 12:00:00'));
+
+        $category = Category::factory()->create();
+        $product = Product::factory()->create(['category_id' => $category->id]);
+        $cutoff = now()->subDays(DashboardService::DEAD_STOCK_DAYS)->startOfSecond();
+
+        $createStockAt = function (int $quantity, \Carbon\Carbon $updatedAt) use ($product): Stock {
+            $stock = Stock::query()->create([
+                'product_id' => $product->id,
+                'quantity' => $quantity,
+            ]);
+
+            \Illuminate\Support\Facades\DB::table('stocks')
+                ->where('id', $stock->id)
+                ->update(['updated_at' => $updatedAt]);
+
+            return $stock;
+        };
+
+        $createStockAt(5, $cutoff->copy()->addSecond());
+        $createStockAt(4, $cutoff);
+        $createStockAt(3, $cutoff->copy()->subSecond());
+        $createStockAt(10, $cutoff->copy()->subSecond());
+        $createStockAt(0, $cutoff->copy()->subSecond());
+        $createStockAt(10, $cutoff->copy()->addSecond());
+
+        $kpis = app(DashboardService::class)->build()['kpis'];
+
+        $this->assertSame(2, $kpis['low_stock_count']);
+        $this->assertSame(2, $kpis['dead_stock_count']);
+        $this->assertSame($cutoff->toDateTimeString(), $kpis['stock_activity_cutoff']);
+        $this->assertSame(
+            $cutoff->copy()->subSecond()->toDateTimeString(),
+            $kpis['dead_stock_max_updated_at']
+        );
+    }
+
     public function test_low_stock_alert_is_sent_only_on_entry_and_reentry(): void
     {
         Http::fake([
