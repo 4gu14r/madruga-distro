@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\TelegramConnection;
+use App\Services\Dashboard\DashboardService;
+use App\Services\Stock\LowStockService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class LowStockServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_canonical_low_stock_query_matches_stock_listing_filter_and_threshold(): void
+    {
+        $category = Category::factory()->create();
+        $product = Product::factory()->create(['category_id' => $category->id]);
+
+        $five = Stock::query()->create(['product_id' => $product->id, 'quantity' => 5]);
+        $four = Stock::query()->create(['product_id' => $product->id, 'quantity' => 4]);
+        Stock::query()->create(['product_id' => $product->id, 'quantity' => 6]);
+
+        $service = app(LowStockService::class);
+
+        $canonicalIds = $service->query()->orderBy('id')->pluck('stocks.id')->all();
+        $listingIds = Stock::query()
+            ->applyFilters(['quantity_max' => 5], ['quantity' => 'quantity'])
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        $this->assertSame([$five->id, $four->id], $canonicalIds);
+        $this->assertSame($listingIds, $canonicalIds);
+        $this->assertSame(2, $service->count());
+        $this->assertSame(2, app(DashboardService::class)->build()['kpis']['low_stock_count']);
+    }
+
+    public function test_low_stock_alert_is_sent_only_on_entry_and_reentry(): void
+    {
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response([
+                'ok' => true,
+                'result' => ['message_id' => 1],
+            ], 200),
+        ]);
+
+        config([
+            'services.telegram.bot_token' => '123456:test-token',
+            'services.telegram.webhook_secret' => 'webhook-secret',
+        ]);
+
+        $category = Category::factory()->create();
+        $product = Product::factory()->create([
+            'name' => 'Refrigerante',
+            'category_id' => $category->id,
+        ]);
+
+        TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'connected_at' => now(),
+        ]);
+
+        $stock = Stock::query()->create([
+            'product_id' => $product->id,
+            'quantity' => 6,
+        ]);
+
+        $service = app(LowStockService::class);
+
+        $this->assertFalse($service->synchronizeStock($stock->id));
+
+        $stock->update(['quantity' => 5]);
+        $this->assertTrue($service->synchronizeStock($stock->id));
+
+        $stock->update(['quantity' => 4]);
+        $this->assertFalse($service->synchronizeStock($stock->id));
+
+        $stock->update(['quantity' => 7]);
+        $this->assertFalse($service->synchronizeStock($stock->id));
+
+        $stock->update(['quantity' => 5]);
+        $this->assertTrue($service->synchronizeStock($stock->id));
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Refrigerante')
+            && str_contains($request['text'], '5'));
+    }
+
+    public function test_no_telegram_message_is_sent_when_there_is_no_confirmed_connection(): void
+    {
+        Http::fake();
+
+        $category = Category::factory()->create();
+        $product = Product::factory()->create(['category_id' => $category->id]);
+        $stock = Stock::query()->create([
+            'product_id' => $product->id,
+            'quantity' => 5,
+        ]);
+
+        app(LowStockService::class)->synchronizeStock($stock->id);
+
+        Http::assertNothingSent();
+    }
+}
