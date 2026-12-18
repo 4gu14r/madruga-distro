@@ -17,7 +17,13 @@ class AuditLogController extends Controller
     public function index(Request $request): Response
     {
         $currentLocale = app()->getLocale();
-        $query = Activity::with('causer');
+        $query = Activity::with('causer')
+            ->where(function ($query): void {
+                // Hide legacy Stock created/updated entries. New ones are no longer
+                // recorded; deletion entries remain available in the audit history.
+                $query->where('log_name', '!=', 'stock')
+                    ->orWhereNotIn('description', ['created', 'updated']);
+            });
 
         $searchableColumns = [
             'id' => 'activity_log.id',
@@ -144,6 +150,12 @@ class AuditLogController extends Controller
 
     public function show(Activity $auditLog): Response
     {
+        abort_if(
+            $auditLog->log_name === 'stock'
+                && in_array($auditLog->description, ['created', 'updated'], true),
+            404,
+        );
+
         $currentLocale = app()->getLocale();
         $auditLog->load('causer');
         $properties = $auditLog->properties ?? [];

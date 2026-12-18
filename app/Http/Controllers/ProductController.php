@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Schemas\ProductSchema;
+use App\Services\Stock\StockCleanupService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
@@ -174,9 +175,15 @@ class ProductController extends Controller
 
         $ids = $request->input('ids', []);
 
-        Product::query()
-            ->whereIn('id', $ids)
-            ->delete();
+        DB::transaction(function () use ($ids): void {
+            Product::query()
+                ->whereIn('id', $ids)
+                ->delete();
+
+            // Query-builder bulk deletes bypass model observers. Clean zero-balance
+            // stock rows explicitly in one set-based statement for this path.
+            app(StockCleanupService::class)->deleteEmptyRowsForDeletedProducts($ids);
+        });
 
         return redirect()->route('products.index')
             ->with('success', 'product.message.bulk.delete.success');

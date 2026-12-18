@@ -13,8 +13,10 @@ use App\Listeners\LogAuthenticationAttempts;
 use App\Traits\ResolvesClientIp;
 use Spatie\Activitylog\Models\Activity;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use App\Models\Product;
 use App\Models\TransitionItem;
 use App\Models\Stock;
+use App\Observers\ProductObserver;
 use App\Observers\TransitionItemObserver;
 use App\Observers\StockObserver;
 
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Product::observe(ProductObserver::class);
         TransitionItem::observe(TransitionItemObserver::class);
         Stock::observe(StockObserver::class);
 
