@@ -233,7 +233,7 @@ const hasChanges = computed(() => crudDetails.value.length > 0);
                                     :class="getActionClass(log.action)"
                                     class="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider"
                                 >
-                                    {{ log.action }}
+                                    {{ $t('audit.enums.' + log.action) }}
                                 </span>
                             </dd>
                         </div>
