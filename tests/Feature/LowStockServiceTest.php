@@ -71,21 +71,17 @@ class LowStockServiceTest extends TestCase
             'quantity' => 6,
         ]);
 
-        $service = app(LowStockService::class);
-
-        $this->assertFalse($service->synchronizeStock($stock->id));
-
         $stock->update(['quantity' => 5]);
-        $this->assertTrue($service->synchronizeStock($stock->id));
+        $this->assertTrue(StockLowStockAlertState::query()->findOrFail($stock->id)->is_low_stock);
 
         $stock->update(['quantity' => 4]);
-        $this->assertFalse($service->synchronizeStock($stock->id));
+        Http::assertSentCount(1);
 
         $stock->update(['quantity' => 7]);
-        $this->assertFalse($service->synchronizeStock($stock->id));
+        $this->assertFalse(StockLowStockAlertState::query()->findOrFail($stock->id)->is_low_stock);
 
         $stock->update(['quantity' => 5]);
-        $this->assertTrue($service->synchronizeStock($stock->id));
+        $this->assertTrue(StockLowStockAlertState::query()->findOrFail($stock->id)->is_low_stock);
 
         Http::assertSentCount(2);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
