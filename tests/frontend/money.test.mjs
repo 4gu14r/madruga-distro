@@ -9,21 +9,52 @@ import {
     shouldSelectAllOnKeyboardFocus,
 } from '../../resources/js/utils/money.ts';
 
-test('parses Brazilian currency strings into integer cents', () => {
+test('parses Brazilian and common decimal currency inputs into integer cents', () => {
+    assert.equal(parseMoneyInputToCents('12'), 1200);
+    assert.equal(parseMoneyInputToCents('12,5'), 1250);
+    assert.equal(parseMoneyInputToCents('12,50'), 1250);
     assert.equal(parseMoneyInputToCents('0,10'), 10);
     assert.equal(parseMoneyInputToCents('0.20'), 20);
     assert.equal(parseMoneyInputToCents('1.234,56'), 123456);
+    assert.equal(parseMoneyInputToCents('1234.56'), 123456);
+    assert.equal(parseMoneyInputToCents('1,234.56'), 123456);
     assert.equal(parseMoneyInputToCents('R$ 1.234,56'), 123456);
+    assert.equal(parseMoneyInputToCents('1 234,56'), 123456);
+});
+
+test('interprets Brazilian thousands separators without changing the amount', () => {
+    assert.equal(parseMoneyInputToCents('1.234'), 123400);
+    assert.equal(parseMoneyInputToCents('1.234.567'), 123456700);
+    assert.equal(parseMoneyInputToCents('1.234.567,89'), 123456789);
+});
+
+test('rejects malformed values and precision beyond two decimal places', () => {
+    for (const value of [
+        '12,345',
+        '1.234,567',
+        '12.3456',
+        '12abc,34',
+        '1,23,45',
+        '1.23.45',
+        'R$',
+    ]) {
+        assert.equal(parseMoneyInputToCents(value), null, 'Expected invalid value to be rejected: ' + String(value));
+    }
+
+    assert.equal(moneyInputToDecimal('12,345'), null);
+    assert.equal(formatMoneyInput('12,345'), '');
 });
 
 test('converts exact cents back to canonical decimal strings', () => {
     assert.equal(centsToMoneyDecimal(10 + 20), '0.30');
     assert.equal(moneyInputToDecimal('1.234,56'), '1234.56');
     assert.equal(moneyInputToDecimal('0,10'), '0.10');
+    assert.equal(moneyInputToDecimal('12,5'), '12.50');
 });
 
-test('formats decimal inputs without losing their cent precision', () => {
+test('formats decimal inputs using Brazilian separators without losing cent precision', () => {
     assert.equal(formatMoneyInput('1.234,56'), '1.234,56');
+    assert.equal(formatMoneyInput('1234.56'), '1.234,56');
     assert.equal(formatMoneyInput('0.10'), '0,10');
 });
 
