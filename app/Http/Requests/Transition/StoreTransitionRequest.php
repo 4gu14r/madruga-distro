@@ -59,6 +59,7 @@ class StoreTransitionRequest extends FormRequest
                 Rule::requiredIf(fn () => ! $this->isAdjustment()),
                 'nullable',
                 'numeric',
+                'decimal:0,2',
                 'min:0',
             ],
             'items.*.direction' => [

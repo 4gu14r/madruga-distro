@@ -29,7 +29,7 @@ class StoreProductRequest extends FormRequest
         return [
             'name' => ['required', 'string'],
             'category_id' => ['required', 'exists:categories,id'],
-            'sale_price' => ['required', 'numeric', 'gt:0'],
+            'sale_price' => ['required', 'numeric', 'decimal:0,2', 'gt:0'],
 
             // Composição: só é exigida (e usada) quando a categoria é Combo.
             'components' => [Rule::requiredIf(fn () => $this->isCombo()), 'nullable', 'array'],
