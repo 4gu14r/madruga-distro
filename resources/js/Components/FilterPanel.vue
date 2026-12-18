@@ -391,10 +391,10 @@ const dateFilterClass =
                         <template v-else>
                             <option
                                 v-for="option in field.options"
-                                :key="option"
-                                :value="option"
+                                :key="getSelectOptionValue(option)"
+                                :value="getSelectOptionValue(option)"
                             >
-                                {{ $t(`${module}.enums.${option}`) }}
+                                {{ $t(`${module}.enums.${getSelectOptionValue(option)}`) }}
                             </option>
                         </template>
                     </select>
