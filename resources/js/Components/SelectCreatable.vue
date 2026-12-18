@@ -9,9 +9,10 @@ interface Option {
 
 const props = withDefaults(
     defineProps<{
+        id?: string;
         modelValue: number | string | null;
-        endpoint: string; // e.g. "/lookups/category"
-        module?: string; // translation namespace, e.g. "category"
+        endpoint: string;
+        module?: string;
         displayField?: string;
         limit?: number;
     }>(),
@@ -25,6 +26,7 @@ const props = withDefaults(
 const emit = defineEmits(['update:modelValue']);
 
 const root = ref<HTMLElement | null>(null);
+const input = ref<HTMLInputElement | null>(null);
 const query = ref('');
 const options = ref<Option[]>([]);
 const selected = ref<Option | null>(null);
@@ -33,19 +35,31 @@ const loading = ref(false);
 const creating = ref(false);
 const manageMode = ref(false);
 const errorMessage = ref('');
+const activeIndex = ref(-1);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const placeholder = computed(() => __('global.select.any'));
+const listboxId = computed(() => (props.id ? `${props.id}-listbox` : undefined));
+const activeDescendant = computed(() =>
+    activeIndex.value >= 0 && props.id
+        ? `${props.id}-option-${activeIndex.value}`
+        : undefined,
+);
+const activeOption = computed(() => options.value[activeIndex.value] ?? null);
 
 const fetchOptions = async (search = '') => {
     loading.value = true;
     errorMessage.value = '';
+
     try {
         const response = await window.axios.get(props.endpoint, {
             params: { q: search, limit: props.limit },
         });
+
         options.value = response.data?.data ?? [];
-    } catch (e) {
+        activeIndex.value = -1;
+        syncSelectedFromValue();
+    } catch {
         errorMessage.value = __('global.select_creatable.load_error');
     } finally {
         loading.value = false;
@@ -58,21 +72,36 @@ const syncSelectedFromValue = () => {
         return;
     }
 
-    const found = options.value.find((o) => String(o.id) === String(props.modelValue));
+    const found = options.value.find((option) => String(option.id) === String(props.modelValue));
+
     if (found) {
         selected.value = found;
     }
 };
 
+const closeDropdown = () => {
+    open.value = false;
+    manageMode.value = false;
+    query.value = '';
+    activeIndex.value = -1;
+};
+
+const handleFocus = () => {
+    open.value = true;
+    activeIndex.value = -1;
+};
+
 onMounted(async () => {
     document.addEventListener('click', handleClickOutside);
     await fetchOptions();
-    syncSelectedFromValue();
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleClickOutside);
-    if (searchTimeout) clearTimeout(searchTimeout);
+
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
 });
 
 watch(
@@ -81,57 +110,66 @@ watch(
 );
 
 watch(query, (value) => {
-    if (searchTimeout) clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(() => fetchOptions(value), 300);
+    activeIndex.value = -1;
+
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+
+    searchTimeout = setTimeout(() => {
+        void fetchOptions(value);
+    }, 300);
 });
 
 const handleClickOutside = (event: MouseEvent) => {
     if (root.value && !root.value.contains(event.target as Node)) {
-        open.value = false;
-        manageMode.value = false;
-        query.value = ''; // Reseta o texto temporário ao fechar para reexibir o placeholder do selecionado
+        closeDropdown();
     }
 };
 
 const toggleOpen = () => {
-    open.value = !open.value;
     if (open.value) {
-        fetchOptions(query.value);
-    } else {
-        query.value = '';
-        manageMode.value = false;
+        closeDropdown();
+        return;
     }
+
+    input.value?.focus();
+    open.value = true;
+    void fetchOptions(query.value);
 };
 
 const selectOption = (option: Option) => {
     selected.value = option;
     emit('update:modelValue', option.id);
-    query.value = ''; // Limpa o texto digitado para o placeholder assumir o valor do item selecionado
-    open.value = false;
-    manageMode.value = false;
+    closeDropdown();
 };
 
 const clearSelection = () => {
     selected.value = null;
     query.value = '';
+    activeIndex.value = -1;
     emit('update:modelValue', '');
 };
 
 const createOption = async () => {
     const value = query.value.trim();
-    if (!value || creating.value) return;
+
+    if (!value || creating.value) {
+        return;
+    }
 
     creating.value = true;
     errorMessage.value = '';
+
     try {
         const response = await window.axios.post(props.endpoint, { value });
         const created: Option = response.data?.data;
+
         options.value = [created, ...options.value];
-        query.value = '';
         selectOption(created);
-    } catch (e: any) {
+    } catch (error: any) {
         errorMessage.value =
-            e?.response?.data?.message ?? __('global.select_creatable.create_error');
+            error?.response?.data?.message ?? __('global.select_creatable.create_error');
     } finally {
         creating.value = false;
     }
@@ -143,32 +181,135 @@ const deleteOption = async (option: Option) => {
     }
 
     errorMessage.value = '';
+
     try {
         await window.axios.delete(`${props.endpoint}/${option.id}`);
-        options.value = options.value.filter((o) => o.id !== option.id);
+        options.value = options.value.filter((item) => item.id !== option.id);
+
         if (selected.value?.id === option.id) {
             clearSelection();
         }
-    } catch (e: any) {
+
+        activeIndex.value = -1;
+    } catch (error: any) {
         errorMessage.value =
-            e?.response?.data?.message ?? __('global.select_creatable.delete_error');
+            error?.response?.data?.message ?? __('global.select_creatable.delete_error');
     }
 };
 
-const exactMatchExists = computed(() =>
-    options.value.some((o) => o.label.toLowerCase() === query.value.trim().toLowerCase()),
+const moveActiveOption = (direction: 1 | -1) => {
+    const count = options.value.length;
+
+    if (!count) {
+        activeIndex.value = -1;
+        return;
+    }
+
+    if (!open.value) {
+        open.value = true;
+    }
+
+    if (activeIndex.value < 0) {
+        activeIndex.value = direction === 1 ? 0 : count - 1;
+        return;
+    }
+
+    activeIndex.value = (activeIndex.value + direction + count) % count;
+};
+
+const exactMatchOption = computed(() =>
+    options.value.find(
+        (option) => option.label.trim().toLowerCase() === query.value.trim().toLowerCase(),
+    ) ?? null,
 );
+
+const handleKeydown = (event: KeyboardEvent) => {
+    if (event.altKey && event.key.toLowerCase() === 'm') {
+        event.preventDefault();
+        manageMode.value = !manageMode.value;
+        return;
+    }
+
+    if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        moveActiveOption(1);
+        return;
+    }
+
+    if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        moveActiveOption(-1);
+        return;
+    }
+
+    if (event.key === 'Enter') {
+        if (loading.value || creating.value) {
+            event.preventDefault();
+            return;
+        }
+
+        if (activeOption.value) {
+            event.preventDefault();
+            selectOption(activeOption.value);
+            return;
+        }
+
+        if (exactMatchOption.value) {
+            event.preventDefault();
+            selectOption(exactMatchOption.value);
+            return;
+        }
+
+        if (query.value.trim()) {
+            event.preventDefault();
+            void createOption();
+        }
+
+        return;
+    }
+
+    if (event.key === 'Escape' && open.value) {
+        event.preventDefault();
+        closeDropdown();
+        return;
+    }
+
+    if (event.key === 'Tab') {
+        // Keep the browser's native Tab behavior: the next form field receives focus.
+        closeDropdown();
+        return;
+    }
+
+    if (event.key === 'Backspace' && !query.value && selected.value) {
+        event.preventDefault();
+        clearSelection();
+        return;
+    }
+
+    if (event.key === 'Delete' && manageMode.value && activeOption.value) {
+        event.preventDefault();
+        void deleteOption(activeOption.value);
+    }
+};
 </script>
 
 <template>
     <div ref="root" class="relative">
         <div class="relative flex items-center rounded-md bg-white shadow-sm dark:bg-gray-900">
             <input
+                :id="id"
+                ref="input"
                 v-model="query"
                 type="text"
-                @focus="open = true"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-haspopup="listbox"
+                :aria-expanded="open"
+                :aria-controls="listboxId"
+                :aria-activedescendant="activeDescendant"
+                @focus="handleFocus"
                 @click="open = true"
-                @keydown.enter.prevent="!exactMatchExists && createOption()"
+                @keydown="handleKeydown"
                 :placeholder="selected ? selected.label : placeholder"
                 class="block w-full rounded-md border-gray-300 text-sm pr-24 focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
             />
@@ -177,7 +318,10 @@ const exactMatchExists = computed(() =>
                 <button
                     v-if="selected || query"
                     type="button"
+                    tabindex="-1"
+                    @mousedown.prevent
                     @click="clearSelection"
+                    :title="__('global.select_creatable.clear')"
                     class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -187,8 +331,11 @@ const exactMatchExists = computed(() =>
 
                 <button
                     type="button"
+                    tabindex="-1"
+                    @mousedown.prevent
                     @click="manageMode = !manageMode"
-                    :title="__('global.select_creatable.manage')"
+                    :title="`${__('global.select_creatable.manage')} (Alt+M)`"
+                    :aria-pressed="manageMode"
                     class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/5"
                     :class="{ 'text-indigo-600 dark:text-indigo-400': manageMode }"
                 >
@@ -197,9 +344,12 @@ const exactMatchExists = computed(() =>
                     </svg>
                 </button>
 
-                <button 
-                    type="button" 
-                    @click="toggleOpen" 
+                <button
+                    type="button"
+                    tabindex="-1"
+                    @mousedown.prevent
+                    @click="toggleOpen"
+                    :aria-label="__('global.select_creatable.toggle')"
                     class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 >
                     <svg
@@ -218,7 +368,12 @@ const exactMatchExists = computed(() =>
             v-if="open"
             class="absolute z-50 mt-1 w-full rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800"
         >
-            <ul class="max-h-48 overflow-y-auto py-1 text-sm">
+            <ul
+                :id="listboxId"
+                role="listbox"
+                :aria-busy="loading"
+                class="max-h-48 overflow-y-auto py-1 text-sm"
+            >
                 <li v-if="loading" class="px-3 py-2 text-gray-400">
                     {{ __('global.select_creatable.loading') }}
                 </li>
@@ -228,12 +383,21 @@ const exactMatchExists = computed(() =>
                 </li>
 
                 <li
-                    v-for="option in options"
+                    v-for="(option, index) in options"
                     :key="option.id"
                     class="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                    :class="{
+                        'bg-indigo-50 dark:bg-indigo-950/30': activeIndex === index,
+                        'font-semibold': selected?.id === option.id,
+                    }"
                 >
                     <button
+                        :id="id ? `${id}-option-${index}` : undefined"
                         type="button"
+                        role="option"
+                        :aria-selected="selected?.id === option.id"
+                        tabindex="-1"
+                        @mousedown.prevent
                         class="flex-1 text-left text-gray-700 dark:text-gray-200"
                         @click="selectOption(option)"
                     >
@@ -242,6 +406,8 @@ const exactMatchExists = computed(() =>
                     <button
                         v-if="manageMode"
                         type="button"
+                        tabindex="-1"
+                        @mousedown.prevent
                         @click="deleteOption(option)"
                         class="ml-2 flex-shrink-0 text-red-400 hover:text-red-600"
                         :title="__('global.select_creatable.delete')"
@@ -254,11 +420,13 @@ const exactMatchExists = computed(() =>
             </ul>
 
             <div
-                v-if="query.trim() && !exactMatchExists"
+                v-if="query.trim() && !exactMatchOption"
                 class="border-t border-gray-100 p-2 dark:border-gray-700"
             >
                 <button
                     type="button"
+                    tabindex="-1"
+                    @mousedown.prevent
                     :disabled="creating"
                     @click="createOption"
                     class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-indigo-600 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-400 dark:hover:bg-white/5"
