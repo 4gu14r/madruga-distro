@@ -133,7 +133,9 @@ class AuditLogSortingTest extends TestCase
                 ->has('logs.data', 14)
                 ->where('logs.data.0.user', 'Aaron Relation')
                 ->where('logs.data.1.user', 'Ana')
-                ->where('logs.data.13.user', 'system'));
+                ->where('logs.data.11.user', 'system')
+                ->where('logs.data.12.user', 'Yuri')
+                ->where('logs.data.13.user', 'Zoe'));
     }
 
     public function test_action_and_date_sorts_use_displayed_values_and_stable_tie_breaking(): void

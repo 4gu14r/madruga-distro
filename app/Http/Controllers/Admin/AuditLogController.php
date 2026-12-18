@@ -73,12 +73,19 @@ class AuditLogController extends Controller
                     default => throw new \RuntimeException("Unsupported database driver for audit sorting: {$driver}"),
                 };
 
+                $sortCollation = match ($driver) {
+                    'pgsql' => '"C"',
+                    'mysql', 'mariadb' => 'utf8mb4_bin',
+                    'sqlite' => 'BINARY',
+                    default => throw new \RuntimeException("Unsupported database driver for audit sorting: {$driver}"),
+                };
+
                 $query->leftJoin('users', function ($join): void {
                     $join->on('activity_log.causer_id', '=', 'users.id')
                         ->where('activity_log.causer_type', User::class);
                 })
                     ->select('activity_log.*')
-                    ->orderByRaw("COALESCE({$userNameExpression}, users.name, 'system') {$direction}");
+                    ->orderByRaw("LOWER(COALESCE({$userNameExpression}, users.name, 'system')) COLLATE {$sortCollation} {$direction}");
                 break;
 
             case 'action':
