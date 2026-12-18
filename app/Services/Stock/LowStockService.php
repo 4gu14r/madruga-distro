@@ -82,7 +82,7 @@ class LowStockService
         });
 
         if ($enteredLowStock) {
-            app(TelegramBotService::class)->sendStockLowStockAlert($stockId);
+            app(TelegramBotService::class)->sendCurrentLowStockAlert();
         }
 
         return $enteredLowStock;
