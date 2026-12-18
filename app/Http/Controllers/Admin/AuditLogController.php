@@ -77,7 +77,7 @@ class AuditLogController extends Controller
                     'pgsql' => '"C"',
                     'mysql', 'mariadb' => 'utf8mb4_bin',
                     'sqlite' => 'BINARY',
-                    default => throw new \\RuntimeException("Unsupported database driver for audit sorting: {$driver}"),
+                    default => throw new \RuntimeException("Unsupported database driver for audit sorting: {$driver}"),
                 };
 
                 $query->leftJoin('users', function ($join): void {
