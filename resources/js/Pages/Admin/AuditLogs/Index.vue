@@ -125,6 +125,13 @@ const getActionClass = (action: string) => {
             return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400';
     }
 };
+
+const getActionLabel = (action: string): string => {
+    const key = `audit.enums.${String(action ?? '').toLowerCase()}`;
+    const translation = __(key);
+    return translation !== key ? translation : String(action ?? '-');
+};
+
 </script>
 
 <template>
@@ -228,7 +235,7 @@ const getActionClass = (action: string) => {
                                                 "
                                                 class="inline-flex items-center rounded-md border border-transparent px-2.5 py-0.5 text-xs font-medium"
                                             >
-                                                {{ item[f.name] }}
+                                                {{ getActionLabel(item[f.name]) }}
                                             </span>
                                         </template>
 
