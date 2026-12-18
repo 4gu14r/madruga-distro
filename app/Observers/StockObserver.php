@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Observers;
+
+use App\Models\Stock;
+use App\Services\Stock\LowStockService;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
+
+class StockObserver implements ShouldHandleEventsAfterCommit
+{
+    public function created(Stock $stock): void
+    {
+        $this->synchronize($stock);
+    }
+
+    public function updated(Stock $stock): void
+    {
+        $this->synchronize($stock);
+    }
+
+    public function deleted(Stock $stock): void
+    {
+        $this->synchronize($stock);
+    }
+
+    public function restored(Stock $stock): void
+    {
+        $this->synchronize($stock);
+    }
+
+    public function forceDeleted(Stock $stock): void
+    {
+        $this->synchronize($stock);
+    }
+
+    private function synchronize(Stock $stock): void
+    {
+        app(LowStockService::class)->synchronizeStock((int) $stock->getKey());
+    }
+}
