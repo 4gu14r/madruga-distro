@@ -24,11 +24,14 @@ const input = ref<HTMLInputElement | null>(null);
 const displayValue = ref(props.modelValue === null || props.modelValue === undefined ? '' : String(props.modelValue));
 let pointerInitiatedFocus = false;
 
+const isInputFocused = () =>
+    typeof document !== 'undefined' && document.activeElement === input.value;
+
 watch(
     () => props.modelValue,
     (value) => {
         // Do not overwrite the DOM value while the user is actively editing.
-        if (document.activeElement !== input.value) {
+        if (!isInputFocused()) {
             displayValue.value = value === null || value === undefined ? '' : String(value);
         }
     },
