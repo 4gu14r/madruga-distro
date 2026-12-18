@@ -42,5 +42,18 @@
     "transition.message.combo.only.sale": "Combos can only be used in sales.",
     "transition.message.combo.empty": "This combo has no valid composition registered. Review the product.",
     "transition.message.stock.insufficient.component": "Insufficient stock of :product. Current stock: :stock",
+    "transition.audit.created.message": "Movement created",
+    "transition.audit.created.detail": "Movement created",
+    "transition.audit.updated.message": "Movement updated",
+    "transition.audit.updated.detail": "Movement updated",
+    "transition.audit.deleted.message": "Movement deleted",
+    "transition.audit.deleted.detail": "Movement deleted",
+    "transition.audit.snapshot": "Movement details",
+    "transition.audit.before": "Before the change",
+    "transition.audit.after": "After the change",
+    "transition.audit.items": "Movement items",
+    "transition.audit.combo": "Combo",
+    "transition.audit.combo.component": "Combo component",
+    "transition.audit.stock.impact": "Affects stock",
     "transition.action.remove": "Remove item"
 }
