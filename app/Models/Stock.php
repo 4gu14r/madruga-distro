@@ -3,27 +3,24 @@
 namespace App\Models;
 
 use App\Traits\InteractsWithQueries;
-use App\Traits\HasAuditLogs;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
-use \Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Stock extends Model
 {
-    use HasFactory, SoftDeletes, InteractsWithQueries, HasAuditLogs;
+    use HasFactory, SoftDeletes, InteractsWithQueries;
 
     protected $fillable = [
         'product_id',
-        'quantity'
+        'quantity',
     ];
 
-    protected $casts = [
-        
-    ];
+    protected $casts = [];
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Product::class, 'product_id');
+        return $this->belongsTo(Product::class, 'product_id');
     }
 }
