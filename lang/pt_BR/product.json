@@ -39,5 +39,6 @@
     "product.message.component.required": "Selecione o produto do componente.",
     "product.message.component.duplicate": "Este produto já foi adicionado à composição.",
     "product.message.component.quantity": "Informe uma quantidade inteira maior que zero.",
-    "product.message.component.invalid": "Um combo não pode conter a si mesmo nem outro combo."
+    "product.message.component.invalid": "Um combo não pode conter a si mesmo nem outro combo.",
+    "product.filter.all_categories": "Todas as categorias"
 }
