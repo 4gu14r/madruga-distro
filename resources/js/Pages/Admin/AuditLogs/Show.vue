@@ -27,6 +27,30 @@ interface LogDetails {
     subject_type?: string | null;
     subject_id?: number | null;
     created_at_formatted: string;
+    movement?: MovementSnapshot | null;
+    movement_before?: MovementSnapshot | null;
+    movement_after?: MovementSnapshot | null;
+}
+
+interface MovementItemSnapshot {
+    id: number;
+    parent_item_id: number | null;
+    product_id: number;
+    product_name: string | null;
+    quantity: number;
+    direction: 'IN' | 'OUT' | null;
+    unit_price: string | number;
+    affects_stock: boolean;
+    components: MovementItemSnapshot[];
+}
+
+interface MovementSnapshot {
+    id: number;
+    type: string;
+    supplier_name: string | null;
+    notes: string | null;
+    subtotal: string | number;
+    items: MovementItemSnapshot[];
 }
 
 const props = defineProps<{
@@ -200,7 +224,23 @@ const crudDetails = computed(() => {
     }));
 });
 
-const hasChanges = computed(() => crudDetails.value.length > 0);
+const movementVersions = computed(() => {
+    if (props.log.movement_before && props.log.movement_after) {
+        return [
+            { titleKey: 'transition.audit.before', snapshot: props.log.movement_before },
+            { titleKey: 'transition.audit.after', snapshot: props.log.movement_after },
+        ];
+    }
+
+    const snapshot = props.log.movement ?? props.log.movement_after ?? props.log.movement_before;
+
+    return snapshot
+        ? [{ titleKey: 'transition.audit.snapshot', snapshot }]
+        : [];
+});
+
+const hasMovement = computed(() => movementVersions.value.length > 0);
+const hasChanges = computed(() => crudDetails.value.length > 0 && !hasMovement.value);
 </script>
 
 <template>
@@ -319,6 +359,81 @@ const hasChanges = computed(() => crudDetails.value.length > 0);
                             </dd>
                         </div>
                     </dl>
+                </div>
+
+                <div
+                    v-for="version in movementVersions"
+                    :key="version.snapshot.id + '-' + version.titleKey"
+                    class="overflow-hidden border border-gray-200 bg-white shadow-sm sm:rounded-lg dark:border-gray-700 dark:bg-gray-800"
+                >
+                    <div class="border-b border-gray-100 bg-gray-50/50 px-6 py-4 dark:border-gray-700 dark:bg-slate-900/20">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">{{ $t(version.titleKey) }}</h3>
+                    </div>
+                    <div class="space-y-6 p-6">
+                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <div>
+                                <dt class="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{{ $t('transition.field.type') }}</dt>
+                                <dd class="mt-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $t('transition.enums.' + version.snapshot.type) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{{ $t('audit.show.subject.id') }}</dt>
+                                <dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100">#{{ version.snapshot.id }}</dd>
+                            </div>
+                            <div v-if="version.snapshot.supplier_name">
+                                <dt class="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{{ $t('transition.field.supplier.id') }}</dt>
+                                <dd class="mt-1 text-sm text-gray-900 dark:text-gray-100">{{ version.snapshot.supplier_name }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{{ $t('transition.field.subtotal') }}</dt>
+                                <dd class="mt-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{{ formatCurrencyValue(version.snapshot.subtotal) }}</dd>
+                            </div>
+                            <div v-if="version.snapshot.notes" class="sm:col-span-2 lg:col-span-4">
+                                <dt class="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{{ $t('transition.field.notes') }}</dt>
+                                <dd class="mt-1 whitespace-pre-wrap text-sm text-gray-900 dark:text-gray-100">{{ version.snapshot.notes }}</dd>
+                            </div>
+                        </dl>
+                        <div>
+                            <h4 class="mb-3 text-sm font-semibold text-gray-800 dark:text-gray-200">{{ $t('transition.audit.items') }}</h4>
+                            <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                    <thead class="bg-gray-50 dark:bg-gray-900/50">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $t('transition.item.field.product.id') }}</th>
+                                            <th class="px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $t('transition.item.field.quantity') }}</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $t('transition.item.field.direction') }}</th>
+                                            <th class="px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $t('transition.item.field.unit.price') }}</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $t('transition.audit.stock.impact') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                                        <template v-for="item in version.snapshot.items" :key="item.id">
+                                            <tr>
+                                                <td class="px-4 py-3 text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                    <div>{{ item.product_name || ($t('product.title') + ' #' + item.product_id) }}</div>
+                                                    <div class="mt-0.5 text-xs text-gray-400">#{{ item.product_id }}</div>
+                                                    <span v-if="item.components.length" class="mt-1 inline-flex rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">{{ $t('transition.audit.combo') }}</span>
+                                                </td>
+                                                <td class="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-gray-300">{{ item.quantity }}</td>
+                                                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ item.direction ? $t('transition.item.direction.' + item.direction.toLowerCase()) : '-' }}</td>
+                                                <td class="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-gray-300">{{ formatCurrencyValue(item.unit_price) }}</td>
+                                                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ $t(item.affects_stock ? 'transition.state.yes' : 'transition.state.no') }}</td>
+                                            </tr>
+                                            <tr v-for="component in item.components" :key="component.id" class="bg-gray-50/70 dark:bg-gray-900/20">
+                                                <td class="px-4 py-3 pl-10 text-sm text-gray-700 dark:text-gray-300">
+                                                    <div>{{ component.product_name || ($t('product.title') + ' #' + component.product_id) }}</div>
+                                                    <div class="mt-0.5 text-xs text-gray-400">#{{ component.product_id }} · {{ $t('transition.audit.combo.component') }}</div>
+                                                </td>
+                                                <td class="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-gray-300">{{ component.quantity }}</td>
+                                                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ component.direction ? $t('transition.item.direction.' + component.direction.toLowerCase()) : '-' }}</td>
+                                                <td class="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-gray-300">{{ formatCurrencyValue(component.unit_price) }}</td>
+                                                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ $t(component.affects_stock ? 'transition.state.yes' : 'transition.state.no') }}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div
