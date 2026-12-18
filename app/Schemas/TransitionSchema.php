@@ -3,6 +3,7 @@
 namespace App\Schemas;
 
 use App\Traits\HasSchemaLogic;
+use App\Enums\TransitionTypeEnum;
 use App\Services\Schema\FieldDefinition;
 
 class TransitionSchema
@@ -44,14 +45,7 @@ class TransitionSchema
   'show_in_form' => true,
   'show_in_filter' => true,
   'show_in_search' => true,
-  'options' => 
-  [
-    0 => 'PURCHASE',
-    1 => 'SALE',
-    2 => 'RETURN',
-    3 => 'TRANSFER',
-    4 => 'ADJUSTMENT',
-  ],
+  'options' => TransitionTypeEnum::selectableValues(),
   'is_currency' => false,
   'is_cpf' => false,
   'is_cnpj' => false,
