@@ -1,12 +1,10 @@
 {
-
     "Filters": "Filters",
     "global.filters.any": "Select any value",
     "global.filters.active": "Filters Active",
     "global.action.reset": "Reset Filters",
     "global.filter.start": "Start",
     "global.filter.end": "End",
-
     "Pagination": "Pagination",
     "global.pagination.previous": "Previous",
     "global.pagination.next": "Next",
@@ -16,10 +14,8 @@
     "global.pagination.results": "results",
     "global.pagination.start": "Start",
     "global.pagination.end": "End",
-
     "Select": "Select",
     "global.select.any": "Select an option",
-
     "SelectCreatable": "SelectCreatable",
     "global.select_creatable.search_placeholder": "Search or type to create...",
     "global.select_creatable.loading": "Loading...",
@@ -31,7 +27,7 @@
     "global.select_creatable.load_error": "Could not load options.",
     "global.select_creatable.create_error": "Could not create this option.",
     "global.select_creatable.delete_error": "Could not delete this option.",
-
-    "auth.logout": "Logout"
-
+    "auth.logout": "Logout",
+    "global.select.clear": "Clear selection",
+    "global.select.toggle": "Open options"
 }
