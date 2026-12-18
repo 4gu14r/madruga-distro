@@ -31,6 +31,6 @@ class TransitionSeeder extends Seeder
             $adminRole->givePermissionTo($permissions);
         }
 
-        Transition::factory(0)->create();
+        Transition::factory(10)->create();
     }
 }

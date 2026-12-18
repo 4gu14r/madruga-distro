@@ -18,7 +18,7 @@ class TransitionFactory extends Factory
     public function definition(): array
     {
         return [
-            'type' => fake()->randomElement(\App\Enums\TransitionTypeEnum::cases())->value,
+            'type' => fake()->randomElement(\App\Enums\TransitionTypeEnum::selectableValues()),
             'supplier_id' => \App\Models\Supplier::inRandomOrder()->first()?->id ?? \App\Models\Supplier::factory(),
             'subtotal' => fake()->randomFloat(2, 10, 1000),
         ];

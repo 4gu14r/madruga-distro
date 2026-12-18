@@ -31,6 +31,6 @@ class StockSeeder extends Seeder
             $adminRole->givePermissionTo($permissions);
         }
 
-        Stock::factory(0)->create();
+        Stock::factory(10)->create();
     }
 }

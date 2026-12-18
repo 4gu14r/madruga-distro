@@ -31,6 +31,6 @@ class ProductSeeder extends Seeder
             $adminRole->givePermissionTo($permissions);
         }
 
-        Product::factory(0)->create();
+        Product::factory(10)->create();
     }
 }
