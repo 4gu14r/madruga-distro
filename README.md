@@ -43,7 +43,7 @@ O Dev Container é o único ambiente de desenvolvimento em Docker. A imagem é c
 docker compose exec app php artisan migrate
 ~~~
 
-Para popular o banco local com dados de demonstração, execute o seeder somente em um banco de desenvolvimento vazio:
+Inicialize os papéis e as permissões necessárias para o primeiro cadastro. O seeder não cria usuário padrão nem registros fictícios de produtos/estoque:
 
 ~~~bash
 docker compose exec app php artisan db:seed
@@ -82,13 +82,14 @@ Antes do primeiro deploy, crie o schema app no SQL Editor do Supabase:
 CREATE SCHEMA IF NOT EXISTS app;
 ~~~
 
-Depois de configurar as variáveis, aplique as migrations de forma controlada:
+Depois de configurar as variáveis, inicialize o banco novo de forma controlada:
 
 ~~~bash
 php artisan migrate --force
+php artisan db:seed --force
 ~~~
 
-Esse comando deve ser executado no contexto do serviço Render antes de liberar a aplicação para uso. Não execute migrate:fresh nem db:seed em produção. O entrypoint de produção não executa migrations automaticamente.
+Execute os comandos no contexto do serviço Render antes de liberar a aplicação. O seeder inicializa somente papéis e permissões; ele não cria contas padrão nem registros fictícios de negócio. Não execute migrate:fresh, migrate:refresh ou db:wipe em produção. O entrypoint não executa migrations nem seeders automaticamente.
 
 O blueprint render.yaml cria o Web Service a partir da branch main. Integre e valide as mudanças na branch dev; publique em produção quando dev for promovida para main.
 

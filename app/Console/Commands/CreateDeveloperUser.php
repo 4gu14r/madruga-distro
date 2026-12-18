@@ -56,9 +56,9 @@ class CreateDeveloperUser extends Command
         $user = User::create([
             'name' => Str::headline(Str::before($email, '@')),
             'email' => $email,
-            'email_verified_at' => now(),
             'password' => Hash::make($password),
         ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
         $user->assignRole($developerRole);
 
         $this->info("Developer user {$email} created successfully.");

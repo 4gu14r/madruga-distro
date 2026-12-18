@@ -32,7 +32,7 @@ Run migrations explicitly after the local database is available:
 docker compose exec app php artisan migrate
 ~~~
 
-Seed demo data only for a new local database:
+Initialize the roles and permissions required for registration on a new local database. This does not create a shared default account or demo business records:
 
 ~~~bash
 docker compose exec app php artisan db:seed
@@ -99,13 +99,14 @@ Keep secrets in Render's environment settings, not in render.yaml or Git. The bl
 
 The production queue uses the synchronous driver until a dedicated Render worker is provisioned; this prevents jobs from silently accumulating without a consumer. The development container retains the database queue and local worker.
 
-The production entrypoint deliberately does not run migrations or seeders. Apply migrations as a controlled release step after the Supabase connection and schema are configured:
+The production entrypoint deliberately does not run migrations or seeders. On a new Supabase database, apply migrations and initialize access-control roles and permissions as a controlled first-deployment step:
 
 ~~~bash
 php artisan migrate --force
+php artisan db:seed --force
 ~~~
 
-Use the Render Shell for this command when available, or a controlled one-off environment with the same Render environment variables. On paid Render services, the same command can be configured as a pre-deploy command. Do not run migrate:fresh, migrate:refresh, db:wipe or db:seed in production.
+Run these commands through the Render Shell or a controlled one-off environment with the same Render environment variables. The current DatabaseSeeder creates roles and permissions only; it does not create a default login or demo business records. Run it during initial database setup, not as a routine deployment step. Do not run migrate:fresh, migrate:refresh or db:wipe in production.
 
 The /up health endpoint is configured in the Render blueprint. The production container writes application and web-server logs to standard output/error.
 

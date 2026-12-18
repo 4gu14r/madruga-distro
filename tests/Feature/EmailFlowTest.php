@@ -56,7 +56,7 @@ class EmailFlowTest extends TestCase
     public function test_registration_sends_the_verification_email_and_assigns_admin_to_the_first_owner(): void
     {
         Notification::fake();
-        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed();
 
         $this->post('/register', $this->registerPayload())
             ->assertRedirect(route('verification.notice', absolute: false));
@@ -67,6 +67,7 @@ class EmailFlowTest extends TestCase
         $this->assertFalse($user->hasVerifiedEmail());
         $this->assertTrue($user->hasRole('admin'));
         $this->assertFalse($user->hasRole('user'));
+        $this->assertTrue($user->hasPermissionTo('product.action.list'));
         Notification::assertSentTo($user, VerifyEmail::class);
         Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     }
@@ -74,7 +75,7 @@ class EmailFlowTest extends TestCase
     public function test_the_first_business_owner_is_admin_even_when_a_developer_account_exists(): void
     {
         Notification::fake();
-        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed();
 
         $developer = User::factory()->create();
         $developer->assignRole(Role::findByName('Super Admin', 'web'));
@@ -91,7 +92,7 @@ class EmailFlowTest extends TestCase
     public function test_subsequent_registrations_receive_the_regular_user_role(): void
     {
         Notification::fake();
-        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed();
 
         $this->post('/register', $this->registerPayload())
             ->assertRedirect(route('verification.notice', absolute: false));
@@ -111,7 +112,7 @@ class EmailFlowTest extends TestCase
 
     public function test_registration_still_works_when_the_mail_provider_fails(): void
     {
-        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed();
         $this->breakMailTransport();
 
         $this->post('/register', $this->registerPayload())
