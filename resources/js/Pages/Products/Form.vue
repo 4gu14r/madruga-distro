@@ -253,7 +253,7 @@ watch(() => form.errors, (newErrors) => {
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div
-                                    v-for="field in advancedFields.filter(f => f.show_in_form)"
+                                    v-for="field in advancedFields.filter(f => f.show_in_form && f.name !== 'sale_price')"
                                     :key="field.name"
                                     class="col-span-1"
                                 >
@@ -418,6 +418,91 @@ watch(() => form.errors, (newErrors) => {
                                             </button>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div
+                                    v-for="field in advancedFields.filter(f => f.show_in_form && f.name === 'sale_price')"
+                                    :key="field.name"
+                                    class="col-span-1"
+                                >
+                                    <InputLabel
+                                        :for="field.name"
+                                        :value="__('product.field.' + field.name.replaceAll('_', '.'))"
+                                    />
+
+                                    <template v-if="field.is_lookup">
+                                        <SelectCreatable
+                                            :id="field.name"
+                                            v-model="(form as any)[field.name]"
+                                            :endpoint="`/lookups/${field.relation}`"
+                                            :display-field="field.relation_display_form || 'name'"
+                                            :module="field.relation"
+                                            class="mt-1 block w-full"
+                                        />
+                                    </template>
+
+                                    <template v-else-if="field.is_foreign">
+                                        <SelectInput
+                                            :id="field.name"
+                                            v-model="(form as any)[field.name]"
+                                            :options="(((props as any)[field.relation ? (field.relation === 'user' ? 'users' : field.relation + 's') : ''] ?? []) as any[]).map((p: any) => ({ value: p.id, label: p[field.relation_display_form || 'id'] }))"
+                                            class="mt-1 block w-full"
+                                        />
+                                    </template>
+
+                                    <template v-else-if="field.type === 'enum'">
+                                        <SelectInput
+                                            :id="field.name"
+                                            v-model="(form as any)[field.name]"
+                                            :options="(props.enums?.[field.name] ?? []).map((o: any) => ({ value: o.value, label: __(o.label) }))"
+                                            class="mt-1 block w-full"
+                                        />
+                                    </template>
+
+                                    <template v-else-if="field.type === 'datetime' || field.type === 'date'">
+                                        <DateInput
+                                            :id="field.name"
+                                            v-model="(form as any)[field.name]"
+                                            class="mt-1 block w-full"
+                                        />
+                                    </template>
+
+                                    <!-- Campo de moeda com prefixo fixo -->
+                                    <template v-else-if="field.is_currency">
+                                        <div
+                                            class="mt-1 flex w-full items-center overflow-hidden rounded-md border border-gray-300 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900"
+                                        >
+                                            <span
+                                                class="select-none px-3 text-gray-500 dark:text-gray-400"
+                                            >
+                                                R$
+                                            </span>
+
+                                            <TextInput
+                                                :id="field.name"
+                                                :model-value="(form as any)[field.name]"
+                                                @input="handleCurrencyInput(field.name, $event)"
+                                                class="block w-full border-0 bg-transparent font-mono text-right shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
+                                                :mask="null"
+                                            />
+                                        </div>
+                                    </template>
+
+                                    <template v-else>
+                                        <TextInput
+                                            :id="field.name"
+                                            v-model="(form as any)[field.name]"
+                                            class="mt-1 block w-full"
+                                            :mask="null"
+                                        />
+                                    </template>
+
+                                    <InputError
+                                        class="mt-2"
+                                        :message="form.errors[field.name]"
+                                    />
                                 </div>
                             </div>
 

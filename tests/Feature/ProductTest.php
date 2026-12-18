@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
+use App\Schemas\ProductSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -28,6 +29,18 @@ class ProductTest extends TestCase
         ]);
 
         $this->category = Category::factory()->create();
+    }
+
+
+    public function test_product_form_fields_follow_name_category_and_sale_price_order(): void
+    {
+        $visibleFormFields = collect(ProductSchema::fields())
+            ->filter(fn ($field) => $field->show_in_form)
+            ->pluck('name')
+            ->values()
+            ->all();
+
+        $this->assertSame(['name', 'category_id', 'sale_price'], $visibleFormFields);
     }
 
     public function test_can_list_products(): void
