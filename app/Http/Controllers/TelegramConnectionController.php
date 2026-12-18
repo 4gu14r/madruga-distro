@@ -50,24 +50,29 @@ class TelegramConnectionController extends Controller
     {
         $this->authorizeAdministrator($request);
 
-        $token = TelegramLinkToken::query()
-            ->whereKey($linkToken)
-            ->where('requested_by_user_id', $request->user()->id)
-            ->whereNotNull('used_at')
-            ->whereNotNull('pending_chat_id')
-            ->where('expires_at', '>', now())
-            ->first();
+        $confirmedChatId = DB::transaction(function () use ($linkToken, $request): ?string {
+            // Re-fetch and lock the pending token inside the same transaction that
+            // activates the destination. A concurrent new link invalidates this token.
+            $token = TelegramLinkToken::query()
+                ->whereKey($linkToken)
+                ->where('requested_by_user_id', $request->user()->id)
+                ->whereNotNull('used_at')
+                ->whereNotNull('pending_chat_id')
+                ->where('expires_at', '>', now())
+                ->lockForUpdate()
+                ->first();
 
-        if ($token === null) {
-            return back()->with('error', 'telegram.error.pending_link_expired');
-        }
+            if ($token === null) {
+                return null;
+            }
 
-        DB::transaction(function () use ($token, $request): void {
+            $chatId = $token->pending_chat_id;
+
             $connection = TelegramConnection::query()->firstOrNew([
                 'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
             ]);
 
-            $connection->chat_id = $token->pending_chat_id;
+            $connection->chat_id = $chatId;
             $connection->linked_by_user_id = $request->user()->id;
             $connection->connected_at = now();
             $connection->save();
@@ -75,7 +80,13 @@ class TelegramConnectionController extends Controller
             // Confirmation consumes every outstanding link so no stale token can
             // replace the active recipient later.
             TelegramLinkToken::query()->delete();
+
+            return $chatId;
         });
+
+        if ($confirmedChatId === null) {
+            return back()->with('error', 'telegram.error.pending_link_expired');
+        }
 
         $lowStock->initializeAlertStates();
         $telegram->sendInitialLowStockSnapshot();
@@ -101,7 +112,7 @@ class TelegramConnectionController extends Controller
     private function authorizeAdministrator(Request $request): void
     {
         abort_unless(
-            $request->user()?->hasRole('admin') || $request->user()?->hasRole('Super Admin'),
+            $request->user()?->hasRole('admin'),
             403,
         );
     }
