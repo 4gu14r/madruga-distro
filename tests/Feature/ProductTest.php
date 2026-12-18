@@ -77,6 +77,41 @@ class ProductTest extends TestCase
         );
     }
 
+    public function test_can_combine_category_and_advanced_product_filters(): void
+    {
+        $matchingProduct = Product::factory()->create([
+            'name' => 'Matching product',
+            'category_id' => $this->category->id,
+            'sale_price' => 35.00,
+        ]);
+
+        Product::factory()->create([
+            'name' => 'Below minimum price',
+            'category_id' => $this->category->id,
+            'sale_price' => 10.00,
+        ]);
+
+        $otherCategory = Category::factory()->create();
+        Product::factory()->create([
+            'name' => 'Different category',
+            'category_id' => $otherCategory->id,
+            'sale_price' => 50.00,
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('products.index', [
+            'category_id' => $this->category->id,
+            'sale_price_min' => 20,
+        ]));
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Index')
+            ->has('items.data', 1)
+            ->where('items.data.0.id', $matchingProduct->id)
+            ->where('filters.category_id', (string) $this->category->id)
+            ->where('filters.sale_price_min', '20')
+        );
+    }
+
     public function test_validation_rules_for_creating_products(): void
     {
         $response = $this->actingAs($this->user)->post(route('products.store'), []);
