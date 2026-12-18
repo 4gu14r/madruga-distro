@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
+use App\Models\Product;
 use App\Models\Stock;
+use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -31,6 +31,19 @@ class StockSeeder extends Seeder
             $adminRole->givePermissionTo($permissions);
         }
 
-        Stock::factory(10)->create();
+        // Combos are virtual products whose inventory is represented by their
+        // components, so they must not receive independent stock rows.
+        $comboCategoryIds = Product::comboCategoryIds();
+
+        $products = Product::query()
+            ->when(
+                $comboCategoryIds !== [],
+                fn ($query) => $query->whereNotIn('category_id', $comboCategoryIds)
+            )
+            ->get(['id']);
+
+        foreach ($products as $product) {
+            Stock::factory()->create(['product_id' => $product->id]);
+        }
     }
 }
