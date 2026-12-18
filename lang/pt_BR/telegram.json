@@ -1,6 +1,6 @@
 {
     "telegram.title": "Alertas de estoque baixo pelo Telegram",
-    "telegram.description": "Conecte o Telegram privado do responsável para receber uma mensagem quando algum registro de estoque entrar na condição de estoque baixo. O bot apenas envia alertas e não aceita comandos.",
+    "telegram.description": "Conecte o Telegram privado do responsável para receber alertas de estoque baixo. O bot responde somente ao /start para orientar a conexão; as demais mensagens e comandos são ignorados.",
     "telegram.status.connected": "Conectado",
     "telegram.status.disconnected": "Não conectado",
     "telegram.status.pending": "Confirmação necessária",
@@ -23,5 +23,8 @@
     "telegram.message.link_created": "Link de conexão do Telegram criado. Abra-o na conta do responsável.",
     "telegram.message.connected": "Telegram conectado com sucesso. O resumo inicial de estoque baixo será enviado caso existam itens para informar.",
     "telegram.message.disconnected": "Telegram desconectado. Nenhum novo alerta será enviado para a conversa anterior.",
-    "telegram.link.expired": "O link do Telegram expirou ou já foi utilizado. Gere um novo link para conectar novamente."
+    "telegram.link.expired": "O link do Telegram expirou ou já foi utilizado. Gere um novo link para conectar novamente.",
+    "telegram.bot.start.welcome": "Olá! 👋 Você iniciou a conexão com o Estoque Madruga.\n\nSeu Telegram foi identificado com sucesso. Para concluir a conexão:\n1. Volte ao Madruga Distro.\n2. Acesse Perfil > Alertas de estoque baixo pelo Telegram.\n3. Atualize o status da conexão.\n4. Clique em “Confirmar conexão”.\n\nVocê só começará a receber alertas depois dessa confirmação no sistema.",
+    "telegram.bot.start.instructions": "Olá! 👋 Eu sou o Estoque Madruga, o bot de notificações da Distribuidora Madruga.\n\nPara conectar seu Telegram, entre no Madruga Distro, acesse Perfil > Alertas de estoque baixo pelo Telegram e clique em “Conectar Telegram”. Depois, abra o link gerado aqui e pressione Iniciar.",
+    "telegram.bot.start.invalid_link": "Não foi possível validar este link de conexão. Ele pode ter expirado, já ter sido utilizado ou ser inválido.\n\nVolte ao Madruga Distro, acesse Perfil > Alertas de estoque baixo pelo Telegram e gere um novo link."
 }
