@@ -251,7 +251,8 @@ watch(() => form.errors, (newErrors) => {
                     <div class="p-6">
                         <form @submit.prevent="submit">
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-8">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div
                                     v-for="field in advancedFields.filter(f => f.show_in_form && f.name !== 'sale_price')"
                                     :key="field.name"
@@ -337,7 +338,7 @@ watch(() => form.errors, (newErrors) => {
                             </div>
 
                             <!-- Composição do combo: aparece só quando a categoria é Combo -->
-                            <div v-if="isCombo" class="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
+                            <div v-if="isCombo" class="border-t border-gray-200 pt-6 dark:border-gray-700">
                                 <div class="flex justify-between items-start gap-4 mb-4">
                                     <div>
                                         <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
@@ -504,6 +505,8 @@ watch(() => form.errors, (newErrors) => {
                                         :message="form.errors[field.name]"
                                     />
                                 </div>
+                            </div>
+
                             </div>
 
                             <div class="mt-10 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-gray-200 dark:border-gray-700 pt-6">
