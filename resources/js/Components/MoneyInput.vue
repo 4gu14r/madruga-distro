@@ -21,7 +21,9 @@ const emit = defineEmits<{
 }>();
 
 const input = ref<HTMLInputElement | null>(null);
-const displayValue = ref(props.modelValue === null || props.modelValue === undefined ? '' : String(props.modelValue));
+const formatDisplayValue = (value: string | number | null | undefined) =>
+    formatMoneyInput(value);
+const displayValue = ref(formatDisplayValue(props.modelValue));
 let pointerInitiatedFocus = false;
 
 const isInputFocused = () =>
@@ -32,7 +34,7 @@ watch(
     (value) => {
         // Do not overwrite the DOM value while the user is actively editing.
         if (!isInputFocused()) {
-            displayValue.value = value === null || value === undefined ? '' : String(value);
+            displayValue.value = formatDisplayValue(value);
         }
     },
 );
