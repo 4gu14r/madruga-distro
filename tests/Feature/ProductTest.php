@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProductTest extends TestCase
@@ -34,6 +35,33 @@ class ProductTest extends TestCase
         $response = $this->actingAs($this->user)->get(route('products.index'));
 
         $response->assertOk();
+    }
+
+
+    public function test_can_filter_products_by_category(): void
+    {
+        $matchingProduct = Product::factory()->create([
+            'name' => 'Product in selected category',
+            'category_id' => $this->category->id,
+        ]);
+
+        $otherCategory = Category::factory()->create();
+        Product::factory()->create([
+            'name' => 'Product in another category',
+            'category_id' => $otherCategory->id,
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('products.index', [
+            'category_id' => $this->category->id,
+        ]));
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Index')
+            ->has('items.data', 1)
+            ->where('items.data.0.id', $matchingProduct->id)
+            ->where('filters.category_id', (string) $this->category->id)
+            ->has('categories', 2)
+        );
     }
 
     public function test_validation_rules_for_creating_products(): void

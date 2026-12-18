@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Schemas\ProductSchema;
 use App\Http\Controllers\Controller;
@@ -33,6 +34,10 @@ class ProductController extends Controller
 
         $items = Product::query()
             ->with(['category'])
+            ->when(
+                $request->filled('category_id'),
+                fn ($query) => $query->where('category_id', $request->input('category_id'))
+            )
             ->applyFilters($request->all(), $searchableColumns)
             ->paginate($request->input('perPage', 10))
             ->withQueryString();
@@ -42,6 +47,7 @@ class ProductController extends Controller
         return Inertia::render('Products/Index', [
             'items' => $items,
             'filters' => $request->all(),
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'rangeLimits' => ProductSchema::rangeLimits(Product::class),
             'advancedFields' => ProductSchema::fields(),
             'searchableFields' => ProductSchema::searchable(),

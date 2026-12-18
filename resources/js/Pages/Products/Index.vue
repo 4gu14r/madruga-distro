@@ -27,7 +27,9 @@ interface Props {
         sort?: string;
         direction?: string;
         page?: string | number;
+        category_id?: string | number;
     };
+    categories: Array<{ id: number; name: string }>;
     rangeLimits: any;
     searchableFields: { name: string; label: string }[];
     advancedFields: { 
@@ -56,11 +58,12 @@ const search = ref(props.filters?.search || '');
 const field = ref(props.filters?.field || (searchableFields.length > 0 ? searchableFields[0].name : 'id'));
 const sortField = ref(props.filters?.sort || 'id');
 const sortDirection = ref(props.filters?.direction || 'asc');
+const categoryId = ref(String(props.filters?.category_id ?? ''));
 
 const advancedFilters = ref({
     ...Object.fromEntries(
         Object.entries(props.filters || {}).filter(
-            ([key]) => !['search', 'field', 'sort', 'direction', 'page'].includes(key)
+            ([key]) => !['search', 'field', 'sort', 'direction', 'page', 'category_id'].includes(key)
         )
     )
 });
@@ -83,6 +86,7 @@ const updateData = (resetPage = false) => {
         sort: sortField.value, 
         direction: sortDirection.value,
         page: currentPage,
+        category_id: categoryId.value || undefined,
         ...advancedFilters.value 
     };
 
@@ -95,6 +99,7 @@ const updateData = (resetPage = false) => {
 
 watch([sortField, sortDirection], () => updateData(false));
 watch([search, field], () => updateData(true));
+watch(categoryId, () => updateData(true));
 watch(advancedFilters, () => updateData(true), { deep: true });
 
 const handleRowClick = (item: any, event: MouseEvent) => {
@@ -153,6 +158,29 @@ const deleteSelected = () => {
                         :fields="searchableFields"
                         :module="'product'"
                     />
+                </div>
+
+                <div class="w-full space-y-2 sm:max-w-sm">
+                    <label
+                        for="product-category-filter"
+                        class="block text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400"
+                    >
+                        {{ __('product.field.category.id') }}
+                    </label>
+                    <select
+                        id="product-category-filter"
+                        v-model="categoryId"
+                        class="block w-full rounded-md border-gray-300 bg-white text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+                    >
+                        <option value="">{{ __('product.filter.all_categories') }}</option>
+                        <option
+                            v-for="category in categories"
+                            :key="category.id"
+                            :value="String(category.id)"
+                        >
+                            {{ category.name }}
+                        </option>
+                    </select>
                 </div>
 
                 <div v-if="advancedFields.length > 0" class="w-full"> 
