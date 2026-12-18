@@ -57,7 +57,7 @@ class StockTest extends TestCase
             return $stock;
         };
 
-        $recentLowStock = $createStockAt(5, $cutoff->copy()->addSecond());
+        $recentLowStock = $createStockAt(4, $cutoff->copy()->addSecond());
         $boundaryLowStock = $createStockAt(5, $cutoff);
         $staleLowStock = $createStockAt(3, $cutoff->copy()->subSecond());
         $staleNormalStock = $createStockAt(12, $cutoff->copy()->subSecond());
