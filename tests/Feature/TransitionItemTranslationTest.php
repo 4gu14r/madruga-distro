@@ -13,6 +13,8 @@ class TransitionItemTranslationTest extends TestCase
             'transitionitem.field.direction',
             'transitionitem.field.affects.stock',
             'transitionitem.state.yes',
+            'transition.item.direction.in',
+            'transition.item.direction.out',
         ];
 
         foreach (['en', 'pt_BR'] as $locale) {
