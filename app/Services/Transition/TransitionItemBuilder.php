@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Transition;
 use App\Models\TransitionItem;
 use App\Services\Stock\PackConversion;
+use App\Services\Audit\TransitionAuditLogger;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -322,6 +323,7 @@ class TransitionItemBuilder
         }
 
         $adjustment->update(['notes' => "Abertura automática de caixinha (venda #{$sale->id})"]);
+        app(TransitionAuditLogger::class)->recordCreated($adjustment);
     }
 
     /**

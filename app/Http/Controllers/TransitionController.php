@@ -6,6 +6,7 @@ use App\Models\Transition;
 use App\Models\Supplier;
 use App\Models\Product;
 use App\Services\Transition\TransitionItemBuilder;
+use App\Services\Audit\TransitionAuditLogger;
 use \App\Enums\TransitionTypeEnum;
 use App\Schemas\TransitionSchema;
 use App\Http\Controllers\Controller;
@@ -109,6 +110,7 @@ class TransitionController extends Controller
             $builder->linkOpening($adjustment, $transition);
 
             $builder->persist($transition, $rows);
+            app(TransitionAuditLogger::class)->recordCreated($transition);
         });
 
         return redirect()->route('transitions.index')
@@ -158,6 +160,8 @@ class TransitionController extends Controller
 
         DB::transaction(function () use ($item, $data) {
             $builder = app(TransitionItemBuilder::class);
+            $auditLogger = app(TransitionAuditLogger::class);
+            $beforeSnapshot = $auditLogger->snapshot($item);
 
             ['rows' => $rows] = $builder->build($data['type'], $data['items']);
 
@@ -178,6 +182,7 @@ class TransitionController extends Controller
             $builder->applyPackOpenings($item, $rows);
 
             $builder->persist($item, $rows);
+            $auditLogger->recordUpdated($item, $beforeSnapshot);
         });
 
         return redirect()->route('transitions.index')
@@ -194,12 +199,16 @@ class TransitionController extends Controller
         Gate::authorize('delete', $item);
         
         DB::transaction(function () use ($item) {
-            // CORREÇÃO: Passa deletando item por item para o Observer atualizar as quantidades do estoque
+            $auditLogger = app(TransitionAuditLogger::class);
+            $beforeSnapshot = $auditLogger->snapshot($item);
+
+            // Delete items individually so the inventory observer can reverse each stock effect.
             foreach ($item->items as $transitionItem) {
                 $transitionItem->delete();
             }
             
             $item->delete();
+            $auditLogger->recordDeleted($item, $beforeSnapshot);
         });
 
         return redirect()->route('transitions.index')
@@ -216,15 +225,19 @@ class TransitionController extends Controller
         $ids = $request->input('ids', []);
         
         DB::transaction(function () use ($ids) {
-            // CORREÇÃO: Busca as transações selecionadas com seus itens
+            $auditLogger = app(TransitionAuditLogger::class);
+            // Load all selected movements with their items.
             $transitions = Transition::with('items')->whereIn('id', $ids)->get();
 
             foreach ($transitions as $transition) {
-                // Deleta os itens um a um disparando o Observer
+                $beforeSnapshot = $auditLogger->snapshot($transition);
+
+                // Delete items individually to trigger the inventory observer.
                 foreach ($transition->items as $transitionItem) {
                     $transitionItem->delete();
                 }
                 $transition->delete();
+                $auditLogger->recordDeleted($transition, $beforeSnapshot);
             }
         });
 

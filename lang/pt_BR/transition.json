@@ -42,5 +42,18 @@
     "transition.message.combo.only.sale": "Combos só podem ser usados em vendas.",
     "transition.message.combo.empty": "Este combo não tem uma composição válida cadastrada. Revise o cadastro do produto.",
     "transition.message.stock.insufficient.component": "Estoque insuficiente de :product. Estoque atual: :stock",
+    "transition.audit.created.message": "Movimentação criada",
+    "transition.audit.created.detail": "Movimentação criada",
+    "transition.audit.updated.message": "Movimentação atualizada",
+    "transition.audit.updated.detail": "Movimentação atualizada",
+    "transition.audit.deleted.message": "Movimentação excluída",
+    "transition.audit.deleted.detail": "Movimentação excluída",
+    "transition.audit.snapshot": "Detalhes da movimentação",
+    "transition.audit.before": "Antes da edição",
+    "transition.audit.after": "Depois da edição",
+    "transition.audit.items": "Itens da movimentação",
+    "transition.audit.combo": "Combo",
+    "transition.audit.combo.component": "Componente do combo",
+    "transition.audit.stock.impact": "Afeta o estoque",
     "transition.action.remove": "Remover item"
 }
