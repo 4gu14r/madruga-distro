@@ -141,7 +141,7 @@ class TransitionController extends Controller
                 'edit'   => Auth::user()->can('update', $item),
                 'delete' => Auth::user()->can('delete', $item),
             ],
-            'enums' => $this->getModuleEnums(),
+            'enums' => $this->getModuleEnums($item->type),
             'suppliers' => Supplier::all(),
             'products' => $this->productsForForm(),
         ]);
@@ -245,10 +245,10 @@ class TransitionController extends Controller
             ->with('success', 'transition.message.bulk.delete.success');
     }
 
-    private function getModuleEnums(): array
+    private function getModuleEnums(?string $currentType = null): array
     {
         return [
-            'type' => TransitionTypeEnum::options(),
+            'type' => TransitionTypeEnum::options($currentType),
         ];
     }
 

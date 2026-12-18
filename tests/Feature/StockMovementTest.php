@@ -10,6 +10,7 @@ use App\Models\TransitionItem;
 use App\Models\User;
 use App\Services\Dashboard\DashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use ReflectionMethod;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -681,6 +682,58 @@ class StockMovementTest extends TestCase
         $this->assertSame('0.50', $transition->subtotal);
         $this->assertSame(['0.10', '0.20'], $transition->items()->orderBy('id')->pluck('unit_price')->all());
     }
+
+
+    public function test_new_transition_form_hides_transfer_and_return_options(): void
+    {
+        $this->actingAs($this->user)
+            ->get(route('transitions.create'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Transitions/Form')
+                ->where('enums.type', fn ($types) => collect($types)->pluck('value')->all() === [
+                    'PURCHASE',
+                    'SALE',
+                    'ADJUSTMENT',
+                ]));
+    }
+
+    public function test_historical_transfer_type_remains_available_when_editing_its_record(): void
+    {
+        $transition = Transition::query()->create([
+            'type' => 'TRANSFER',
+            'subtotal' => '0.00',
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('transitions.edit', $transition->id))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Transitions/Form')
+                ->where('item.type', 'TRANSFER')
+                ->where('enums.type', fn ($types) => in_array(
+                    'TRANSFER',
+                    collect($types)->pluck('value')->all(),
+                    true
+                )));
+    }
+
+    public function test_new_transfer_and_return_records_are_rejected(): void
+    {
+        $product = $this->product('Produto sem movimentação especial', 10, null, 5);
+
+        foreach (['TRANSFER', 'RETURN'] as $type) {
+            $this->actingAs($this->user)
+                ->post(route('transitions.store'), [
+                    'type' => $type,
+                    'subtotal' => '0.00',
+                    'items' => [$this->line($product, 1, 'IN', '10.00')],
+                ])
+                ->assertSessionHasErrors('type');
+        }
+
+        $this->assertSame(0, Transition::query()->count());
+        $this->assertSame(5, $this->stockOf($product));
+    }
+
 
 
 }

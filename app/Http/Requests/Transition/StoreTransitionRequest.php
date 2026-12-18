@@ -26,12 +26,33 @@ class StoreTransitionRequest extends FormRequest
     }
 
     /**
+     * Keep historical movement types editable only on their existing record.
+     *
+     * This prevents new TRANSFER/RETURN records while preserving the ability
+     * to open and save old records without silently changing their type.
+     */
+    private function allowedTransitionTypes(): array
+    {
+        $allowed = TransitionTypeEnum::selectableValues();
+        $transitionId = $this->route('id');
+        $currentType = $transitionId
+            ? Transition::query()->whereKey($transitionId)->value('type')
+            : null;
+
+        if ($currentType && ! in_array($currentType, $allowed, true)) {
+            $allowed[] = $currentType;
+        }
+
+        return $allowed;
+    }
+
+    /**
      * Regras de validação que se aplicam ao request.
      */
     public function rules(): array
     {
         return [
-            'type' => ['required', Rule::enum(TransitionTypeEnum::class)],
+            'type' => ['required', Rule::in($this->allowedTransitionTypes())],
             
             'supplier_id' => [
                 Rule::requiredIf(function () {

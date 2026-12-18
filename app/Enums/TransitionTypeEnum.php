@@ -10,12 +10,36 @@ enum TransitionTypeEnum: string
     case TRANSFER = 'TRANSFER';
     case ADJUSTMENT = 'ADJUSTMENT';
 
-    public static function options(): array
+    /**
+     * Movement types currently available for new records.
+     *
+     * Historical TRANSFER and RETURN records remain valid and readable.
+     */
+    public static function selectableValues(): array
     {
-        return array_map(fn($case) => [
-            'value' => $case->value,
-            'label' => "transition.enums.{$case->value}"
-        ], self::cases());
+        return [
+            self::PURCHASE->value,
+            self::SALE->value,
+            self::ADJUSTMENT->value,
+        ];
+    }
+
+    /**
+     * Build UI options, optionally retaining the historical type of the record being edited.
+     */
+    public static function options(?string $includeHistoricalType = null): array
+    {
+        $values = self::selectableValues();
+        $historicalType = $includeHistoricalType ? self::tryFrom($includeHistoricalType) : null;
+
+        if ($historicalType && ! in_array($historicalType->value, $values, true)) {
+            $values[] = $historicalType->value;
+        }
+
+        return array_map(fn (string $value) => [
+            'value' => $value,
+            'label' => "transition.enums.{$value}",
+        ], $values);
     }
 
     /**
