@@ -44,9 +44,11 @@ class TelegramBotService
         ]) !== null;
     }
 
-    public function sendCurrentLowStockAlert(): bool
+    public function sendStockLowStockAlert(int $stockId): bool
     {
-        $items = app(LowStockService::class)->items();
+        $items = app(LowStockService::class)->query()
+            ->whereKey($stockId)
+            ->get();
 
         return $this->sendLowStockItems($items);
     }
