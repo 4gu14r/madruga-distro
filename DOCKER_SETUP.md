@@ -1,119 +1,115 @@
-# Docker and deployment
+# Docker e ambientes de execução
 
-## One Docker workflow
+Este documento concentra as particularidades do Docker no Madruga Distro. Para o passo a passo completo do ambiente local, consulte [Desenvolvimento local](docs/DEVELOPMENT.md). Para Render e Supabase, consulte [Operação e produção](docs/OPERATIONS.md).
 
-Docker Compose is reserved for the local development environment and the VS Code Dev Container. Production is deployed directly from the repository Dockerfile on Render; there is no separate production Compose stack.
+## Estratégia de containers
 
-The local Dev Container uses PostgreSQL 17, matching the production database family. Its database runs in the persistent Docker volume postgres_data.
+Há dois targets no Dockerfile:
 
-## Local development
+| Target | Uso | Processos |
+| --- | --- | --- |
+| development | Docker Compose e VS Code Dev Container | PHP/Laravel, worker local, Pail e Vite. |
+| production | Render | Nginx, PHP-FPM e Supervisor no mesmo container. |
 
-Antes de trocar o ambiente local, faça backup do banco MySQL atual se ele contiver dados que você deseja manter. O Compose novo usa o volume `postgres_data`; o volume legado `db_data` não é montado nem apagado por esta alteração, mas os dados não são copiados automaticamente para PostgreSQL. Não execute `docker compose down -v` durante essa transição.
+O Docker Compose é reservado ao desenvolvimento local. A produção é construída pelo Dockerfile diretamente no Render; não há uma stack Docker Compose de produção.
 
-Create the local environment file:
+A imagem é multi-stage e utiliza caches BuildKit para dependências Composer e npm. O build falha quando a compilação do frontend falha, em vez de ignorar o erro.
+
+## Desenvolvimento local
+
+Crie o arquivo de ambiente:
 
 ~~~bash
 cp .env.example .env
 ~~~
 
-Open the repository in VS Code and choose **Reopen in Container**. Alternatively, start it with:
+Suba os serviços:
 
 ~~~bash
-docker compose up --build
+docker compose up --build -d
+docker compose ps
 ~~~
 
-The application container runs as the laravel user. The Dev Container sets updateRemoteUserUID so the container account matches the host user's UID/GID. The repository is not recursively changed to root ownership during builds.
+O Compose inicia:
 
-The Compose file exposes the application, Vite and local PostgreSQL on localhost only. PostgreSQL credentials in .env.example are local development placeholders and must never be reused in production.
+- **db**: PostgreSQL 17 Alpine, com volume persistente **postgres_data**.
+- **app**: imagem target development, código montado em **/workspace**, volumes nomeados para **vendor** e **node_modules**.
 
-Run migrations explicitly after the local database is available:
+Portas locais:
+
+| Serviço | Porta |
+| --- | --- |
+| Laravel | 8000 |
+| Vite | 5173 |
+| PostgreSQL | 5432, exposta somente em 127.0.0.1 |
+
+O container app executa **composer run dev** como comando padrão. Esse script mantém servidor Laravel, worker de fila, Pail e Vite ativos.
+
+Depois que o banco estiver saudável, execute:
 
 ~~~bash
 docker compose exec app php artisan migrate
-~~~
-
-Initialize the roles and permissions required for registration on a new local database. This does not create a shared default account or demo business records:
-
-~~~bash
 docker compose exec app php artisan db:seed
 ~~~
 
-composer run dev does not migrate, seed, drop or recreate tables. composer run setup installs locked dependencies, creates .env when missing, generates APP_KEY only when it is empty, and builds assets. It does not touch database contents.
+O entrypoint de desenvolvimento cria **.env** se estiver ausente, gera APP_KEY somente quando estiver vazia e executa a descoberta de pacotes. Ele não executa migrations ou seeders.
 
-Stop the stack without removing data:
+O DatabaseSeeder chama RoleAndPermissionSeeder e os seeders de categoria, fornecedor, produto, estoque e movimentação. Os factories de negócio usam quantidade zero; nenhum usuário padrão ou conjunto de dados fictícios é criado.
 
-~~~bash
-docker compose down
-~~~
+## Dependências
 
-Do not use docker compose down -v unless you intentionally want to delete the local PostgreSQL volume.
-
-### Dependency volumes
-
-The Dev Container stores Composer and NPM dependencies in named volumes so they do not get mixed with host files. After changing composer.lock or package-lock.json, run:
+Os volumes Composer e npm ficam fora do bind mount do código. Depois de modificar os lockfiles, atualize as dependências dentro do container:
 
 ~~~bash
 docker compose exec app composer install
 docker compose exec app npm ci
 ~~~
 
-The Docker build uses BuildKit cache mounts for Composer and NPM. Frontend assets are built with npm ci and a failed frontend build now fails the image build instead of being ignored.
+O script **composer run setup** também instala dependências, garante APP_KEY e gera assets. Ele não modifica o banco.
 
-## Render and Supabase
+## Persistência e parada
 
-Render builds the production target from the root Dockerfile. Nginx listens on PORT (default 10000) and forwards PHP requests to PHP-FPM over localhost. Both processes run as the unprivileged laravel user.
+O volume **postgres_data** mantém o banco local entre reinicializações. Para parar sem apagar os dados:
 
-Create a PostgreSQL database project in Supabase. In its SQL Editor, create the application schema:
+~~~bash
+docker compose down
+~~~
+
+**Não use docker compose down -v** como comando de parada normal: a opção remove os volumes nomeados e pode apagar o banco local.
+
+O ambiente Compose atual utiliza PostgreSQL. Caso exista um banco MySQL legado com dados importantes, faça backup antes de trocar de ambiente. O projeto não copia nem converte esses dados automaticamente.
+
+## Dev Container
+
+O arquivo **.devcontainer/devcontainer.json** aponta para o serviço **app** do Compose, usa o diretório **/workspace** e o usuário **laravel**. As portas encaminhadas são 8000, 5173 e 5432. A configuração instala extensões de PHP, Laravel e Vue no VS Code.
+
+Fluxo recomendado:
+
+1. Copie **.env.example** para **.env**.
+2. Abra a raiz do repositório no VS Code.
+3. Execute **Dev Containers: Reopen in Container**.
+4. Execute migrations e seeders quando o banco local estiver vazio.
+5. Acesse a aplicação em http://localhost:8000.
+
+## Render e Supabase
+
+O Render constrói o target **production** do Dockerfile. Nginx atende na porta **PORT** (padrão 10000) e encaminha as requisições PHP para PHP-FPM.
+
+O banco de produção é PostgreSQL no Supabase, com schema **app**, SSL obrigatório e URI do Session Pooler em **DB_URL**. O blueprint usa **/up** como health check.
+
+Antes do primeiro deploy em banco vazio, crie o schema no Supabase e execute migrations/seeders de forma controlada:
 
 ~~~sql
 CREATE SCHEMA IF NOT EXISTS app;
 ~~~
-
-Copy the **Session pooler** connection URI from Supabase's Connect panel. Use the exact host, port, database, username and password supplied there. Do not commit the URI. If its password contains reserved URI characters, URL-encode the password before placing it in the connection string.
-
-Configure these Render environment variables:
-
-| Variable | Value |
-| --- | --- |
-| APP_ENV | production |
-| APP_DEBUG | false |
-| APP_KEY | A stable key generated once with php artisan key:generate --show |
-| APP_URL | The public Render URL or custom domain |
-| DB_CONNECTION | pgsql |
-| DB_URL | Supabase Session pooler URI |
-| DB_SCHEMA | app |
-| DB_SSLMODE | require |
-| SESSION_DRIVER | database |
-| CACHE_STORE | database |
-| QUEUE_CONNECTION | sync |
-| MAIL_MAILER | smtp |
-| MAIL_HOST | smtp-relay.brevo.com |
-| MAIL_PORT | 587 |
-| MAIL_SCHEME | smtp |
-| MAIL_USERNAME / MAIL_PASSWORD | Brevo SMTP credentials |
-| MAIL_FROM_ADDRESS | A verified sender address |
-
-Keep secrets in Render's environment settings, not in render.yaml or Git. The blueprint declares secret variables with sync: false so Render prompts for them.
-
-### First database deployment
-
-The production queue uses the synchronous driver until a dedicated Render worker is provisioned; this prevents jobs from silently accumulating without a consumer. The development container retains the database queue and local worker.
-
-The production entrypoint deliberately does not run migrations or seeders. On a new Supabase database, apply migrations and initialize access-control roles and permissions as a controlled first-deployment step:
 
 ~~~bash
 php artisan migrate --force
 php artisan db:seed --force
 ~~~
 
-Run these commands through the Render Shell or a controlled one-off environment with the same Render environment variables. The current DatabaseSeeder creates roles and permissions only; it does not create a default login or demo business records. Run it during initial database setup, not as a routine deployment step. Do not run migrate:fresh, migrate:refresh or db:wipe in production.
+O entrypoint de produção exige APP_KEY, prepara o cache de configuração e inicia os processos do container. Não executa migrations nem seeders automaticamente.
 
-The /up health endpoint is configured in the Render blueprint. The production container writes application and web-server logs to standard output/error.
+A fila no Render usa **sync**, enquanto o ambiente local usa **database** com worker iniciado pelo comando de desenvolvimento. O filesystem do container Render é efêmero; configure object storage externo antes de depender de uploads persistentes.
 
-Render's container filesystem is ephemeral. If the application starts storing user uploads or other persistent files, configure Supabase Storage or another object-storage provider before relying on those files in production.
-
-## Database compatibility
-
-SQLite remains the default test database for fast local tests. PostgreSQL is the local Dev Container and production database. Dashboard date aggregation and text filters explicitly support PostgreSQL and SQLite; MySQL-compatible branches remain available in the query helper and database configuration for legacy use.
-
-CI executes the backend suite against both SQLite and PostgreSQL to catch SQL dialect differences.
+Detalhes das variáveis, segredos, migrações, logs e procedimentos operacionais: [docs/OPERATIONS.md](docs/OPERATIONS.md).
