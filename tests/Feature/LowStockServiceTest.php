@@ -142,7 +142,7 @@ class LowStockServiceTest extends TestCase
             'services.telegram.webhook_secret' => 'webhook-secret',
         ]);
 
-        \\Illuminate\\Support\\Facades\\Log::spy();
+        \Illuminate\Support\Facades\Log::spy();
 
         $category = Category::factory()->create();
         $product = Product::factory()->create(['category_id' => $category->id]);
@@ -154,7 +154,7 @@ class LowStockServiceTest extends TestCase
         ]);
 
         // Simulate corrupted encrypted connection data in the database.
-        \\Illuminate\\Support\\Facades\\DB::table('telegram_connections')
+        \Illuminate\Support\Facades\DB::table('telegram_connections')
             ->where('id', $connection->id)
             ->update(['chat_id' => 'not-a-valid-encrypted-value']);
 
@@ -170,7 +170,7 @@ class LowStockServiceTest extends TestCase
             'quantity' => 5,
         ]);
 
-        \\Illuminate\\Support\\Facades\\Log::shouldHaveReceived('warning')->withArgs(
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(
             fn ($message, $context) => $message === 'Telegram low-stock notification could not be prepared.'
                 && ($context['exception'] ?? null) === 'DecryptException'
         );
