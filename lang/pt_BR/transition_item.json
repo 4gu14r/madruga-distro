@@ -1,4 +1,5 @@
 {
+    "transitionitem.title": "Item de Movimentação",
     "transition.item.add": "Adicionar Novo Item",
     "transition.item.action": "Ação",
     "transition.item.field.transition.id": "Movimentação",
