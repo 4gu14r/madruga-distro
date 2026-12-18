@@ -136,12 +136,24 @@ const formatValue = (field: string, value: any): string => {
         return translateState(parseBooleanValue(value));
     }
 
-    // 2. ENUM check (known fields or those with specific keys)
+    // 2. Direction values use the Transition Item translation keys.
+    // Keep the persisted enum (IN/OUT) unchanged and localize only its display.
+    if (lowerField === 'direction') {
+        const direction = normalizedValue.toLowerCase();
+
+        if (direction === 'in' || direction === 'out') {
+            return `transition.item.direction.${direction}`;
+        }
+
+        return normalizedValue;
+    }
+
+    // 3. ENUM check (known fields or those with specific keys)
     if (lowerField === 'priority' || lowerField === 'status' || lowerField === 'type') {
         return translateEnum(normalizedValue);
     }
 
-    // 3. String formatting with masks
+    // 4. String formatting with masks
     if (/cpf$|\bcpf\b/.test(lowerField)) {
         return formatCpf(normalizedValue);
     }
