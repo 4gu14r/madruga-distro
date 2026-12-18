@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Stock;
+use App\Models\StockLowStockAlertState;
 use App\Models\TelegramConnection;
 use App\Services\Dashboard\DashboardService;
 use App\Services\Stock\LowStockService;
