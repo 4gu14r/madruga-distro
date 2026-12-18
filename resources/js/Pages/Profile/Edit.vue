@@ -14,6 +14,7 @@ const props = defineProps<{
         can_manage: boolean;
         connected: boolean;
         pending_link_token_id: number | null;
+        link_expired: boolean;
     };
 }>();
 
@@ -106,6 +107,13 @@ const refreshTelegramStatus = () => {
                                 {{ __('telegram.status.pending') }}
                             </span>
                         </div>
+
+                        <p
+                            v-if="telegram.link_expired && !telegram.pending_link_token_id"
+                            class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-200"
+                        >
+                            {{ __('telegram.link.expired') }}
+                        </p>
 
                         <div class="flex flex-wrap gap-3">
                             <button
