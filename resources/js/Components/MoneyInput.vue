@@ -67,10 +67,7 @@ const handleBlur = () => {
         displayValue.value = '';
     } else {
         const amount = parseMoneyInput(rawValue);
-
-        if (amount !== null) {
-            displayValue.value = formatMoneyInput(amount);
-        }
+        displayValue.value = amount === null ? '' : formatMoneyInput(amount);
     }
 
     emit('update:modelValue', displayValue.value);
