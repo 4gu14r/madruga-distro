@@ -2,7 +2,7 @@
 
 ## Cadastro e verificação de e-mail
 
-O cadastro público valida nome, e-mail exclusivo e senha. A conta é autenticada após o cadastro, mas o usuário é direcionado para a tela de verificação de e-mail. As áreas web protegidas exigem autenticação e verificação.
+O cadastro público valida nome, e-mail exclusivo e senha. A conta é autenticada após o cadastro, mas o usuário é direcionado para a tela de verificação de e-mail. Dashboard, módulos de negócio e área administrativa exigem autenticação e verificação de e-mail. As rotas gerais de perfil exigem autenticação; os recursos de integração dentro do perfil, como a vinculação do Telegram, também aplicam o middleware de verificação.
 
 A aplicação também oferece:
 
