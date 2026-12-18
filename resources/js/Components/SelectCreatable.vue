@@ -321,7 +321,7 @@ const handleKeydown = (event: KeyboardEvent) => {
                     tabindex="-1"
                     @mousedown.prevent
                     @click="clearSelection"
-                    :title="__('global.select_creatable.clear')"
+                    :title="__('global.select.clear')"
                     class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -349,7 +349,7 @@ const handleKeydown = (event: KeyboardEvent) => {
                     tabindex="-1"
                     @mousedown.prevent
                     @click="toggleOpen"
-                    :aria-label="__('global.select_creatable.toggle')"
+                    :aria-label="__('global.select.toggle')"
                     class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 >
                     <svg
