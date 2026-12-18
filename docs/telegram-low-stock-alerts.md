@@ -42,6 +42,7 @@ The webhook only records a pending private chat. It cannot activate or replace t
 
 - Low stock is defined as an individual stock row with `quantity <= 5`, matching the existing stock listing filter and dashboard KPI. Rows are not aggregated by product.
 - A notification is sent when a row enters the low-stock state.
+- Each entry notification is built from the canonical service's complete current low-stock list, matching the application list rather than calculating a separate Telegram-only list.
 - No additional alert is sent while that row remains low.
 - If the row recovers above five and later enters the low-stock state again, a new alert is sent.
 - On initial confirmation, the responsible person receives a snapshot of all currently low-stock rows. Existing rows are initialized as already low to avoid sending duplicate entry alerts.
