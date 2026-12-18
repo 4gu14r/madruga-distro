@@ -22,5 +22,6 @@
     "telegram.error.pending_link_expired": "The pending Telegram link expired or is no longer available. Create a new link.",
     "telegram.message.link_created": "Telegram connection link created. Open it in the responsible person's Telegram account.",
     "telegram.message.connected": "Telegram connected successfully. The initial low-stock snapshot will be sent when there are items to report.",
-    "telegram.message.disconnected": "Telegram disconnected. No further alerts will be sent to the previous chat."
+    "telegram.message.disconnected": "Telegram disconnected. No further alerts will be sent to the previous chat.",
+    "telegram.link.expired": "The Telegram link expired or was already used. Create a new link to connect again."
 }
