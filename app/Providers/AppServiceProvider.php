@@ -14,7 +14,9 @@ use App\Traits\ResolvesClientIp;
 use Spatie\Activitylog\Models\Activity;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use App\Models\TransitionItem;
+use App\Models\Stock;
 use App\Observers\TransitionItemObserver;
+use App\Observers\StockObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         TransitionItem::observe(TransitionItemObserver::class);
+        Stock::observe(StockObserver::class);
 
         Vite::prefetch(concurrency: 3);
 
