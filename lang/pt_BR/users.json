@@ -1,6 +1,7 @@
 {
     "Users": "Usuários",
     "users.title": "Gerenciamento de Usuários",
+    "users.manage_title": "Gerenciar usuários",
     "users.management_heading": "Gerenciar Usuários",
     "users.fields.name": "Nome",
     "users.fields.email": "E-mail",
