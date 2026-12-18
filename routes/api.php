@@ -26,4 +26,5 @@ Route::prefix('v1')
 
 // Telegram validates this public endpoint with X-Telegram-Bot-Api-Secret-Token.
 Route::post('/telegram/webhook', TelegramWebhookController::class)
+    ->middleware('throttle:30,1')
     ->name('api.telegram.webhook');
