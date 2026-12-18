@@ -124,14 +124,14 @@ class DashboardService
     {
         return Stock::query()
             ->where('quantity', '<=', self::LOW_STOCK_THRESHOLD)
-            ->where('updated_at', '>=', $cutoff ?? $this->stockActivityCutoff());
+            ->where('updated_at', '>', $cutoff ?? $this->stockActivityCutoff());
     }
 
     private function deadStockQuery(?Carbon $cutoff = null)
     {
         return Stock::query()
             ->where('quantity', '>', 0)
-            ->where('updated_at', '<', $cutoff ?? $this->stockActivityCutoff());
+            ->where('updated_at', '<=', $cutoff ?? $this->stockActivityCutoff());
     }
 
     private function buildKpis(): array
@@ -162,8 +162,10 @@ class DashboardService
             'active_suppliers' => $activeSuppliers,
             'dead_stock_count' => $deadStockCount,
             'dead_stock_days' => self::DEAD_STOCK_DAYS,
-            'stock_activity_cutoff' => $stockActivityCutoff->toDateTimeString(),
-            'dead_stock_max_updated_at' => $stockActivityCutoff->copy()->subSecond()->toDateTimeString(),
+            // Stock timestamps use second precision: the first recent second is
+            // one second after the cutoff, while the cutoff itself belongs to dead stock.
+            'low_stock_min_updated_at' => $stockActivityCutoff->copy()->addSecond()->toDateTimeString(),
+            'dead_stock_max_updated_at' => $stockActivityCutoff->toDateTimeString(),
         ];
     }
 

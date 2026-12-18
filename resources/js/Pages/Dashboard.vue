@@ -28,7 +28,7 @@ interface Props {
             active_suppliers: number;
             dead_stock_count: number;
             dead_stock_days: number;
-            stock_activity_cutoff: string;
+            low_stock_min_updated_at: string;
             dead_stock_max_updated_at: string;
         };
         movement_trend: { labels: string[]; purchases: number[]; sales: number[] };
@@ -211,7 +211,7 @@ const getPastDateString = (daysAgo: number) => {
                         page: 1,
                         quantity_max: widgets.kpis.low_stock_threshold,
                         sort: 'quantity',
-                        updated_at_min: widgets.kpis.stock_activity_cutoff,
+                        updated_at_min: widgets.kpis.low_stock_min_updated_at,
                     }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-red-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
