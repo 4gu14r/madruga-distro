@@ -6,6 +6,8 @@ import { trans as __ } from 'laravel-vue-i18n';
 import { ref, watch } from 'vue';
 
 import TextInput from '@/Components/TextInput.vue';
+import MoneyInput from '@/Components/MoneyInput.vue';
+import { formatMoneyInput, parseMoneyInput } from '@/utils/money';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -49,58 +51,11 @@ interface Props {
 
 const props = defineProps<Props>();
 
-// Formata o valor recebido do banco para exibição.
-// Não adiciona R$ ao conteúdo do input.
-const formatStoredMoney = (value: any): string => {
-    if (value === null || value === undefined || value === '') {
-        return '0,00';
-    }
+// Format the server-side decimal value for the editable Brazilian currency field.
+const formatStoredMoney = (value: any): string => formatMoneyInput(value) || '0,00';
 
-    const amount = Number(value);
-
-    if (!Number.isFinite(amount)) {
-        return '0,00';
-    }
-
-    return amount.toLocaleString('pt-BR', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-};
-
-// Formata o valor durante a digitação.
-// Os dígitos são interpretados como centavos.
-const formatMoney = (value: any): string => {
-    if (value === null || value === undefined || value === '') {
-        return '';
-    }
-
-    const digits = String(value).replace(/\D/g, '');
-
-    if (digits === '') {
-        return '';
-    }
-
-    const amount = Number(digits) / 100;
-
-    return amount.toLocaleString('pt-BR', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-};
-
-// Converte o valor formatado para decimal antes de salvar.
-const unformatMoney = (value: string): number => {
-    if (!value) {
-        return 0;
-    }
-
-    const clean = String(value)
-        .replace(/\./g, '')
-        .replace(',', '.');
-
-    return parseFloat(clean) || 0;
-};
+// Convert either a formatted or currently edited value to a numeric payload.
+const unformatMoney = (value: string): number => parseMoneyInput(value) ?? 0;
 
 // Inicialização do formulário com o useForm do Inertia.
 interface ProductFormData {
@@ -177,15 +132,6 @@ const removeComponent = (index: number) => {
 const componentError = (index: number, field: 'product_id' | 'quantity'): string => {
     const message = (form.errors as any)[`components.${index}.${field}`];
     return message ? __(message) : '';
-};
-
-// Manipula a digitação do campo de moeda.
-const handleCurrencyInput = (fieldName: string, event: Event) => {
-    const input = event.target as HTMLInputElement;
-
-    const formatted = formatMoney(input.value);
-
-    (form as any)[fieldName] = formatted;
 };
 
 const submit = () => {
@@ -311,12 +257,10 @@ watch(() => form.errors, (newErrors) => {
                                                 R$
                                             </span>
 
-                                            <TextInput
+                                            <MoneyInput
                                                 :id="field.name"
-                                                :model-value="(form as any)[field.name]"
-                                                @input="handleCurrencyInput(field.name, $event)"
+                                                v-model="(form as any)[field.name]"
                                                 class="block w-full border-0 bg-transparent font-mono text-right shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
-                                                :mask="null"
                                             />
                                         </div>
                                     </template>
