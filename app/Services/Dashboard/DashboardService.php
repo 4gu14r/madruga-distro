@@ -2,7 +2,6 @@
 
 namespace App\Services\Dashboard;
 
-use App\Models\Product;
 use App\Models\Stock;
 use App\Models\Transition;
 use App\Models\TransitionItem;
@@ -113,23 +112,26 @@ class DashboardService
             ->groupBy('transition_items.product_id');
     }
 
-    private function deadStockQuery()
+    /**
+     * Shared cutoff for the Dashboard cards and their matching stock-list filters.
+     */
+    private function stockActivityCutoff(): Carbon
     {
-        $threshold = now()->subDays(self::DEAD_STOCK_DAYS);
+        return now()->subDays(self::DEAD_STOCK_DAYS)->startOfSecond();
+    }
 
-        $lastMovement = TransitionItem::query()
-            ->select('product_id', DB::raw('MAX(created_at) as last_moved'))
-            ->groupBy('product_id');
+    private function lowStockQuery(?Carbon $cutoff = null)
+    {
+        return Stock::query()
+            ->where('quantity', '<=', self::LOW_STOCK_THRESHOLD)
+            ->where('updated_at', '>=', $cutoff ?? $this->stockActivityCutoff());
+    }
 
-        return Product::query()
-            ->whereNull('products.deleted_at')
-            ->leftJoinSub($lastMovement, 'movement', function ($join) {
-                $join->on('products.id', '=', 'movement.product_id');
-            })
-            ->where(function ($query) use ($threshold) {
-                $query->where('movement.last_moved', '<', $threshold)
-                    ->orWhereNull('movement.last_moved');
-            });
+    private function deadStockQuery(?Carbon $cutoff = null)
+    {
+        return Stock::query()
+            ->where('quantity', '>', 0)
+            ->where('updated_at', '<', $cutoff ?? $this->stockActivityCutoff());
     }
 
     private function buildKpis(): array
@@ -140,7 +142,8 @@ class DashboardService
             })
             ->sum(DB::raw('stocks.quantity * costs.avg_cost'));
 
-        $lowStockCount = app(LowStockService::class)->count();
+        $stockActivityCutoff = $this->stockActivityCutoff();
+        $lowStockCount = $this->lowStockQuery($stockActivityCutoff)->count();
         $recentTransitions = Transition::where('created_at', '>=', now()->subDays(7))->count();
 
         $activeSuppliers = Transition::where('type', 'PURCHASE')
@@ -149,7 +152,7 @@ class DashboardService
             ->distinct('supplier_id')
             ->count('supplier_id');
 
-        $deadStockCount = $this->deadStockQuery()->count('products.id');
+        $deadStockCount = $this->deadStockQuery($stockActivityCutoff)->count();
 
         return [
             'stock_value' => round($stockValue ?? 0, 2),
@@ -159,6 +162,8 @@ class DashboardService
             'active_suppliers' => $activeSuppliers,
             'dead_stock_count' => $deadStockCount,
             'dead_stock_days' => self::DEAD_STOCK_DAYS,
+            'stock_activity_cutoff' => $stockActivityCutoff->toDateTimeString(),
+            'dead_stock_max_updated_at' => $stockActivityCutoff->copy()->subSecond()->toDateTimeString(),
         ];
     }
 

@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class StockController extends Controller
 {
@@ -30,9 +31,29 @@ class StockController extends Controller
   'quantity' => 'quantity',
 ];
 
-        $items = Stock::query()
+        $filters = $request->all();
+        $preciseTimestampFilters = [];
+
+        // Dashboard links use full timestamps so both cards share an exact cutoff.
+        // Date-only filters continue to use the existing generic filter behavior.
+        foreach (['updated_at_min' => '>=', 'updated_at_max' => '<='] as $key => $operator) {
+            $value = $filters[$key] ?? null;
+
+            if (is_string($value) && preg_match('/[T ]\d{2}:\d{2}/', $value)) {
+                $preciseTimestampFilters[] = [$operator, Carbon::parse($value)];
+                unset($filters[$key]);
+            }
+        }
+
+        $query = Stock::query()
             ->with(['product'])
-            ->applyFilters($request->all(), $searchableColumns)
+            ->applyFilters($filters, $searchableColumns);
+
+        foreach ($preciseTimestampFilters as [$operator, $timestamp]) {
+            $query->where('stocks.updated_at', $operator, $timestamp);
+        }
+
+        $items = $query
             ->paginate($request->input('perPage', 10))
             ->withQueryString();
 
