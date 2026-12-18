@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\SmartAppCatalogController;
 use App\Http\Controllers\Api\SmartAppSalesController;
+use App\Http\Controllers\Api\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')
@@ -22,3 +23,7 @@ Route::prefix('v1')
         Route::post('/sales/orders', [SmartAppSalesController::class, 'store'])
             ->name('orders.store');
     });
+
+// Telegram validates this public endpoint with X-Telegram-Bot-Api-Secret-Token.
+Route::post('/telegram/webhook', TelegramWebhookController::class)
+    ->name('api.telegram.webhook');
