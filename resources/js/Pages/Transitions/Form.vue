@@ -7,6 +7,8 @@ import { computed, watch, ref } from 'vue';
 import { ArrowUpIcon, ArrowDownIcon } from '@heroicons/vue/20/solid';
 
 import TextInput from '@/Components/TextInput.vue';
+import MoneyInput from '@/Components/MoneyInput.vue';
+import { formatMoneyInput, parseMoneyInput } from '@/utils/money';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -70,54 +72,11 @@ const formatAsCurrency = (value: string | number) => {
     return currencyFormatter.format(amount);
 };
 
-// Formata valores vindos do banco para o campo de preço unitário,
-// sem incluir o símbolo da moeda dentro do campo.
-const formatPriceInput = (value: string | number): string => {
-    if (value === undefined || value === null || value === '') return '';
+// Use the shared formatter for values loaded from the server or selected products.
+const formatPriceInput = (value: string | number): string => formatMoneyInput(value);
 
-    let amount: number;
-
-    if (typeof value === 'number') {
-        amount = value;
-    } else {
-        const normalized = value.trim();
-
-        if (normalized.includes(',')) {
-            amount = Number(normalized.replace(/\./g, '').replace(',', '.'));
-        } else {
-            amount = Number(normalized);
-        }
-    }
-
-    if (!Number.isFinite(amount)) return '';
-
-    return amount.toLocaleString('pt-BR', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-};
-
-// Durante a digitação, interpreta os dígitos como centavos.
-const formatPriceTyping = (value: string): string => {
-    const digits = value.replace(/\D/g, '');
-    if (!digits) return '';
-
-    return (Number(digits) / 100).toLocaleString('pt-BR', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-};
-
-// Converte o preço digitado (ex.: 1.234,50) para número decimal.
-const parseCurrencyString = (value: string | number): number => {
-    if (typeof value === 'number') return value;
-    if (!value) return 0;
-
-    const normalized = value.trim().replace(/\./g, '').replace(',', '.');
-    const amount = Number(normalized);
-
-    return Number.isFinite(amount) ? amount : 0;
-};
+// Convert the formatted or currently edited price to the numeric value sent to Laravel.
+const parseCurrencyString = (value: string | number): number => parseMoneyInput(value) ?? 0;
 
 const currentPage = ref(1);
 const itemsPerPage = 5;
@@ -219,14 +178,6 @@ watch(isAdjustment, (adjustment) => {
         form.notes = '';
     }
 });
-
-const handlePriceInput = (event: Event, globalIndex: number) => {
-    const input = event.target as HTMLInputElement;
-    const formatted = formatPriceTyping(input.value);
-
-    form.items[globalIndex].unit_price = formatted;
-    input.value = formatted;
-};
 
 // Mapeia o preço de venda ao selecionar um produto em uma saída/venda.
 const handleProductChange = (localIndex: number) => {
@@ -571,16 +522,13 @@ const destroy = () => {
                                             <div class="flex w-full items-center overflow-hidden rounded-md border border-gray-300 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900">
                                                 <span class="select-none px-3 text-gray-500 dark:text-gray-400">R$</span>
 
-                                                <TextInput
+                                                <MoneyInput
                                                     :id="'price_' + getGlobalIndex(localIndex)"
-                                                    type="text"
-                                                    :model-value="item.unit_price"
+                                                    v-model="item.unit_price"
                                                     :readonly="isSale && isComboItem(item)"
                                                     :title="isSale && isComboItem(item) ? __('transition.item.combo.price.locked') : undefined"
-                                                    @input="handlePriceInput($event, getGlobalIndex(localIndex))"
                                                     class="block w-full border-0 bg-transparent text-right font-mono shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
                                                     :class="{ 'cursor-not-allowed opacity-80': isSale && isComboItem(item) }"
-                                                    :mask="null"
                                                 />
                                             </div>
 
