@@ -18,7 +18,6 @@ Crie um único ruleset de branches para os padrões `dev` e `main`:
 | Target branches | Include by pattern: `dev` e `main` |
 | Require a pull request before merging | Enabled |
 | Required approvals | 0 |
-| Require conversation resolution | Enabled |
 | Require status checks to pass | Enabled |
 | Require branches to be up to date | Enabled |
 | Restrict deletions | Enabled |
@@ -52,7 +51,6 @@ Não adicione ESLint como check obrigatório. O lint automático não faz parte 
 8. Em **Branch rules**, habilite:
    - **Restrict deletions**;
    - **Require a pull request before merging**;
-   - **Require conversation resolution before merging**;
    - **Require status checks to pass**;
    - **Block force pushes**.
 9. Dentro de **Require a pull request before merging**, deixe o número de aprovações obrigatórias em **0**.
