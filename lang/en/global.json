@@ -29,5 +29,6 @@
     "global.select_creatable.delete_error": "Could not delete this option.",
     "auth.logout": "Logout",
     "global.select.clear": "Clear selection",
-    "global.select.toggle": "Open options"
+    "global.select.toggle": "Open options",
+    "global.money.invalid": "Enter a valid amount with no more than 2 decimal places."
 }
