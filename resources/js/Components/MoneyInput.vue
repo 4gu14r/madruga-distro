@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import { trans as __ } from 'laravel-vue-i18n';
-import { formatMoneyInput, parseMoneyInputToCents, shouldSelectAllOnKeyboardFocus } from '@/utils/money';
+import { centsToMoneyDecimal, formatMoneyInput, parseMoneyInputToCents, shouldSelectAllOnKeyboardFocus } from '@/utils/money';
 
 defineOptions({ inheritAttrs: false });
 
@@ -134,7 +134,7 @@ const handleBlur = () => {
         return;
     }
 
-    displayValue.value = formatMoneyInput(cents);
+    displayValue.value = formatMoneyInput(centsToMoneyDecimal(cents));
     committedValue.value = displayValue.value;
     isInvalid.value = false;
     emit('update:modelValue', displayValue.value);
