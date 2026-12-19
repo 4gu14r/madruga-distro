@@ -29,5 +29,6 @@
     "global.select_creatable.delete_error": "Não foi possível excluir esta opção.",
     "auth.logout": "Sair",
     "global.select.clear": "Limpar seleção",
-    "global.select.toggle": "Abrir opções"
+    "global.select.toggle": "Abrir opções",
+    "global.money.invalid": "Informe um valor válido com no máximo 2 casas decimais."
 }
