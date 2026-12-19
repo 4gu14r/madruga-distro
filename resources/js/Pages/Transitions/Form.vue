@@ -243,9 +243,23 @@ const getItemError = (globalIndex: number, field: string) => {
     return __(rawError);
 };
 
+const clearItemPriceError = (globalIndex: number) => {
+    form.clearErrors(`items.${globalIndex}.unit_price` as any);
+};
+
+const hasInvalidMoney = computed(() =>
+    form.items.some((item: any) => {
+        const rawValue = String(item.unit_price ?? '').trim();
+        return rawValue !== '' && moneyInputToDecimal(rawValue) === null;
+    }),
+);
+
 const calculatedSubtotal = computed(() => {
     // Ajustes não têm valor financeiro.
     if (isAdjustment.value) return '0.00';
+
+    // Do not present a misleading subtotal while any item contains an invalid amount.
+    if (hasInvalidMoney.value) return '';
 
     // Somente centavos inteiros entram no cálculo; componentes de combos têm preço zero.
     const totalCents = form.items.reduce((total: number, item: any) => {
@@ -260,6 +274,21 @@ watch(calculatedSubtotal, (newValue) => {
 }, { immediate: true });
 
 const submit = () => {
+    // Check every row, including items on pages that are not currently rendered.
+    form.items.forEach((_: any, index: number) => clearItemPriceError(index));
+
+    if (!isAdjustment.value) {
+        for (const [index, item] of form.items.entries()) {
+            const rawValue = String(item.unit_price ?? '').trim();
+
+            if (rawValue && moneyInputToDecimal(rawValue) === null) {
+                form.setError(`items.${index}.unit_price` as any, __('global.money.invalid'));
+                currentPage.value = Math.floor(index / itemsPerPage) + 1;
+                return;
+            }
+        }
+    }
+
     form.transform((data) => ({
         ...data,
         items: data.items.map((item: any) => ({
@@ -520,15 +549,20 @@ const destroy = () => {
                                                 class="block md:hidden mb-1"
                                             />
 
-                                            <div class="flex w-full items-center overflow-hidden rounded-md border border-gray-300 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900">
+                                            <div
+                                                class="flex w-full items-center overflow-hidden rounded-md border border-gray-300 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900"
+                                                :class="{ 'border-red-500 dark:border-red-500': !!getItemError(getGlobalIndex(localIndex), 'unit_price') }"
+                                            >
                                                 <span class="select-none px-3 text-gray-500 dark:text-gray-400">R$</span>
 
                                                 <MoneyInput
                                                     :id="'price_' + getGlobalIndex(localIndex)"
                                                     v-model="item.unit_price"
+                                                    :invalid="!!getItemError(getGlobalIndex(localIndex), 'unit_price')"
+                                                    @update:modelValue="clearItemPriceError(getGlobalIndex(localIndex))"
                                                     :readonly="isSale && isComboItem(item)"
                                                     :title="isSale && isComboItem(item) ? __('transition.item.combo.price.locked') : undefined"
-                                                    class="block w-full border-0 bg-transparent text-right font-mono shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
+                                                    class="block w-full border-0 bg-transparent text-right tabular-nums shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
                                                     :class="{ 'cursor-not-allowed opacity-80': isSale && isComboItem(item) }"
                                                 />
                                             </div>
