@@ -1,0 +1,99 @@
+name: Laravel AI Demo Data integration
+
+on:
+  push:
+    branches:
+      - dev
+      - feature/test-laravel-ai-demo-data
+    paths:
+      - ".github/workflows/laravel-ai-demo-data-integration.yml"
+      - "app/Models/**"
+      - "database/factories/**"
+      - "database/migrations/**"
+      - "scripts/ci/laravel-ai-demo-data-*.php"
+      - "composer.json"
+      - "composer.lock"
+  pull_request:
+    branches:
+      - dev
+    paths:
+      - ".github/workflows/laravel-ai-demo-data-integration.yml"
+      - "app/Models/**"
+      - "database/factories/**"
+      - "database/migrations/**"
+      - "scripts/ci/laravel-ai-demo-data-*.php"
+      - "composer.json"
+      - "composer.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madruga-demo-data-integration-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Laravel 13 / PHP 8.4 / PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: madruga_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d madruga_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_URL: ""
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_DATABASE: madruga_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SCHEMA: app
+      DB_SSLMODE: disable
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      DEMO_DATA_AI_PROVIDER: faker
+      DEMO_DATA_FAKER_LOCALE: pt_BR
+    steps:
+      - name: Checkout Madruga Distro
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          extensions: bcmath, intl, mbstring, pdo_pgsql, zip
+
+      - name: Install Madruga dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Create isolated application schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d madruga_test -v ON_ERROR_STOP=1 -c "CREATE SCHEMA app AUTHORIZATION postgres;"
+
+      - name: Install package temporarily from its development branch
+        run: |
+          composer config repositories.laravel-ai-demo-data vcs https://github.com/4gu14r/laravel-ai-demo-data.git
+          composer require --dev 4gu14r/laravel-ai-demo-data:dev-develop --no-interaction --prefer-dist --no-progress
+
+      - name: Exercise discovery, generation, relationship persistence, and cleanup
+        run: php scripts/ci/laravel-ai-demo-data-integration.php
