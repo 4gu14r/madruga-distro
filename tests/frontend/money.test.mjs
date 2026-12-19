@@ -67,3 +67,8 @@ test('does not force select-all after pointer focus or for readonly/disabled fie
     assert.equal(shouldSelectAllOnKeyboardFocus(false, true, false), false);
     assert.equal(shouldSelectAllOnKeyboardFocus(false, false, true), false);
 });
+
+test('formats integer cents through canonical decimal values without shifting the amount', () => {
+    assert.equal(formatMoneyInput(centsToMoneyDecimal(1250)), '12,50');
+    assert.equal(formatMoneyInput(centsToMoneyDecimal(123456)), '1.234,56');
+});
