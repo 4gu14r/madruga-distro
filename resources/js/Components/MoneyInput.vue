@@ -49,7 +49,7 @@ const showValidationError = computed(() => isInvalid.value && !hasExternalError.
 const ariaInvalid = computed(() => isInvalid.value || hasExternalError.value);
 const inputId = computed(() => (typeof attrs.id === 'string' ? attrs.id : undefined));
 const validationMessageId = computed(() =>
-    inputId.value ? \`\${inputId.value}-money-error\` : undefined,
+    inputId.value ? inputId.value + '-money-error' : undefined,
 );
 const describedBy = computed(() => {
     const existing = typeof attrs['aria-describedby'] === 'string'
