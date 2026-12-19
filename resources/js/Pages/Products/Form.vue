@@ -7,7 +7,7 @@ import { ref, watch } from 'vue';
 
 import TextInput from '@/Components/TextInput.vue';
 import MoneyInput from '@/Components/MoneyInput.vue';
-import { formatMoneyInput, parseMoneyInput } from '@/utils/money';
+import { formatMoneyInput, moneyInputToDecimal } from '@/utils/money';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -53,9 +53,6 @@ const props = defineProps<Props>();
 
 // Format the server-side decimal value for the editable Brazilian currency field.
 const formatStoredMoney = (value: any): string => formatMoneyInput(value) || '0,00';
-
-// Convert either a formatted or currently edited value to a numeric payload.
-const unformatMoney = (value: string): number => parseMoneyInput(value) ?? 0;
 
 // Inicialização do formulário com o useForm do Inertia.
 interface ProductFormData {
@@ -138,12 +135,26 @@ const submit = () => {
     // Clonamos os dados atuais para não alterar o que o usuário vê.
     const payload = { ...form.data() };
 
-    // Retiramos a formatação de dinheiro antes de enviar ao Laravel.
-    props.advancedFields.forEach(field => {
-        if (field.is_currency && payload[field.name]) {
-            payload[field.name] = unformatMoney(payload[field.name]);
+    // Keep money values as canonical decimal strings and reject unsupported precision.
+    const currencyFields = props.advancedFields.filter(field => field.is_currency);
+    form.clearErrors(...currencyFields.map(field => field.name));
+
+    for (const field of currencyFields) {
+        const rawValue = String(payload[field.name] ?? '').trim();
+
+        if (!rawValue) {
+            continue;
         }
-    });
+
+        const decimalValue = moneyInputToDecimal(rawValue);
+
+        if (decimalValue === null) {
+            form.setError(field.name, __('global.money.invalid'));
+            return;
+        }
+
+        payload[field.name] = decimalValue;
+    }
 
     // Composição só vale para combos; para os demais produtos nada é enviado.
     payload.components = isCombo.value
@@ -250,6 +261,7 @@ watch(() => form.errors, (newErrors) => {
                                     <template v-else-if="field.is_currency">
                                         <div
                                             class="mt-1 flex w-full items-center overflow-hidden rounded-md border border-gray-300 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900"
+                                            :class="{ 'border-red-500 dark:border-red-500': !!form.errors[field.name] }"
                                         >
                                             <span
                                                 class="select-none px-3 text-gray-500 dark:text-gray-400"
@@ -260,7 +272,9 @@ watch(() => form.errors, (newErrors) => {
                                             <MoneyInput
                                                 :id="field.name"
                                                 v-model="(form as any)[field.name]"
-                                                class="block w-full border-0 bg-transparent font-mono text-right shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
+                                                :invalid="!!form.errors[field.name]"
+                                                @update:modelValue="form.clearErrors(field.name)"
+                                                class="block w-full border-0 bg-transparent text-right tabular-nums shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
                                             />
                                         </div>
                                     </template>
@@ -418,6 +432,7 @@ watch(() => form.errors, (newErrors) => {
                                     <template v-else-if="field.is_currency">
                                         <div
                                             class="mt-1 flex w-full items-center overflow-hidden rounded-md border border-gray-300 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900"
+                                            :class="{ 'border-red-500 dark:border-red-500': !!form.errors[field.name] }"
                                         >
                                             <span
                                                 class="select-none px-3 text-gray-500 dark:text-gray-400"
@@ -428,7 +443,9 @@ watch(() => form.errors, (newErrors) => {
                                             <MoneyInput
                                                 :id="field.name"
                                                 v-model="(form as any)[field.name]"
-                                                class="block w-full border-0 bg-transparent font-mono text-right shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
+                                                :invalid="!!form.errors[field.name]"
+                                                @update:modelValue="form.clearErrors(field.name)"
+                                                class="block w-full border-0 bg-transparent text-right tabular-nums shadow-none focus:border-0 focus:ring-0 dark:bg-transparent"
                                             />
                                         </div>
                                     </template>
