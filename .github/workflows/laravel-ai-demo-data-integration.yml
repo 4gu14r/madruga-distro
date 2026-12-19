@@ -93,7 +93,7 @@ jobs:
       - name: Install package temporarily from its development branch
         run: |
           composer config repositories.laravel-ai-demo-data vcs https://github.com/4gu14r/laravel-ai-demo-data.git
-          composer require --dev 4gu14r/laravel-ai-demo-data:dev-develop --no-interaction --prefer-dist --no-progress --with-all-dependencies
+          composer require --dev 4gu14r/laravel-ai-demo-data:dev-develop --no-interaction --prefer-dist --no-progress
 
       - name: Exercise discovery, generation, relationship persistence, and cleanup
         run: php scripts/ci/laravel-ai-demo-data-integration.php
