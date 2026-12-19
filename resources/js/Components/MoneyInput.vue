@@ -180,6 +180,7 @@ defineExpose({
             :disabled="props.disabled"
             :aria-invalid="ariaInvalid ? 'true' : undefined"
             :aria-describedby="describedBy"
+            class="text-gray-900 dark:text-gray-300"
             :class="{ 'text-red-600 dark:text-red-400': showValidationError }"
             @pointerdown="handlePointerDown"
             @focus="handleFocus"
