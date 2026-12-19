@@ -10,10 +10,12 @@ const props = withDefaults(
         modelValue: string | number | null | undefined;
         readonly?: boolean;
         disabled?: boolean;
+        invalid?: boolean;
     }>(),
     {
         readonly: false,
         disabled: false,
+        invalid: false,
     },
 );
 
@@ -42,9 +44,7 @@ let pointerInitiatedFocus = false;
 const isInputFocused = () =>
     typeof document !== 'undefined' && document.activeElement === input.value;
 
-const hasExternalError = computed(
-    () => attrs['aria-invalid'] === true || attrs['aria-invalid'] === 'true',
-);
+const hasExternalError = computed(() => props.invalid);
 const showValidationError = computed(() => isInvalid.value && !hasExternalError.value);
 const ariaInvalid = computed(() => isInvalid.value || hasExternalError.value);
 const inputId = computed(() => (typeof attrs.id === 'string' ? attrs.id : undefined));
