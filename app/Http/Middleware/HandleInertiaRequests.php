@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace App\\Http\\Middleware;
 
-use Illuminate\Http\Request;
-use Inertia\Middleware;
-use Tighten\Ziggy\Ziggy;
+use Illuminate\\Http\\Request;
+use Inertia\\Middleware;
+use Tighten\\Ziggy\\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -30,17 +30,19 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user() ? [
-                    'id' => $request->user()->id,
-                    'name' => $request->user()->name,
-                    'email' => $request->user()->email,
-                    'can_manage_permissions' => $request->user()->can('user-edit'),
-                    'is_super_admin' => $request->user()->hasRole('Super Admin') || $request->user()->id === 1,
-                    'permissions' => $request->user()->getAllPermissions()->pluck('name'),
-                ] : null
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'can_manage_permissions' => $user->can('permissions.user.edit'),
+                    'is_super_admin' => $user->hasRole('Super Admin'),
+                    'permissions' => $user->getAllPermissions()->pluck('name'),
+                ] : null,
             ],
             'locale' => str_replace('_', '-', app()->getLocale()),
             'ziggy' => fn () => [
@@ -49,7 +51,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
-                'error'   => fn () => $request->session()->get('error'),
+                'error' => fn () => $request->session()->get('error'),
                 'telegram_link_url' => fn () => $request->session()->get('telegram_link_url'),
             ],
         ];
