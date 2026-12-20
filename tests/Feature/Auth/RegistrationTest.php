@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
-use Database\Seeders\RoleAndPermissionSeeder;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,10 +17,8 @@ class RegistrationTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_new_users_can_register(): void
+    public function test_new_users_can_register_after_migrations_without_manual_seeding(): void
     {
-        $this->seed(RoleAndPermissionSeeder::class);
-
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -31,9 +29,35 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $this->assertTrue(auth()->user()->hasRole('admin'));
         $this->assertTrue(auth()->user()->hasPermissionTo('permissions.user.list'));
+        $this->assertTrue(auth()->user()->hasPermissionTo('product.action.list'));
 
-        // O e-mail precisa ser verificado antes de usar o sistema.
+        // The email must be verified before the user can access the application.
         $this->assertFalse(auth()->user()->hasVerifiedEmail());
+        $response->assertRedirect(route('verification.notice', absolute: false));
+    }
+
+    public function test_following_registrations_receive_the_regular_user_role(): void
+    {
+        $this->post('/register', [
+            'name' => 'Business Owner',
+            'email' => 'owner@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->post('/logout');
+
+        $response = $this->post('/register', [
+            'name' => 'Team Member',
+            'email' => 'member@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs(User::query()->where('email', 'member@example.com')->firstOrFail());
+        $this->assertTrue(auth()->user()->hasRole('user'));
+        $this->assertFalse(auth()->user()->can('permissions.user.list'));
+        $this->assertFalse(auth()->user()->can('product.action.list'));
         $response->assertRedirect(route('verification.notice', absolute: false));
     }
 }

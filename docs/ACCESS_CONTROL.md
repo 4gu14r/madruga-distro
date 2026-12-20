@@ -1,5 +1,11 @@
 # Usuários, papéis, permissões e auditoria
 
+## Inicialização do controle de acesso
+
+A migration `2026_12_20_110000_bootstrap_access_control_catalog` cria os papéis `Super Admin`, `admin` e `user`, registra o catálogo completo de permissões dos módulos e concede esse catálogo ao papel `admin`. Assim, o primeiro cadastro de negócio funciona após a aplicação das migrations, sem depender de uma execução manual prévia de `db:seed`.
+
+O seeder continua disponível para inicializar os dados de desenvolvimento e reaplicar as permissões conhecidas. Ele não cria uma conta de usuário padrão.
+
 ## Cadastro e verificação de e-mail
 
 O cadastro público valida nome, e-mail exclusivo e senha. A conta é autenticada após o cadastro, mas o usuário é direcionado para a tela de verificação de e-mail. Dashboard, módulos de negócio e área administrativa exigem autenticação e verificação de e-mail. As rotas gerais de perfil exigem autenticação; os recursos de integração dentro do perfil, como a vinculação do Telegram, também aplicam o middleware de verificação.
@@ -16,7 +22,7 @@ Com **MAIL_MAILER=log**, nenhum e-mail é entregue: a mensagem e o link ficam no
 
 ## Papéis
 
-O sistema utiliza Spatie Laravel Permission. Os seeders criam os papéis abaixo:
+O sistema utiliza Spatie Laravel Permission. Os papéis abaixo são criados pela migration de bootstrap e também são mantidos pelo seeder:
 
 | Papel | Uso |
 | --- | --- |
@@ -32,6 +38,8 @@ A verificação e a atribuição de papel ocorrem em uma transação com bloquei
 
 Contas técnicas Super Admin não consomem a vaga de primeiro proprietário. Portanto, criar uma conta de desenvolvedor no ambiente local não impede que o primeiro usuário real receba admin.
 
+O ID do registro do usuário não concede privilégios. O bypass administrativo exige exclusivamente o papel explícito **Super Admin**.
+
 ## Conta técnica de desenvolvedor
 
 O comando **developer:create-user** cria uma conta técnica com papel Super Admin, marcando o e-mail como verificado. Por segurança, o comando falha fora dos ambientes **local** e **testing**.
@@ -42,11 +50,11 @@ docker compose exec app php artisan developer:create-user
 
 O comando solicita e-mail e senha de forma interativa. A senha não deve ser passada na linha de comando nem armazenada no Git.
 
-O papel Super Admin tem um bypass global no Gate da aplicação. Ele é uma ferramenta técnica de desenvolvimento, não uma conta para operação diária da distribuidora. O seletor de papéis da administração não oferece esse papel para atribuição comum.
+O papel Super Admin tem um bypass global no Gate da aplicação. É uma ferramenta técnica de desenvolvimento, não uma conta para operação diária da distribuidora. O seletor de papéis da administração não oferece esse papel para atribuição comum.
 
 ## Permissões
 
-As permissões são registradas por nome e guard web. Os seeders criam permissões para:
+A migration de bootstrap registra o catálogo de permissões com o guard **web**:
 
 - Administração de usuários e permissões: prefixo **permissions.user**.
 - Categorias: prefixo **category.action**.
@@ -57,7 +65,7 @@ As permissões são registradas por nome e guard web. Os seeders criam permissõ
 
 Nos módulos de negócio, as ações são listagem, criação, edição e exclusão. As Policies verificam as permissões correspondentes no backend; ocultar um botão na interface não substitui a autorização no servidor.
 
-O papel admin recebe as permissões criadas pelos seeders. O papel user é criado sem permissões CRUD por padrão e deve receber somente os acessos necessários por meio da administração de permissões. Ao introduzir uma nova ação ou módulo, atualize os seeders, a policy, a interface administrativa e os testes juntos.
+O papel admin recebe as permissões criadas pela migration e pelos seeders. O papel user é criado sem permissões CRUD por padrão e deve receber somente os acessos necessários por meio da administração de permissões. Ao introduzir uma nova ação ou módulo, atualize a migration/seeder, a policy, a interface administrativa e os testes juntos.
 
 ## Integração Telegram
 
