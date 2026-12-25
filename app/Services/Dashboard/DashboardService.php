@@ -102,16 +102,6 @@ class DashboardService
         ];
     }
 
-    private function averageCostSubquery()
-    {
-        return TransitionItem::query()
-            ->join('transitions', 'transitions.id', '=', 'transition_items.transition_id')
-            ->where('transitions.type', 'PURCHASE')
-            ->whereNull('transitions.deleted_at')
-            ->select('transition_items.product_id', DB::raw('AVG(transition_items.unit_price) as avg_cost'))
-            ->groupBy('transition_items.product_id');
-    }
-
     /**
      * Shared cutoff for the Dashboard cards and their matching stock-list filters.
      */
@@ -136,11 +126,13 @@ class DashboardService
 
     private function buildKpis(): array
     {
+        // The dashboard displays the potential retail value of the current stock,
+        // including opening balances registered through ADJUSTMENT without purchase data.
         $stockValue = Stock::query()
-            ->joinSub($this->averageCostSubquery(), 'costs', function ($join) {
-                $join->on('stocks.product_id', '=', 'costs.product_id');
-            })
-            ->sum(DB::raw('stocks.quantity * costs.avg_cost'));
+            ->join('products', 'products.id', '=', 'stocks.product_id')
+            ->whereNull('products.deleted_at')
+            ->where('stocks.quantity', '>', 0)
+            ->sum(DB::raw('stocks.quantity * products.sale_price'));
 
         $stockActivityCutoff = $this->stockActivityCutoff();
         $lowStockCount = $this->lowStockQuery($stockActivityCutoff)->count();

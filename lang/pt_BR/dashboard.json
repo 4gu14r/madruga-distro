@@ -1,6 +1,6 @@
 {
     "dashboard.title": "Dashboard de Estoque",
-    "dashboard.kpi.stock_value": "Valor em Estoque",
+    "dashboard.kpi.stock_value": "Potencial de Venda",
     "dashboard.kpi.low_stock": "Estoque Baixo",
     "dashboard.kpi.dead_stock": "Estoque Parado",
     "dashboard.kpi.transitions_7d": "Movimentações (7d)",

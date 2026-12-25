@@ -188,8 +188,8 @@ const getPastDateString = (daysAgo: number) => {
             <!-- KPIs ROW -->
             <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
                 <Link
-                    href="/transitions"
-                    :data="{ direction: 'asc', field: 'supplier_id', page: 1, type: 'PURCHASE' }"
+                    href="/stocks"
+                    :data="{ direction: 'desc', field: 'quantity', page: 1, quantity_min: 1, sort: 'quantity' }"
                     class="block bg-white dark:bg-[#1f2937]/40 border border-gray-200 dark:border-gray-700/50 hover:border-blue-500 rounded-xl p-4 hover:scale-[1.02] transition-all cursor-pointer"
                 >
                     <div class="flex items-center gap-2 text-blue-400 mb-2">
