@@ -1,6 +1,6 @@
 {
     "telegram.title": "Alertas de estoque baixo pelo Telegram",
-    "telegram.description": "Conecte o Telegram privado do responsável para receber alertas de estoque baixo. O bot responde somente ao /start para orientar a conexão; as demais mensagens e comandos são ignorados.",
+    "telegram.description": "Conecte o Telegram privado do responsável para receber alertas de estoque baixo. Use /start para orientar a conexão e /check para solicitar uma verificação manual.",
     "telegram.status.connected": "Conectado",
     "telegram.status.disconnected": "Não conectado",
     "telegram.status.pending": "Confirmação necessária",
@@ -15,7 +15,7 @@
     "telegram.action.open_bot": "Abrir bot oficial do Telegram",
     "telegram.link.ready": "Seu link seguro de conexão está pronto.",
     "telegram.link.instructions": "Abra o link, pressione Iniciar na conversa privada com o bot, volte aqui, atualize o status e confirme a conexão pendente.",
-    "telegram.security_note": "Somente uma conversa privada confirmada recebe alertas. A conexão só é ativada depois que o administrador a confirma aqui.",
+    "telegram.security_note": "Somente uma conversa privada confirmada recebe alertas e pode solicitar verificações manuais de estoque.",
     "telegram.disconnect.confirm": "Desconectar os alertas do Telegram? O bot deixará de enviar mensagens para a conversa atual imediatamente.",
     "telegram.error.not_configured": "O Telegram não está configurado no servidor. Entre em contato com o administrador do sistema.",
     "telegram.error.bot_unavailable": "O bot do Telegram está indisponível. Verifique a configuração do servidor e tente novamente.",
