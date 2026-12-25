@@ -21,7 +21,8 @@ class DatabaseSeeder extends Seeder
             SupplierSeeder::class,
             ProductSeeder::class,
             StockSeeder::class,
-            TransitionSeeder::class
+            TransitionSeeder::class,
+            ProductCatalogSeeder::class,
         ]);
     }
 }
