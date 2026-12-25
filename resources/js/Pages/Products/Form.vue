@@ -59,6 +59,7 @@ interface ProductFormData {
     [key: string]: any;
     name: string;
     category_id: string | number;
+    purchase_price: string;
     sale_price: string;
     components: Array<{ product_id: any; quantity: any }>;
 }
@@ -66,6 +67,9 @@ interface ProductFormData {
 const form = useForm<ProductFormData>({
     name: props.item?.name ?? '',
     category_id: props.item?.category_id ?? '',
+    purchase_price: props.item?.purchase_price != null
+        ? formatStoredMoney(props.item.purchase_price)
+        : '',
     sale_price: formatStoredMoney(props.item?.sale_price),
     components: (props.item?.components?.map((c: any) => ({
         product_id: c.component_id,
@@ -127,7 +131,7 @@ const removeComponent = (index: number) => {
 };
 
 const componentError = (index: number, field: 'product_id' | 'quantity'): string => {
-    const message = (form.errors as any)[`components.${index}.${field}`];
+    const message = (form.errors as any)[\`components.\${index}.\${field}\`];
     return message ? __(message) : '';
 };
 
@@ -224,7 +228,7 @@ watch(() => form.errors, (newErrors) => {
                                         <SelectCreatable
                                             :id="field.name"
                                             v-model="(form as any)[field.name]"
-                                            :endpoint="`/lookups/${field.relation}`"
+                                            :endpoint="\`/lookups/\${field.relation}\`"
                                             :display-field="field.relation_display_form || 'name'"
                                             :module="field.relation"
                                             class="mt-1 block w-full"
@@ -395,7 +399,7 @@ watch(() => form.errors, (newErrors) => {
                                         <SelectCreatable
                                             :id="field.name"
                                             v-model="(form as any)[field.name]"
-                                            :endpoint="`/lookups/${field.relation}`"
+                                            :endpoint="\`/lookups/\${field.relation}\`"
                                             :display-field="field.relation_display_form || 'name'"
                                             :module="field.relation"
                                             class="mt-1 block w-full"
