@@ -19,6 +19,11 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, HasRoles;
 
+    public function canManageTelegramIntegration(): bool
+    {
+        return $this->hasAnyRole(['admin', 'Super Admin']);
+    }
+
     /**
      * Get the attributes that should be cast.
          *
