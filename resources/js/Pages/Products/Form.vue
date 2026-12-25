@@ -59,6 +59,7 @@ interface ProductFormData {
     [key: string]: any;
     name: string;
     category_id: string | number;
+    purchase_price: string;
     sale_price: string;
     components: Array<{ product_id: any; quantity: any }>;
 }
@@ -66,6 +67,9 @@ interface ProductFormData {
 const form = useForm<ProductFormData>({
     name: props.item?.name ?? '',
     category_id: props.item?.category_id ?? '',
+    purchase_price: props.item?.purchase_price != null
+        ? formatStoredMoney(props.item.purchase_price)
+        : '',
     sale_price: formatStoredMoney(props.item?.sale_price),
     components: (props.item?.components?.map((c: any) => ({
         product_id: c.component_id,
