@@ -34,7 +34,7 @@ class TransitionSeeder extends Seeder
         }
 
         // Keep a small set of generic movements for the dashboard activity cards.
-        Transition::factory(10)->create();
+        Transition::factory(0)->create();
 
         // Every product that owns a stock row needs an acquisition cost so the
         // Dashboard can value its current quantity using the average purchase price.
