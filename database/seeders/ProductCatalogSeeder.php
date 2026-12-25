@@ -221,6 +221,7 @@ class ProductCatalogSeeder extends Seeder
                 $wasTrashed = $product->trashed();
 
                 $product->fill([
+                    'name' => $row['name'],
                     'sale_price' => $row['sale_price'],
                 ]);
                 $product->save();

@@ -58,7 +58,7 @@ class ProductCatalogSeederTest extends TestCase
         $this->seed(ProductCatalogSeeder::class);
 
         $combo = Product::query()
-            ->where('name', 'Combo Gold Label (5 Red Bull + 1 Gelo 2kg + 1 Água De Coco De 1L)')
+            ->where('name', 'Combo Gold Label (5 Red Bull + 1 Gelo 2kg + 1 Água de Coco de 1L)')
             ->firstOrFail();
 
         $redBull = Product::query()
@@ -73,10 +73,29 @@ class ProductCatalogSeederTest extends TestCase
         ]);
 
         $jackDanielsCombo = Product::query()
-            ->where('name', "Combo Jack Daniel's (5 Red Bull + 1 Gelo 2kg + 1 Água De Coco De 1L)")
+            ->where('name', "Combo Jack Daniel's (5 Red Bull + 1 Gelo 2kg + 1 Água de Coco de 1L)")
             ->firstOrFail();
 
         $this->assertSame(0, $jackDanielsCombo->components()->count());
+    }
+
+    public function test_it_normalizes_names_of_existing_products_without_creating_duplicates(): void
+    {
+        $category = Category::create(['name' => 'Água']);
+        $existingProduct = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Agua DuCoco 1l',
+            'sale_price' => '12.00',
+        ]);
+
+        $this->seed(ProductCatalogSeeder::class);
+
+        $this->assertDatabaseCount('products', 203);
+        $this->assertDatabaseHas('products', [
+            'id' => $existingProduct->id,
+            'category_id' => $category->id,
+            'name' => 'Água DuCoco 1L',
+        ]);
     }
 
     public function test_running_the_catalog_seeder_twice_does_not_duplicate_records(): void
