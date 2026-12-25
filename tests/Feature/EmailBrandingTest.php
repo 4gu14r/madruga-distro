@@ -26,9 +26,10 @@ class EmailBrandingTest extends TestCase
             'src="cid:madruga-distro-logo@emails.madruga-distro"',
             $html
         );
-        $this->assertStringContainsString('alt="Madruga Distro"', $html);
-        $this->assertStringContainsString('MADRUGA DISTRO', $html);
-        $this->assertStringContainsString('border-bottom: 4px solid #2563eb', $html);
+        $this->assertStringContainsString('alt="Madruga - Distribuidora & Tabacaria"', $html);
+        $this->assertStringContainsString('MADRUGA', $html);
+        $this->assertStringContainsString('DISTRIBUIDORA &amp; TABACARIA', $html);
+        $this->assertStringContainsString('border-bottom: 4px solid #D9A900', $html);
         $this->assertStringContainsString('Acessar o Madruga Distro', $html);
         $this->assertStringNotContainsString('Laravel', $html);
         $this->assertStringNotContainsString('https://madruga.example/imgs/', $html);
