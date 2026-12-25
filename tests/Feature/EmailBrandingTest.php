@@ -47,7 +47,8 @@ class EmailBrandingTest extends TestCase
 
     public function test_verification_notification_uses_the_madruga_brand_and_embeds_its_logo(): void
     {
-        $user = User::factory()->unverified()->create();
+        $user = new User(['name' => 'Usuário de teste', 'email' => 'teste@example.com']);
+        $user->setAttribute($user->getKeyName(), 123);
 
         $mail = (new VerifyEmail())->toMail($user);
 
@@ -69,7 +70,8 @@ class EmailBrandingTest extends TestCase
 
     public function test_password_reset_notification_keeps_its_token_and_uses_the_madruga_brand(): void
     {
-        $user = User::factory()->create();
+        $user = new User(['name' => 'Usuário de teste', 'email' => 'teste@example.com']);
+        $user->setAttribute($user->getKeyName(), 123);
         $mail = (new ResetPassword('reset-token-for-test'))->toMail($user);
 
         $this->assertSame('Redefina sua senha', $mail->subject);
