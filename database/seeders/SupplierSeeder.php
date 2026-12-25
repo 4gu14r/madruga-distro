@@ -31,6 +31,6 @@ class SupplierSeeder extends Seeder
             $adminRole->givePermissionTo($permissions);
         }
 
-        Supplier::factory(10)->create();
+        Supplier::factory(0)->create();
     }
 }
