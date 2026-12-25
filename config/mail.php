@@ -112,7 +112,23 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'name' => env('MAIL_FROM_NAME', env('MAIL_BRAND_NAME', 'Madruga Distro')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Madruga Distro Email Branding
+    |--------------------------------------------------------------------------
+    |
+    | The logo is embedded in branded messages as an inline MIME image. Email
+    | clients do not need to fetch it from APP_URL or the sender's web server.
+    |
+    */
+
+    'brand' => [
+        'name' => env('MAIL_BRAND_NAME', 'Madruga Distro'),
+        'logo_path' => env('MAIL_BRAND_LOGO_PATH', 'imgs/madruga1.png'),
+        'logo_cid' => 'madruga-distro-logo@emails.madruga-distro',
     ],
 
     /*

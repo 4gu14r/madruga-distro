@@ -1,7 +1,7 @@
 <x-mail::message>
-# Teste de e-mail
+# Olá!
 
-Este é um e-mail de teste do **{{ config('app.name') }}**.
+Este é um e-mail de teste do **{{ config('mail.brand.name', 'Madruga Distro') }}**.
 
 Se você recebeu esta mensagem, o envio de e-mails está funcionando corretamente.
 
@@ -9,5 +9,6 @@ Se você recebeu esta mensagem, o envio de e-mails está funcionando corretament
 Acessar o Madruga Distro
 </x-mail::button>
 
-Esta mensagem confirma apenas a configuração de envio de e-mails.
+Esta mensagem confirma que o envio e a identidade visual dos e-mails estão configurados.
+
 </x-mail::message>

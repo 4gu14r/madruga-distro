@@ -7,10 +7,13 @@ cabeçalho, cartão claro, botão grafite e detalhes em azul. O tema é comparti
 pelas notificações padrão do Laravel, incluindo verificação de conta e recuperação
 de senha, e pelo comando `mail:test`.
 
-A logo é carregada de `/imgs/madruga1.png` no endereço público definido em
-`APP_URL`. Em produção, esse endereço precisa estar acessível pela internet para
-que o Gmail e outros clientes possam exibir a imagem. O conteúdo e os links continuam
-disponíveis mesmo quando o destinatário bloqueia imagens externas.
+A logo oficial (`public/imgs/madruga1.png`) é incorporada diretamente à mensagem como
+imagem inline (CID). Gmail e Outlook não precisam buscar a imagem em `APP_URL`, então
+ela também funciona durante testes com ngrok e quando o domínio da aplicação não está
+acessível ao serviço de imagens do destinatário.
+
+O nome da marca dos e-mails é configurado separadamente em `MAIL_BRAND_NAME`, com
+valor padrão `Madruga Distro`. Ele não depende do `APP_NAME` definido no ambiente.
 
 ## O que o sistema faz
 
@@ -62,7 +65,8 @@ MAIL_SCHEME=smtp
 MAIL_USERNAME=login-smtp-do-brevo
 MAIL_PASSWORD=chave-smtp-do-brevo
 MAIL_FROM_ADDRESS="remetente-validado@seudominio.com.br"
-MAIL_FROM_NAME="${APP_NAME}"
+MAIL_FROM_NAME="Madruga Distro"
+MAIL_BRAND_NAME="Madruga Distro"
 APP_URL=https://o-endereco-que-o-usuario-abre
 ```
 
