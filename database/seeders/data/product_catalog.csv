@@ -109,18 +109,18 @@ source_row,category,name,purchase_price,sale_price,import_enabled,review_note
 110,Cigarro,Carteira de Cigarro Dunhill,,14.50,1,
 111,Cigarro,Carteira de Cigarro Marlboro Red Selection,,8.75,1,
 112,Cigarro,Carteira de Cigarro Gold Selection,,8.75,1,
-113,Cigarro,Carteira de Cigarro Chesterfield,,,1
+113,Cigarro,Carteira de Cigarro Chesterfield,,,1,
 114,Cigarro,Carteira de Cigarro Rothmans Azul Global,,7.75,1,
 115,Cigarro,Carteira de Cigarro Rothmans Azul Maço,,9.25,1,
 116,Cigarro,Carteira de Cigarro Rothmans Vermelho Global,,7.75,1,
-117,Cigarro,Carteira de Cigarro Kent,,,1
+117,Cigarro,Carteira de Cigarro Kent,,,1,
 118,Cigarro,Cigarro picado Dunhil,,1.50,1,
 119,Cigarro,Cigarro picado Marlboro Red,,1.00,1,
 120,Cigarro,Cigarro picado Marlboro Gold,,1.00,1,
 121,Cigarro,Cigarro picado Chesterfield,,1.00,1,
 122,Cigarro,Cigarro picado Rothmans Azul,,1.00,1,
 123,Cigarro,Cigarro picado Rothmans Vermelho,,1.00,1,
-124,Cigarro,Cigarro picado Kent,,,1
+124,Cigarro,Cigarro picado Kent,,,1,
 125,Cigarro,Isqueiro Grande,,6.00,1,
 126,Cigarro,Isqueiro Pequeno,,5.00,1,
 127,Doces,Halls,,3.00,1,
@@ -164,7 +164,7 @@ source_row,category,name,purchase_price,sale_price,import_enabled,review_note
 165,Cerveja,Heineken zero,,8.00,1,
 166,Cerveja,Pack Heineken zero,,43.00,1,
 167,Cerveja,Skol Beats,,8.00,1,
-168,Cerveja,Pack Skol Beats,,,1
+168,Cerveja,Pack Skol Beats,,,1,
 169,Cerveja,Spaten Long Neck 330ml,,7.00,1,
 170,Cerveja,Pack Spaten Long Neck 330ml,,37.00,1,
 171,Cerveja,Spaten Lata 269ml,,4.50,1,
