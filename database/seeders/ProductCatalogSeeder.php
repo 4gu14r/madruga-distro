@@ -280,8 +280,13 @@ class ProductCatalogSeeder extends Seeder
             );
         }
 
+        $importedComboNames = array_column(
+            array_filter($productsToImport, static fn (array $row): bool => $row['category'] === 'Combo'),
+            'name'
+        );
+
         foreach (self::UNRESOLVED_COMBO_NOTES as $comboName => $note) {
-            if (isset($products[$this->catalogKey('Combo', $comboName)])) {
+            if (in_array($comboName, $importedComboNames, true)) {
                 $this->command?->warn("Composição não configurada — {$comboName}. {$note}");
             }
         }
