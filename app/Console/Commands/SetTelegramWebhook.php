@@ -9,7 +9,7 @@ class SetTelegramWebhook extends Command
 {
     protected $signature = 'telegram:webhook:set';
 
-    protected $description = 'Register the Telegram webhook for low-stock alerts';
+    protected $description = 'Register the Telegram webhook and bot commands';
 
     public function handle(TelegramBotService $telegram): int
     {
@@ -35,7 +35,13 @@ class SetTelegramWebhook extends Command
             return self::FAILURE;
         }
 
-        $this->info('Telegram webhook registered successfully.');
+        if (! $telegram->registerCommands()) {
+            $this->error('The webhook was registered, but Telegram could not update the bot command menu.');
+
+            return self::FAILURE;
+        }
+
+        $this->info('Telegram webhook and bot commands registered successfully.');
 
         return self::SUCCESS;
     }
