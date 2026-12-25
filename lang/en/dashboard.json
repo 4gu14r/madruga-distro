@@ -1,6 +1,6 @@
 {
     "dashboard.title": "Stock Dashboard",
-    "dashboard.kpi.stock_value": "Stock Value",
+    "dashboard.kpi.stock_value": "Potential Sales Value",
     "dashboard.kpi.low_stock": "Low Stock Products",
     "dashboard.kpi.dead_stock": "Dead Stock",
     "dashboard.kpi.transitions_7d": "Transactions (7d)",

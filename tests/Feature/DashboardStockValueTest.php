@@ -17,10 +17,13 @@ class DashboardStockValueTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_stock_value_uses_average_cost_from_active_purchase_items_only(): void
+    public function test_stock_value_uses_current_sale_price_instead_of_purchase_cost(): void
     {
         $category = Category::create(['name' => 'Beverages']);
-        $product = Product::factory()->create(['category_id' => $category->id]);
+        $product = Product::factory()->create([
+            'category_id' => $category->id,
+            'sale_price' => '25.00',
+        ]);
         Stock::create(['product_id' => $product->id, 'quantity' => 10]);
         $supplier = Supplier::factory()->create();
 
@@ -76,19 +79,39 @@ class DashboardStockValueTest extends TestCase
 
         $stockValue = app(DashboardService::class)->build()['kpis']['stock_value'];
 
-        // Average purchase cost: (12 + 18) / 2 = R$ 15; 10 units = R$ 150.
-        $this->assertEquals(150.00, $stockValue);
+        // 10 units x current retail price of R$ 25, regardless of historical purchase costs.
+        $this->assertEquals(250.00, $stockValue);
     }
 
-    public function test_stock_without_purchase_history_contributes_zero_without_breaking_dashboard(): void
+    public function test_adjustment_without_supplier_or_purchase_history_contributes_retail_value_to_dashboard(): void
     {
         $category = Category::create(['name' => 'Beverages']);
-        $product = Product::factory()->create(['category_id' => $category->id]);
-        Stock::create(['product_id' => $product->id, 'quantity' => 7]);
+        $product = Product::factory()->create([
+            'category_id' => $category->id,
+            'sale_price' => '12.50',
+        ]);
+
+        $adjustment = Transition::create([
+            'type' => 'ADJUSTMENT',
+            'supplier_id' => null,
+            'notes' => 'Registro do saldo inicial de estoque',
+            'subtotal' => '0.00',
+        ]);
+
+        TransitionItem::create([
+            'transition_id' => $adjustment->id,
+            'product_id' => $product->id,
+            'quantity' => 7,
+            'direction' => 'IN',
+            'unit_price' => '0.00',
+            'affects_stock' => true,
+        ]);
 
         $widgets = app(DashboardService::class)->build();
 
-        $this->assertSame(0.0, (float) $widgets['kpis']['stock_value']);
+        $this->assertSame(7, (int) Stock::query()->where('product_id', $product->id)->value('quantity'));
+        $this->assertSame('0.00', $adjustment->fresh()->subtotal);
+        $this->assertEquals(87.50, $widgets['kpis']['stock_value']);
     }
 
     public function test_transition_seeder_creates_a_consistent_purchase_item_for_each_stocked_product(): void
