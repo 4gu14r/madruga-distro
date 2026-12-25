@@ -115,4 +115,22 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown Email Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Application overrides for Laravel's built-in Markdown email components.
+    | The default theme keeps the standard components and applies the
+    | Madruga Distro branding to every Markdown notification and mailable.
+    |
+    */
+
+    'markdown' => [
+        'theme' => env('MAIL_MARKDOWN_THEME', 'default'),
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
 ];

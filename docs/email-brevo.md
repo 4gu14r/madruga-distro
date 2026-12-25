@@ -1,5 +1,17 @@
 # E-mail do sistema (verificação de conta e recuperação de senha)
 
+## Identidade visual dos e-mails
+
+Os e-mails transacionais em Markdown usam o tema visual do Madruga Distro: logo no
+cabeçalho, cartão claro, botão grafite e detalhes em azul. O tema é compartilhado
+pelas notificações padrão do Laravel, incluindo verificação de conta e recuperação
+de senha, e pelo comando `mail:test`.
+
+A logo é carregada de `/imgs/madruga1.png` no endereço público definido em
+`APP_URL`. Em produção, esse endereço precisa estar acessível pela internet para
+que o Gmail e outros clientes possam exibir a imagem. O conteúdo e os links continuam
+disponíveis mesmo quando o destinatário bloqueia imagens externas.
+
 ## O que o sistema faz
 
 | Fluxo | O que acontece |
