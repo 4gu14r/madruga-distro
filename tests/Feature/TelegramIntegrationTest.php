@@ -45,6 +45,113 @@ class TelegramIntegrationTest extends TestCase
         $this->admin->assignRole($adminRole);
     }
 
+    public function test_command_setup_registers_start_and_check_in_the_telegram_menu(): void
+    {
+        config(['app.url' => 'https://madruga.example']);
+
+        $this->artisan('telegram:webhook:set')->assertExitCode(0);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/setWebhook')
+            && $request['url'] === 'https://madruga.example/api/telegram/webhook');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/setMyCommands')
+            && $request['commands'] === [
+                [
+                    'command' => 'start',
+                    'description' => 'Iniciar a conexão com o Madruga Distro.',
+                ],
+                [
+                    'command' => 'check',
+                    'description' => 'Verificar manualmente o estoque baixo.',
+                ],
+            ]);
+    }
+
+    public function test_linked_private_chat_can_request_a_manual_low_stock_check(): void
+    {
+        $category = Category::factory()->create();
+        $lowStockProduct = Product::factory()->create([
+            'name' => 'Refrigerante',
+            'category_id' => $category->id,
+        ]);
+        $normalStockProduct = Product::factory()->create([
+            'name' => 'Água mineral',
+            'category_id' => $category->id,
+        ]);
+
+        Stock::query()->create([
+            'product_id' => $lowStockProduct->id,
+            'quantity' => 3,
+        ]);
+        Stock::query()->create([
+            'product_id' => $normalStockProduct->id,
+            'quantity' => 6,
+        ]);
+
+        TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'connected_at' => now(),
+        ]);
+
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 105,
+            'message' => [
+                'chat' => ['id' => 987654321, 'type' => 'private'],
+                'text' => '/check@madruga_low_stock_bot',
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'VERIFICAÇÃO MANUAL DE ESTOQUE')
+            && str_contains($request['text'], 'Refrigerante')
+            && str_contains($request['text'], '3')
+            && ! str_contains($request['text'], 'Água mineral'));
+    }
+
+    public function test_manual_low_stock_check_reports_when_there_are_no_low_stock_items(): void
+    {
+        TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'connected_at' => now(),
+        ]);
+
+        $this->sendCheckUpdate('/check', '987654321');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Verificação concluída')
+            && str_contains($request['text'], 'Nenhum produto está com estoque baixo'));
+    }
+
+    public function test_manual_low_stock_check_does_not_disclose_stock_to_another_chat(): void
+    {
+        $category = Category::factory()->create();
+        $product = Product::factory()->create([
+            'name' => 'Produto reservado',
+            'category_id' => $category->id,
+        ]);
+
+        Stock::query()->create([
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ]);
+
+        TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'connected_at' => now(),
+        ]);
+
+        $this->sendCheckUpdate('/check', '123123123');
+
+        Http::assertNothingSent();
+    }
+
     public function test_admin_can_link_a_private_chat_and_confirm_it_from_the_panel(): void
     {
         $category = Category::factory()->create();
@@ -442,6 +549,19 @@ class TelegramIntegrationTest extends TestCase
             'message' => [
                 'chat' => ['id' => (int) $chatId, 'type' => 'private'],
                 'text' => '/start ' . $plainToken,
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+    }
+
+    private function sendCheckUpdate(string $command, string $chatId): void
+    {
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => random_int(1000, 999999),
+            'message' => [
+                'chat' => ['id' => (int) $chatId, 'type' => 'private'],
+                'text' => $command,
             ],
         ], [
             'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
