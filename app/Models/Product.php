@@ -17,13 +17,11 @@ class Product extends Model
 
     protected $fillable = [
         'name',
-        'purchase_price',
         'sale_price',
         'category_id'
     ];
 
     protected $casts = [
-        'purchase_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
     ];
 

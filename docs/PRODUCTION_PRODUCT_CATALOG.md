@@ -4,7 +4,7 @@ O arquivo \`database/seeders/data/product_catalog.csv\` contém os dados transcr
 
 ## Executar
 
-Depois de publicar a versão com a migration e aplicar as migrations:
+Depois de publicar a versão e aplicar as migrations:
 
 \`\`\`bash
 php artisan migrate --force
@@ -17,7 +17,7 @@ O catálogo não é executado automaticamente pelo \`DatabaseSeeder\`. A execuç
 
 - Categorias e produtos são atualizados pela combinação de categoria + nome; executar novamente não cria duplicatas.
 - Registros existentes que estejam soft-deleted são restaurados.
-- Preço de compra vazio permanece \`null\`; nenhum custo é estimado.
+- Os produtos são inseridos em ordem alfabética pelo nome, com a capitalização padronizada.
 - Produtos sem preço de venda são ignorados e informados no console.
 - Linhas com \`import_enabled=0\` permanecem na fonte, mas são ignoradas até revisão.
 - Composições de combos são cadastradas apenas quando todos os componentes controlados por estoque são identificados na planilha.
