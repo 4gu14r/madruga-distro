@@ -44,6 +44,26 @@ class TelegramBotService
         ]) !== null;
     }
 
+    public function registerCommands(): bool
+    {
+        if (! $this->isConfigured()) {
+            return false;
+        }
+
+        return $this->request('setMyCommands', [
+            'commands' => [
+                [
+                    'command' => 'start',
+                    'description' => __('telegram.bot.commands.start'),
+                ],
+                [
+                    'command' => 'check',
+                    'description' => __('telegram.bot.commands.check'),
+                ],
+            ],
+        ]) !== null;
+    }
+
     public function sendStartWelcomeMessage(string $chatId): bool
     {
         return $this->sendPrivateMessage($chatId, __('telegram.bot.start.welcome'));
@@ -57,6 +77,47 @@ class TelegramBotService
     public function sendInvalidStartLinkMessage(string $chatId): bool
     {
         return $this->sendPrivateMessage($chatId, __('telegram.bot.start.invalid_link'));
+    }
+
+    public function sendManualLowStockCheck(string $chatId): bool
+    {
+        if (! preg_match('/^[1-9][0-9]{0,19}$/D', $chatId)) {
+            return false;
+        }
+
+        try {
+            $connection = TelegramConnection::query()
+                ->where('connection_key', TelegramConnection::PRIMARY_CONNECTION)
+                ->whereNotNull('connected_at')
+                ->first();
+
+            $connectedChatId = $connection?->chat_id;
+
+            // Only the currently confirmed private chat may request inventory data.
+            if (! is_string($connectedChatId) || ! hash_equals($connectedChatId, $chatId)) {
+                return false;
+            }
+
+            $items = app(LowStockService::class)->items();
+
+            if ($items->isEmpty()) {
+                return $this->sendPrivateMessage($chatId, __('telegram.bot.check.empty'));
+            }
+
+            $header = '🔎 VERIFICAÇÃO MANUAL DE ESTOQUE' . "\n"
+                . 'Itens com quantidade igual ou inferior a ' . LowStockService::THRESHOLD . ':';
+
+            $footer = 'Total: ' . $items->count() . ' item(ns)'
+                . "\n" . 'Verificado em ' . now()->format('d/m/Y H:i');
+
+            return $this->sendStockListToChat($chatId, $items, $header, $footer);
+        } catch (Throwable $exception) {
+            Log::warning('Telegram manual low-stock check could not be prepared.', [
+                'exception' => class_basename($exception),
+            ]);
+
+            return false;
+        }
     }
 
     private function sendPrivateMessage(string $chatId, string $message): bool
@@ -75,8 +136,8 @@ class TelegramBotService
     public function sendCurrentLowStockAlert(): bool
     {
         try {
-            // The issue requires every alert to show the current canonical low-stock list,
-            // not only the stock row that triggered the transition.
+            // Every alert shows the current canonical low-stock list, not only
+            // the stock row that triggered the transition.
             $items = app(LowStockService::class)->items();
 
             return $this->sendLowStockItems($items);
@@ -133,6 +194,34 @@ class TelegramBotService
             . 'Itens com quantidade igual ou inferior a ' . LowStockService::THRESHOLD . ':';
 
         $footer = 'Atualizado em ' . now()->format('d/m/Y H:i');
+
+        return $this->sendStockListToChat($chatId, $items, $header, $footer);
+    }
+
+    /**
+     * @param Collection<int, \App\Models\Stock> $items
+     */
+    private function sendStockListToChat(
+        string $chatId,
+        Collection $items,
+        string $header,
+        string $footer,
+    ): bool {
+        foreach ($this->buildLowStockMessages($items, $header, $footer) as $message) {
+            if (! $this->sendPrivateMessage($chatId, $message)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param Collection<int, \App\Models\Stock> $items
+     * @return array<int, string>
+     */
+    private function buildLowStockMessages(Collection $items, string $header, string $footer): array
+    {
         $messages = [];
         $currentLines = [];
 
@@ -160,17 +249,7 @@ class TelegramBotService
             $messages[] = $header . "\n\n" . implode("\n", $currentLines) . "\n\n" . $footer;
         }
 
-        foreach ($messages as $message) {
-            if ($this->request('sendMessage', [
-                'chat_id' => $chatId,
-                'text' => $message,
-                'disable_web_page_preview' => true,
-            ]) === null) {
-                return false;
-            }
-        }
-
-        return true;
+        return $messages;
     }
 
     /**
