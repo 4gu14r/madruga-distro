@@ -131,7 +131,7 @@ const removeComponent = (index: number) => {
 };
 
 const componentError = (index: number, field: 'product_id' | 'quantity'): string => {
-    const message = (form.errors as any)[\`components.\${index}.\${field}\`];
+    const message = (form.errors as any)[`components.${index}.${field}`];
     return message ? __(message) : '';
 };
 
@@ -228,7 +228,7 @@ watch(() => form.errors, (newErrors) => {
                                         <SelectCreatable
                                             :id="field.name"
                                             v-model="(form as any)[field.name]"
-                                            :endpoint="\`/lookups/\${field.relation}\`"
+                                            :endpoint="`/lookups/${field.relation}`"
                                             :display-field="field.relation_display_form || 'name'"
                                             :module="field.relation"
                                             class="mt-1 block w-full"
@@ -399,7 +399,7 @@ watch(() => form.errors, (newErrors) => {
                                         <SelectCreatable
                                             :id="field.name"
                                             v-model="(form as any)[field.name]"
-                                            :endpoint="\`/lookups/\${field.relation}\`"
+                                            :endpoint="`/lookups/${field.relation}`"
                                             :display-field="field.relation_display_form || 'name'"
                                             :module="field.relation"
                                             class="mt-1 block w-full"
