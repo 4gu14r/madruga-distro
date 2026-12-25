@@ -40,8 +40,9 @@ class MailTest extends Command
         ]);
 
         try {
-            Mail::raw(
-                'Este é um e-mail de teste de '.config('app.name').'. Se você o recebeu, o envio de e-mails está funcionando.',
+            Mail::markdown(
+                'mail.test',
+                [],
                 fn ($message) => $message->to($email)->subject('Teste de e-mail - '.config('app.name'))
             );
         } catch (Throwable $e) {
