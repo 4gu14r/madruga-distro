@@ -21,7 +21,7 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         $user = $request->user();
-        $canManageTelegram = $user->hasRole('admin');
+        $canManageTelegram = $user->canManageTelegramIntegration();
 
         $pendingLink = $canManageTelegram
             ? TelegramLinkToken::query()
