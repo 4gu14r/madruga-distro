@@ -9,7 +9,7 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.0",
@@ -19,6 +19,7 @@
         "tightenco/ziggy": "^2.0"
     },
     "require-dev": {
+        "4gu14r/laravel-ai-demo-data": "dev-develop",
         "fakerphp/faker": "^1.23",
         "laravel-lang/lang": "^15.32",
         "laravel/breeze": "^2.4",
@@ -50,6 +51,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
+            "@php artisan migrate --no-interaction",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve --host=0.0.0.0 --port=8000\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"npm run dev -- --host=0.0.0.0\" --names=server,queue,logs,vite --kill-others"
         ],
         "test": [
@@ -88,5 +90,10 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [{
+        "name": "laravel-ai-demo-data",
+        "type": "vcs",
+        "url": "https://github.com/4gu14r/laravel-ai-demo-data.git"
+    }]
 }

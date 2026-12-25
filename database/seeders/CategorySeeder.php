@@ -31,6 +31,6 @@ class CategorySeeder extends Seeder
             $adminRole->givePermissionTo($permissions);
         }
 
-        Category::factory(10)->create();
+        Category::factory(0)->create();
     }
 }
