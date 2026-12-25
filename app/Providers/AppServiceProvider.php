@@ -3,13 +3,17 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use App\Listeners\LogAuthenticationAttempts;
+use App\Support\EmailBranding;
 use App\Traits\ResolvesClientIp;
 use Spatie\Activitylog\Models\Activity;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -30,6 +34,38 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        VerifyEmail::toMailUsing(static function ($notifiable, string $verificationUrl): MailMessage {
+            return EmailBranding::withInlineLogo(
+                (new MailMessage)
+                    ->subject('Verifique seu endereço de e-mail')
+                    ->greeting('Olá!')
+                    ->line('Por favor, clique no botão abaixo para verificar seu endereço de e-mail.')
+                    ->action('Verifique o endereço de e-mail', $verificationUrl)
+                    ->line('Se não criou uma conta, ignore este e-mail.')
+                    ->salutation('Atenciosamente, '.config('mail.brand.name'))
+            );
+        });
+
+        ResetPassword::toMailUsing(static function ($notifiable, string $token): MailMessage {
+            $resetUrl = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            $expire = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
+
+            return EmailBranding::withInlineLogo(
+                (new MailMessage)
+                    ->subject('Redefina sua senha')
+                    ->greeting('Olá!')
+                    ->line('Recebemos uma solicitação para redefinir a senha da sua conta.')
+                    ->action('Redefinir senha', $resetUrl)
+                    ->line("Este link para redefinir sua senha expira em {$expire} minutos.")
+                    ->line('Se você não solicitou a redefinição, ignore este e-mail.')
+                    ->salutation('Atenciosamente, '.config('mail.brand.name'))
+            );
+        });
+
         Product::observe(ProductObserver::class);
         TransitionItem::observe(TransitionItemObserver::class);
         Stock::observe(StockObserver::class);

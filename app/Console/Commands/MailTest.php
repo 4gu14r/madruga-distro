@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\EmailBranding;
 use Illuminate\Console\Command;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Mail;
@@ -46,7 +47,10 @@ class MailTest extends Command
             Mail::send([
                 'html' => fn (array $data) => $markdown->render('mail.test', $data),
                 'text' => fn (array $data) => $markdown->renderText('mail.test', $data),
-            ], [], fn ($message) => $message->to($email)->subject('Teste de e-mail - '.config('app.name')));
+            ], [], function ($message) use ($email): void {
+                $message->to($email)->subject('Teste de e-mail - '.config('mail.brand.name'));
+                EmailBranding::attachInlineLogo($message->getSymfonyMessage());
+            });
         } catch (Throwable $e) {
             $this->error('Falha ao enviar: '.$e->getMessage());
             $this->line('Confira usuário, chave SMTP, porta e se o remetente está validado no provedor.');
