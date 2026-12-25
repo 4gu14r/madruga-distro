@@ -69,7 +69,7 @@ O papel admin recebe as permissões criadas pela migration e pelos seeders. O pa
 
 ## Integração Telegram
 
-A vinculação do chat de alertas exige explicitamente o papel **admin**. A conexão é privada, única e precisa ser confirmada na aplicação após o bot identificar o chat. O fluxo está detalhado em [Alertas Telegram](telegram-low-stock-alerts.md).
+A vinculação do chat de alertas exige o papel **admin** ou **Super Admin**. O Super Admin mantém acesso completo à integração, assim como às demais funcionalidades administrativas; usuários comuns continuam sem acesso. A conexão é privada, única e precisa ser confirmada na aplicação após o bot identificar o chat. O fluxo está detalhado em [Alertas Telegram](telegram-low-stock-alerts.md).
 
 ## Auditoria e eventos registrados
 

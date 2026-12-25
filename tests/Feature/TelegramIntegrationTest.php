@@ -111,6 +111,62 @@ class TelegramIntegrationTest extends TestCase
             && str_contains($request['text'], 'Refrigerante'));
     }
 
+    public function test_super_admin_can_manage_the_telegram_integration_from_the_profile(): void
+    {
+        $superAdminRole = Role::findOrCreate('Super Admin', 'web');
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole($superAdminRole);
+
+        $this->actingAs($superAdmin)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Profile/Edit')
+                ->where('telegram.can_manage', true)
+                ->where('telegram.connected', false)
+            );
+
+        $plainToken = $this->requestLink($superAdmin);
+        $this->sendStartUpdate($plainToken, '987654321');
+
+        $linkToken = TelegramLinkToken::query()
+            ->where('token_hash', hash('sha256', $plainToken))
+            ->firstOrFail();
+
+        $this->actingAs($superAdmin)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('telegram.can_manage', true)
+                ->where('telegram.pending_link_token_id', $linkToken->id)
+            );
+
+        $this->actingAs($superAdmin)
+            ->post(route('profile.telegram.confirm', $linkToken->id))
+            ->assertRedirect();
+
+        $connection = TelegramConnection::query()
+            ->where('connection_key', TelegramConnection::PRIMARY_CONNECTION)
+            ->firstOrFail();
+
+        $this->assertSame('987654321', $connection->chat_id);
+        $this->assertSame($superAdmin->id, $connection->linked_by_user_id);
+
+        $this->actingAs($superAdmin)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('telegram.can_manage', true)
+                ->where('telegram.connected', true)
+            );
+
+        $this->actingAs($superAdmin)
+            ->delete(route('profile.telegram.disconnect'))
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
     public function test_pending_telegram_link_does_not_receive_alerts_before_panel_confirmation(): void
     {
         $category = Category::factory()->create();
@@ -134,9 +190,15 @@ class TelegramIntegrationTest extends TestCase
         $this->assertDatabaseCount('telegram_connections', 0);
     }
 
-    public function test_only_an_administrator_can_start_confirm_or_disconnect_the_integration(): void
+    public function test_users_without_administrator_roles_cannot_manage_the_integration(): void
     {
         $regularUser = User::factory()->create();
+
+        $this->actingAs($regularUser)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('telegram.can_manage', false));
 
         $this->actingAs($regularUser)
             ->post(route('profile.telegram.link'))

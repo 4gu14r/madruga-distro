@@ -112,7 +112,7 @@ class TelegramConnectionController extends Controller
     private function authorizeAdministrator(Request $request): void
     {
         abort_unless(
-            $request->user()?->hasRole('admin'),
+            $request->user()?->canManageTelegramIntegration(),
             403,
         );
     }
