@@ -27,7 +27,6 @@
     "permissions.categories.product": "Product Permissions",
     "product.field.name": "Name",
     "product.field.category.id": "Category",
-    "product.field.purchase.price": "Purchase Price",
     "product.field.sale.price": "Sale Price",
     "product.field.sale_price": "Sale Price",
     "product.combo.title": "Combo composition",

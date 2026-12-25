@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class ProductCatalogSeeder extends Seeder
@@ -21,31 +22,31 @@ class ProductCatalogSeeder extends Seeder
             ['category' => 'Whisky', 'name' => 'Gold Label', 'quantity' => 1],
             ['category' => 'Energético', 'name' => 'Red Bull', 'quantity' => 5],
             ['category' => 'Gelo', 'name' => 'Gelo 2kg', 'quantity' => 1],
-            ['category' => 'Água', 'name' => 'Agua DuCoco 1l', 'quantity' => 1],
+            ['category' => 'Água', 'name' => 'Água DuCoco 1L', 'quantity' => 1],
         ],
         "Combo Red Label (5 red bull + 1 gelo 2kg + 1 água de coco de 1l)" => [
             ['category' => 'Whisky', 'name' => 'Red Label', 'quantity' => 1],
             ['category' => 'Energético', 'name' => 'Red Bull', 'quantity' => 5],
             ['category' => 'Gelo', 'name' => 'Gelo 2kg', 'quantity' => 1],
-            ['category' => 'Água', 'name' => 'Agua DuCoco 1l', 'quantity' => 1],
+            ['category' => 'Água', 'name' => 'Água DuCoco 1L', 'quantity' => 1],
         ],
         "Combo Chivas (5 red bull + 1 gelo 2kg + 1 água de coco de 1l)" => [
             ['category' => 'Whisky', 'name' => 'Chivas', 'quantity' => 1],
             ['category' => 'Energético', 'name' => 'Red Bull', 'quantity' => 5],
             ['category' => 'Gelo', 'name' => 'Gelo 2kg', 'quantity' => 1],
-            ['category' => 'Água', 'name' => 'Agua DuCoco 1l', 'quantity' => 1],
+            ['category' => 'Água', 'name' => 'Água DuCoco 1L', 'quantity' => 1],
         ],
         "Combo Buchana's (5 red bull + 1 gelo 2kg + 1 água de coco de 1l)" => [
             ['category' => 'Whisky', 'name' => "Buchana's", 'quantity' => 1],
             ['category' => 'Energético', 'name' => 'Red Bull', 'quantity' => 5],
             ['category' => 'Gelo', 'name' => 'Gelo 2kg', 'quantity' => 1],
-            ['category' => 'Água', 'name' => 'Agua DuCoco 1l', 'quantity' => 1],
+            ['category' => 'Água', 'name' => 'Água DuCoco 1L', 'quantity' => 1],
         ],
         "Combo Old Parr (5 red bull + 1 gelo 2kg + 1 água de coco de 1l)" => [
             ['category' => 'Whisky', 'name' => 'Old Parr', 'quantity' => 1],
             ['category' => 'Energético', 'name' => 'Red Bull', 'quantity' => 5],
             ['category' => 'Gelo', 'name' => 'Gelo 2kg', 'quantity' => 1],
-            ['category' => 'Água', 'name' => 'Agua DuCoco 1l', 'quantity' => 1],
+            ['category' => 'Água', 'name' => 'Água DuCoco 1L', 'quantity' => 1],
         ],
         "Combo Tanqueray (5 red bull + 1 gelo 2kg)" => [
             ['category' => 'Gin', 'name' => 'Tanqueray', 'quantity' => 1],
@@ -56,7 +57,7 @@ class ProductCatalogSeeder extends Seeder
             ['category' => 'Whisky', 'name' => 'White Horse', 'quantity' => 1],
             ['category' => 'Energético', 'name' => 'Red Bull', 'quantity' => 5],
             ['category' => 'Gelo', 'name' => 'Gelo 2kg', 'quantity' => 1],
-            ['category' => 'Água', 'name' => 'Agua DuCoco 1l', 'quantity' => 1],
+            ['category' => 'Água', 'name' => 'Água DuCoco 1L', 'quantity' => 1],
         ],
         "Combo Absolut (5 red bull + 1 gelo 2kg)" => [
             ['category' => 'Vodka', 'name' => 'Absolut 1L', 'quantity' => 1],
@@ -152,20 +153,21 @@ class ProductCatalogSeeder extends Seeder
                 throw new RuntimeException("Preço de venda inválido na linha {$sourceRow}: {$productName}.");
             }
 
-            $purchasePrice = trim($row['purchase_price']);
-
-            if ($purchasePrice !== '' && (! is_numeric($purchasePrice) || (float) $purchasePrice < 0)) {
-                throw new RuntimeException("Preço de compra inválido na linha {$sourceRow}: {$productName}.");
-            }
-
             $productsToImport[] = [
                 'source_row' => $sourceRow,
                 'category' => $categoryName,
                 'name' => $productName,
-                'purchase_price' => $purchasePrice === '' ? null : number_format((float) $purchasePrice, 2, '.', ''),
                 'sale_price' => number_format((float) $salePrice, 2, '.', ''),
             ];
         }
+
+        usort($productsToImport, static function (array $left, array $right): int {
+            $byName = strnatcasecmp(Str::ascii($left['name']), Str::ascii($right['name']));
+
+            return $byName !== 0
+                ? $byName
+                : strnatcasecmp(Str::ascii($left['category']), Str::ascii($right['category']));
+        });
 
         if ($productsToImport === []) {
             throw new RuntimeException('Nenhum produto válido foi encontrado no catálogo.');
@@ -175,7 +177,12 @@ class ProductCatalogSeeder extends Seeder
             $categories = [];
             $products = [];
 
-            foreach (array_unique(array_column($productsToImport, 'category')) as $categoryName) {
+            $categoryNames = array_values(array_unique(array_column($productsToImport, 'category')));
+            usort($categoryNames, static fn (string $left, string $right): int =>
+                strnatcasecmp(Str::ascii($left), Str::ascii($right))
+            );
+
+            foreach ($categoryNames as $categoryName) {
                 $category = Category::withTrashed()
                     ->where('name', $categoryName)
                     ->first();
@@ -189,24 +196,32 @@ class ProductCatalogSeeder extends Seeder
                 $categories[$categoryName] = $category;
             }
 
+            $existingProductsByCategory = [];
+
             foreach ($productsToImport as $row) {
                 $category = $categories[$row['category']];
-                $product = Product::withTrashed()
+                $existingProductsByCategory[$row['category']] ??= Product::withTrashed()
                     ->where('category_id', $category->id)
-                    ->where('name', $row['name'])
-                    ->first();
+                    ->get();
+
+                $productKey = $this->catalogKey($row['category'], $row['name']);
+                $product = $existingProductsByCategory[$row['category']]->first(
+                    fn (Product $candidate): bool =>
+                        $this->catalogKey($row['category'], $candidate->name) === $productKey
+                );
 
                 if (! $product) {
                     $product = new Product([
                         'category_id' => $category->id,
                         'name' => $row['name'],
                     ]);
+                    $existingProductsByCategory[$row['category']]->push($product);
                 }
 
                 $wasTrashed = $product->trashed();
 
                 $product->fill([
-                    'purchase_price' => $row['purchase_price'],
+                    'name' => $row['name'],
                     'sale_price' => $row['sale_price'],
                 ]);
                 $product->save();
@@ -280,13 +295,13 @@ class ProductCatalogSeeder extends Seeder
             );
         }
 
-        $importedComboNames = array_column(
-            array_filter($productsToImport, static fn (array $row): bool => $row['category'] === 'Combo'),
-            'name'
+        $importedComboKeys = array_map(
+            fn (array $row): string => $this->catalogKey('Combo', $row['name']),
+            array_filter($productsToImport, static fn (array $row): bool => $row['category'] === 'Combo')
         );
 
         foreach (self::UNRESOLVED_COMBO_NOTES as $comboName => $note) {
-            if (in_array($comboName, $importedComboNames, true)) {
+            if (in_array($this->catalogKey('Combo', $comboName), $importedComboKeys, true)) {
                 $this->command?->warn("Composição não configurada — {$comboName}. {$note}");
             }
         }
@@ -312,7 +327,6 @@ class ProductCatalogSeeder extends Seeder
                 'source_row',
                 'category',
                 'name',
-                'purchase_price',
                 'sale_price',
                 'import_enabled',
                 'review_note',
@@ -344,6 +358,12 @@ class ProductCatalogSeeder extends Seeder
 
     private function catalogKey(string $category, string $name): string
     {
-        return mb_strtolower(trim($category))."\0".mb_strtolower(trim($name));
+        $normalize = static fn (string $value): string => preg_replace(
+            '/\s+/u',
+            ' ',
+            mb_strtolower(Str::ascii(trim($value)))
+        ) ?? mb_strtolower(Str::ascii(trim($value)));
+
+        return $normalize($category)."\0".$normalize($name);
     }
 }

@@ -32,7 +32,7 @@ class ProductTest extends TestCase
     }
 
 
-    public function test_product_form_fields_follow_name_category_purchase_and_sale_price_order(): void
+    public function test_product_form_fields_follow_name_category_and_sale_price_order(): void
     {
         $visibleFormFields = collect(ProductSchema::fields())
             ->filter(fn ($field) => $field->show_in_form)
@@ -40,7 +40,7 @@ class ProductTest extends TestCase
             ->values()
             ->all();
 
-        $this->assertSame(['name', 'category_id', 'purchase_price', 'sale_price'], $visibleFormFields);
+        $this->assertSame(['name', 'category_id', 'sale_price'], $visibleFormFields);
     }
 
     public function test_can_list_products(): void
@@ -119,12 +119,11 @@ class ProductTest extends TestCase
         $response->assertSessionHasErrors(['name', 'category_id', 'sale_price']);
     }
 
-    public function test_can_create_products_with_purchase_price(): void
+    public function test_can_create_products(): void
     {
         $data = [
             'name' => 'Test Product',
             'category_id' => $this->category->id,
-            'purchase_price' => '9.50',
             'sale_price' => '19.90',
         ];
 
@@ -134,20 +133,6 @@ class ProductTest extends TestCase
         $this->assertDatabaseHas('products', $data);
     }
 
-    public function test_can_create_products_without_purchase_price(): void
-    {
-        $data = [
-            'name' => 'Product without purchase price',
-            'category_id' => $this->category->id,
-            'sale_price' => '19.90',
-        ];
-
-        $response = $this->actingAs($this->user)->post(route('products.store'), $data);
-
-        $response->assertRedirect(route('products.index'));
-        $this->assertDatabaseHas('products', $data + ['purchase_price' => null]);
-    }
-
     public function test_can_update_products(): void
     {
         $item = Product::factory()->create(['category_id' => $this->category->id]);
@@ -155,7 +140,6 @@ class ProductTest extends TestCase
         $updateData = [
             'name' => 'Updated Product',
             'category_id' => $this->category->id,
-            'purchase_price' => '12.50',
             'sale_price' => '29.90',
         ];
 
