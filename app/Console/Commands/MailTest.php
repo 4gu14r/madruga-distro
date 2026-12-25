@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -40,11 +41,12 @@ class MailTest extends Command
         ]);
 
         try {
-            Mail::markdown(
-                'mail.test',
-                [],
-                fn ($message) => $message->to($email)->subject('Teste de e-mail - '.config('app.name'))
-            );
+            $markdown = app(Markdown::class);
+
+            Mail::send([
+                'html' => fn (array $data) => $markdown->render('mail.test', $data),
+                'text' => fn (array $data) => $markdown->renderText('mail.test', $data),
+            ], [], fn ($message) => $message->to($email)->subject('Teste de e-mail - '.config('app.name')));
         } catch (Throwable $e) {
             $this->error('Falha ao enviar: '.$e->getMessage());
             $this->line('Confira usuário, chave SMTP, porta e se o remetente está validado no provedor.');
