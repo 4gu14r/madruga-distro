@@ -1,6 +1,6 @@
 {
     "telegram.title": "Telegram low-stock alerts",
-    "telegram.description": "Connect the responsible person's private Telegram chat to receive low-stock alerts. The bot only responds to /start to guide account linking; all other messages and commands are ignored.",
+    "telegram.description": "Connect the responsible person's private Telegram chat to receive low-stock alerts. Use /start to link the chat and /check to request a manual stock check.",
     "telegram.status.connected": "Connected",
     "telegram.status.disconnected": "Not connected",
     "telegram.status.pending": "Confirmation required",
@@ -15,7 +15,7 @@
     "telegram.action.open_bot": "Open the official Telegram bot",
     "telegram.link.ready": "Your secure connection link is ready.",
     "telegram.link.instructions": "Open the link, press Start in the private bot conversation, return here, refresh the status and confirm the pending connection.",
-    "telegram.security_note": "Only one confirmed private chat receives alerts. The connection is not activated until the administrator confirms it here.",
+    "telegram.security_note": "Only the confirmed private chat receives alerts and can request manual stock checks.",
     "telegram.disconnect.confirm": "Disconnect Telegram alerts? The bot will stop sending messages to the current chat immediately.",
     "telegram.error.not_configured": "Telegram is not configured on the server. Contact the system administrator.",
     "telegram.error.bot_unavailable": "The Telegram bot is unavailable. Check its server configuration and try again.",
