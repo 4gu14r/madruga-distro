@@ -19,6 +19,12 @@ return new class extends Migration
 
     public function down(): void
     {
-        // This cleanup is intentionally irreversible: purchase_price is not part of the product model.
+        if (Schema::hasColumn('products', 'purchase_price')) {
+            return;
+        }
+
+        Schema::table('products', function (Blueprint $table) {
+            $table->decimal('purchase_price', 8, 2)->nullable();
+        });
     }
 };
