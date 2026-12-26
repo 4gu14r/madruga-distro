@@ -63,8 +63,8 @@ interface ProductFormData {
     category_id: string | number;
     sale_price: string;
     components: Array<{ product_id: any; quantity: any }>;
-    pack_product_id: string | number;
-    units_per_pack: string | number;
+    pack_product_id: string;
+    units_per_pack: string;
 }
 
 const form = useForm<ProductFormData>({
@@ -75,8 +75,8 @@ const form = useForm<ProductFormData>({
         product_id: c.component_id,
         quantity: c.quantity,
     })) ?? []) as Array<{ product_id: any; quantity: any }>,
-    pack_product_id: props.item?.pack_product_id ?? '',
-    units_per_pack: props.item?.units_per_pack ?? '',
+    pack_product_id: props.item?.pack_product_id != null ? String(props.item.pack_product_id) : '',
+    units_per_pack: props.item?.units_per_pack != null ? String(props.item.units_per_pack) : '',
 });
 
 // ----- Combo: definido pela categoria do produto -----
