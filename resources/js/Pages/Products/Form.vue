@@ -47,6 +47,8 @@ interface Props {
     comboCategoryIds?: number[];
     // Produtos que podem ser usados como componente (não inclui combos).
     componentOptions?: Array<{ value: number; label: string }>;
+    // Products that can be selected as the package for an individual product.
+    packProductOptions?: Array<{ value: number; label: string }>;
 }
 
 const props = defineProps<Props>();
@@ -61,6 +63,8 @@ interface ProductFormData {
     category_id: string | number;
     sale_price: string;
     components: Array<{ product_id: any; quantity: any }>;
+    pack_product_id: string | number;
+    units_per_pack: string | number;
 }
 
 const form = useForm<ProductFormData>({
@@ -71,6 +75,8 @@ const form = useForm<ProductFormData>({
         product_id: c.component_id,
         quantity: c.quantity,
     })) ?? []) as Array<{ product_id: any; quantity: any }>,
+    pack_product_id: props.item?.pack_product_id ?? '',
+    units_per_pack: props.item?.units_per_pack ?? '',
 });
 
 // ----- Combo: definido pela categoria do produto -----
@@ -113,8 +119,19 @@ watch(() => form.category_id, resolveIsCombo, { immediate: true });
 
 // Ao virar combo, já abre uma linha de componente em branco.
 watch(isCombo, (combo) => {
+    if (combo) {
+        form.pack_product_id = '';
+        form.units_per_pack = '';
+    }
+
     if (combo && form.components.length === 0) {
         addComponent();
+    }
+});
+
+watch(() => form.pack_product_id, (packProductId) => {
+    if (!packProductId) {
+        form.units_per_pack = '';
     }
 });
 
@@ -292,6 +309,51 @@ watch(() => form.errors, (newErrors) => {
                                         class="mt-2"
                                         :message="form.errors[field.name]"
                                     />
+                                </div>
+                            </div>
+
+                            <!-- Optional package-to-unit stock conversion. -->
+                            <div v-if="!isCombo" class="border-t border-gray-200 pt-6 dark:border-gray-700">
+                                <div class="mb-4">
+                                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
+                                        {{ __('product.packaging.title') }}
+                                    </h3>
+                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                        {{ __('product.packaging.hint') }}
+                                    </p>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <InputLabel
+                                            for="pack_product_id"
+                                            :value="__('product.packaging.pack_product')"
+                                        />
+                                        <SelectInput
+                                            id="pack_product_id"
+                                            v-model="form.pack_product_id"
+                                            :options="[{ value: '', label: __('product.packaging.none') }, ...(props.packProductOptions ?? [])]"
+                                            class="mt-1 block w-full"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.pack_product_id" />
+                                    </div>
+
+                                    <div v-if="form.pack_product_id">
+                                        <InputLabel
+                                            for="units_per_pack"
+                                            :value="__('product.packaging.units_per_pack')"
+                                        />
+                                        <TextInput
+                                            id="units_per_pack"
+                                            v-model="form.units_per_pack"
+                                            type="number"
+                                            min="1"
+                                            step="1"
+                                            class="mt-1 block w-full"
+                                            :mask="null"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.units_per_pack" />
+                                    </div>
                                 </div>
                             </div>
 
