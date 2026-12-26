@@ -45,7 +45,7 @@ The webhook only records a pending private chat. It cannot activate or replace t
 - `/help`: lists `/start`, `/check`, and `/help`. It is available in private chats even before the Telegram connection is confirmed.
 - The manual check reuses `LowStockService`, the same canonical query used by the dashboard and stock list. Low stock means an individual stock row with `quantity <= 5`; rows are not aggregated by product.
 - If there are no low-stock rows, the bot replies that the check completed and no products currently have low stock.
-- The `/check` command is ignored in group chats and in private chats other than the currently confirmed destination. It does not expose stock information to unlinked chats.
+- The `/check` command is ignored in group chats. In private chats without a matching confirmed connection, it replies with connection instructions and never exposes inventory data. Unexpected stock-query errors produce a generic retry message.
 - Other messages and unsupported commands remain ignored.
 
 ## Alert behavior

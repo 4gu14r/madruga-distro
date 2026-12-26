@@ -104,7 +104,7 @@ class TelegramBotService
 
             // Only the currently confirmed private chat may request inventory data.
             if (! is_string($connectedChatId) || ! hash_equals($connectedChatId, $chatId)) {
-                return false;
+                return $this->sendPrivateMessage($chatId, __('telegram.bot.check.not_connected'));
             }
 
             $items = app(LowStockService::class)->items();
@@ -125,7 +125,7 @@ class TelegramBotService
                 'exception' => class_basename($exception),
             ]);
 
-            return false;
+            return $this->sendPrivateMessage($chatId, __('telegram.bot.check.error'));
         }
     }
 

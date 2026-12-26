@@ -132,6 +132,18 @@ class TelegramIntegrationTest extends TestCase
             && str_contains($request['text'], 'Nenhum produto está com estoque baixo'));
     }
 
+    public function test_manual_low_stock_check_explains_when_no_telegram_chat_is_confirmed(): void
+    {
+        $this->sendCheckUpdate('/check', '987654321');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Para consultar o estoque')
+            && str_contains($request['text'], 'Confirmar a conexão'));
+
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
     public function test_manual_low_stock_check_does_not_disclose_stock_to_another_chat(): void
     {
         $category = Category::factory()->create();
@@ -153,7 +165,10 @@ class TelegramIntegrationTest extends TestCase
 
         $this->sendCheckUpdate('/check', '123123123');
 
-        Http::assertNothingSent();
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '123123123'
+            && str_contains($request['text'], 'Para consultar o estoque')
+            && ! str_contains($request['text'], 'Produto reservado'));
     }
 
     public function test_admin_can_link_a_private_chat_and_confirm_it_from_the_panel(): void
