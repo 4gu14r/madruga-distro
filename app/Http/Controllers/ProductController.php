@@ -72,6 +72,7 @@ class ProductController extends Controller
             'advancedFields' => ProductSchema::fields(),
             'comboCategoryIds' => Product::comboCategoryIds(),
             'componentOptions' => $this->componentOptions(),
+            'packProductOptions' => $this->packProductOptions(),
             'can' => [
                 'create' => Auth::user()->can('create', Product::class),
                 'edit' => Auth::user()->can('product.action.edit'),
@@ -107,7 +108,7 @@ class ProductController extends Controller
     public function edit($id): Response
     {
         $item = Product::query()
-            ->with(['category', 'components'])
+            ->with(['category', 'components', 'packProduct'])
             ->findOrFail($id);
 
         Gate::authorize('update', $item);
@@ -118,6 +119,7 @@ class ProductController extends Controller
             'advancedFields' => ProductSchema::fields(),
             'comboCategoryIds' => Product::comboCategoryIds(),
             'componentOptions' => $this->componentOptions($item->id),
+            'packProductOptions' => $this->packProductOptions($item),
             'can' => [
                 'create' => Auth::user()->can('create', Product::class),
                 'edit' => Auth::user()->can('update', $item),
@@ -224,4 +226,30 @@ class ProductController extends Controller
             ->map(fn (Product $product) => ['value' => $product->id, 'label' => $product->name])
             ->all();
     }
+    /**
+     * Products that can be selected as the package containing an individual product.
+     * A package cannot be a combo, another individual product, or already be linked
+     * to a different individual product.
+     */
+    private function packProductOptions(?Product $current = null): array
+    {
+        $comboCategoryIds = Product::comboCategoryIds();
+
+        return Product::query()
+            ->whereNotIn('category_id', $comboCategoryIds ?: [0])
+            ->whereNull('pack_product_id')
+            ->where(function ($query) use ($current): void {
+                $query->whereDoesntHave('unitProduct');
+
+                if ($current?->pack_product_id) {
+                    $query->orWhere('id', $current->pack_product_id);
+                }
+            })
+            ->when($current, fn ($query) => $query->where('id', '!=', $current->id))
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (Product $product) => ['value' => $product->id, 'label' => $product->name])
+            ->all();
+    }
+
 }
