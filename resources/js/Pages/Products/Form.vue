@@ -148,6 +148,11 @@ const componentError = (index: number, field: 'product_id' | 'quantity'): string
     return message ? __(message) : '';
 };
 
+const packagingError = (field: 'pack_product_id' | 'units_per_pack'): string => {
+    const message = form.errors[field];
+    return message ? __(message) : '';
+};
+
 const submit = () => {
     // Clonamos os dados atuais para não alterar o que o usuário vê.
     const payload = { ...form.data() };
@@ -335,7 +340,7 @@ watch(() => form.errors, (newErrors) => {
                                             :options="[{ value: '', label: __('product.packaging.none') }, ...(props.packProductOptions ?? [])]"
                                             class="mt-1 block w-full"
                                         />
-                                        <InputError class="mt-2" :message="form.errors.pack_product_id" />
+                                        <InputError class="mt-2" :message="packagingError('pack_product_id')" />
                                     </div>
 
                                     <div v-if="form.pack_product_id">
@@ -352,7 +357,7 @@ watch(() => form.errors, (newErrors) => {
                                             class="mt-1 block w-full"
                                             :mask="null"
                                         />
-                                        <InputError class="mt-2" :message="form.errors.units_per_pack" />
+                                        <InputError class="mt-2" :message="packagingError('units_per_pack')" />
                                     </div>
                                 </div>
                             </div>
