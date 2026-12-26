@@ -30,6 +30,13 @@ class StoreProductRequest extends FormRequest
             'name' => ['required', 'string'],
             'category_id' => ['required', 'exists:categories,id'],
             'sale_price' => ['required', 'numeric', 'decimal:0,2', 'gt:0'],
+            'pack_product_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('products', 'id')->whereNull('deleted_at'),
+                Rule::unique('products', 'pack_product_id')->whereNull('deleted_at')->ignore($this->route('id')),
+            ],
+            'units_per_pack' => ['nullable', 'integer', 'min:1', 'required_with:pack_product_id'],
 
             // Composição: só é exigida (e usada) quando a categoria é Combo.
             'components' => [Rule::requiredIf(fn () => $this->isCombo()), 'nullable', 'array'],
@@ -59,31 +66,79 @@ class StoreProductRequest extends FormRequest
     /**
      * Um combo não pode conter a si mesmo nem outro combo (os componentes representam estoque físico).
      */
-    public function withValidator($validator)
+    public function withValidator($validator): void
     {
-        $validator->after(function ($validator) {
-            if (! $this->isCombo() || $validator->errors()->isNotEmpty()) {
+        $validator->after(function ($validator): void {
+            $ownId = (int) $this->route('id');
+            $packProductId = $this->input('pack_product_id');
+
+            if ($this->isCombo()) {
+                if (filled($packProductId)) {
+                    $validator->errors()->add('pack_product_id', 'product.message.packaging.combo');
+                }
+
+                $comboCategoryIds = Product::comboCategoryIds();
+                $componentIds = collect($this->input('components', []))
+                    ->pluck('product_id')
+                    ->filter()
+                    ->unique()
+                    ->all();
+
+                $products = Product::query()
+                    ->whereIn('id', $componentIds)
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($this->input('components', []) as $index => $component) {
+                    $componentId = (int) ($component['product_id'] ?? 0);
+                    $product = $products->get($componentId);
+
+                    if ($componentId === $ownId || ($product && in_array((int) $product->category_id, $comboCategoryIds, true))) {
+                        $validator->errors()->add(
+                            "components.{$index}.product_id",
+                            'product.message.component.invalid'
+                        );
+                    }
+                }
+            }
+
+            if (blank($packProductId)) {
+                if (filled($this->input('units_per_pack'))) {
+                    $validator->errors()->add('units_per_pack', 'product.message.packaging.pack_required');
+                }
+
                 return;
             }
 
-            $ownId = (int) $this->route('id');
-            $comboCategoryIds = Product::comboCategoryIds();
+            if (
+                $validator->errors()->has('pack_product_id')
+                || $validator->errors()->has('units_per_pack')
+            ) {
+                return;
+            }
 
-            $products = Product::query()
-                ->whereIn('id', collect($this->input('components', []))->pluck('product_id')->all())
-                ->get()
-                ->keyBy('id');
+            $packProduct = Product::query()->find((int) $packProductId);
 
-            foreach ($this->input('components', []) as $index => $component) {
-                $componentId = (int) ($component['product_id'] ?? 0);
-                $product = $products->get($componentId);
+            if (! $packProduct) {
+                return;
+            }
 
-                if ($componentId === $ownId || ($product && in_array((int) $product->category_id, $comboCategoryIds, true))) {
-                    $validator->errors()->add(
-                        "components.{$index}.product_id",
-                        'product.message.component.invalid'
-                    );
-                }
+            $packIsAlreadyAssigned = Product::query()
+                ->where('pack_product_id', $packProduct->id)
+                ->when($ownId > 0, fn ($query) => $query->where('id', '!=', $ownId))
+                ->exists();
+
+            $currentProductIsAlreadyAPack = $ownId > 0
+                && Product::query()->where('pack_product_id', $ownId)->exists();
+
+            $invalidRelationship = $packProduct->id === $ownId
+                || $packProduct->pack_product_id !== null
+                || Product::categoryIsCombo($packProduct->category_id)
+                || $packIsAlreadyAssigned
+                || $currentProductIsAlreadyAPack;
+
+            if ($invalidRelationship) {
+                $validator->errors()->add('pack_product_id', 'product.message.packaging.invalid');
             }
         });
     }
