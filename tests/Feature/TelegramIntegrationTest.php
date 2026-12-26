@@ -481,7 +481,8 @@ class TelegramIntegrationTest extends TestCase
 
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && (string) $request['chat_id'] === '987654321'
-            && str_contains($request['text'], 'Seu Telegram foi identificado'));
+            && str_contains($request['text'], 'Seu Telegram foi identificado')
+            && str_contains($request['text'], '/help'));
     }
 
     public function test_unknown_start_token_receives_a_generic_message_without_exposing_token_details(): void
