@@ -192,6 +192,30 @@ class ProductTest extends TestCase
         $this->assertDatabaseHas('products', $unitData);
     }
 
+    public function test_can_update_a_product_while_preserving_its_packaging_conversion(): void
+    {
+        $package = Product::factory()->create(['category_id' => $this->category->id]);
+        $unit = Product::factory()->create([
+            'category_id' => $this->category->id,
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 12,
+        ]);
+
+        $this->actingAs($this->user)->put(route('products.update', $unit->id), [
+            'name' => 'Updated individual unit',
+            'category_id' => $this->category->id,
+            'sale_price' => '3.00',
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 16,
+        ])->assertRedirect(route('products.index'));
+
+        $this->assertDatabaseHas('products', [
+            'id' => $unit->id,
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 16,
+        ]);
+    }
+
     public function test_a_package_cannot_be_assigned_to_more_than_one_unit_product(): void
     {
         $package = Product::factory()->create(['category_id' => $this->category->id]);
