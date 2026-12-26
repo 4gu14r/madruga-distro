@@ -45,7 +45,7 @@ class TelegramIntegrationTest extends TestCase
         $this->admin->assignRole($adminRole);
     }
 
-    public function test_command_setup_registers_start_check_and_help_in_the_telegram_menu(): void
+    public function test_command_setup_removes_slash_commands_from_the_telegram_menu(): void
     {
         config(['app.url' => 'https://madruga.example']);
 
@@ -54,21 +54,66 @@ class TelegramIntegrationTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/setWebhook')
             && $request['url'] === 'https://madruga.example/api/telegram/webhook');
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), '/setMyCommands')
-            && $request['commands'] === [
-                [
-                    'command' => 'start',
-                    'description' => 'Iniciar o bot e orientar a conexão.',
-                ],
-                [
-                    'command' => 'check',
-                    'description' => 'Verificar manualmente o estoque baixo.',
-                ],
-                [
-                    'command' => 'help',
-                    'description' => 'Listar os comandos disponíveis.',
-                ],
-            ]);
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/deleteMyCommands'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/setMyCommands'));
+    }
+
+    public function test_command_setup_refreshes_the_keyboard_for_the_confirmed_chat(): void
+    {
+        config(['app.url' => 'https://madruga.example']);
+
+        TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'connected_at' => now(),
+        ]);
+
+        $this->artisan('telegram:webhook:set')->assertExitCode(0);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'Use o botão abaixo')
+            && $request['reply_markup']['keyboard'] === [['🔎 Verificar estoque']]
+            && $request['reply_markup']['is_persistent'] === true
+            && $request['reply_markup']['resize_keyboard'] === true);
+    }
+
+    public function test_linked_private_chat_can_request_a_manual_low_stock_check_with_the_button(): void
+    {
+        $category = Category::factory()->create();
+        $product = Product::factory()->create([
+            'name' => 'Cerveja',
+            'category_id' => $category->id,
+        ]);
+
+        Stock::query()->create([
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ]);
+
+        TelegramConnection::query()->create([
+            'connection_key' => TelegramConnection::PRIMARY_CONNECTION,
+            'chat_id' => '987654321',
+            'connected_at' => now(),
+        ]);
+
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 107,
+            'message' => [
+                'chat' => ['id' => 987654321, 'type' => 'private'],
+                'text' => '🔎 Verificar estoque',
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], 'VERIFICAÇÃO MANUAL DE ESTOQUE')
+            && str_contains($request['text'], 'Cerveja')
+            && str_contains($request['text'], '2')
+            && $request['reply_markup']['keyboard'] === [['🔎 Verificar estoque']]
+            && $request['reply_markup']['is_persistent'] === true);
     }
 
     public function test_linked_private_chat_can_request_a_manual_low_stock_check(): void
@@ -113,7 +158,9 @@ class TelegramIntegrationTest extends TestCase
             && str_contains($request['text'], 'VERIFICAÇÃO MANUAL DE ESTOQUE')
             && str_contains($request['text'], 'Refrigerante')
             && str_contains($request['text'], '3')
-            && ! str_contains($request['text'], 'Água mineral'));
+            && ! str_contains($request['text'], 'Água mineral')
+            && $request['reply_markup']['keyboard'] === [['🔎 Verificar estoque']]
+            && $request['reply_markup']['is_persistent'] === true);
     }
 
     public function test_manual_low_stock_check_reports_when_there_are_no_low_stock_items(): void
@@ -200,7 +247,8 @@ class TelegramIntegrationTest extends TestCase
             && (string) $request['chat_id'] === '987654321'
             && str_contains($request['text'], 'Seu Telegram foi identificado')
             && str_contains($request['text'], 'Confirmar conexão')
-            && str_contains($request['text'], '/help'));
+            && $request['reply_markup']['keyboard'] === [['🔎 Verificar estoque']]
+            && $request['reply_markup']['is_persistent'] === true);
 
         $linkToken = TelegramLinkToken::query()
             ->where('token_hash', hash('sha256', $plainToken))
@@ -474,7 +522,8 @@ class TelegramIntegrationTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && (string) $request['chat_id'] === '987654321'
             && str_contains($request['text'], 'Conectar Telegram')
-            && str_contains($request['text'], '/help'));
+            && str_contains($request['text'], 'Verificar estoque')
+            && $request['reply_markup']['keyboard'] === [['🔎 Verificar estoque']]);
 
         $this->assertDatabaseCount('telegram_link_tokens', 0);
         $this->assertDatabaseCount('telegram_connections', 0);
@@ -497,7 +546,7 @@ class TelegramIntegrationTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && (string) $request['chat_id'] === '987654321'
             && str_contains($request['text'], 'Seu Telegram foi identificado')
-            && str_contains($request['text'], '/help'));
+            && $request['reply_markup']['keyboard'] === [['🔎 Verificar estoque']]);
     }
 
     public function test_unknown_start_token_receives_a_generic_message_without_exposing_token_details(): void

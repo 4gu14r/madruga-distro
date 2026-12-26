@@ -44,28 +44,30 @@ class TelegramBotService
         ]) !== null;
     }
 
-    public function registerCommands(): bool
+    public function clearCommands(): bool
     {
         if (! $this->isConfigured()) {
             return false;
         }
 
-        return $this->request('setMyCommands', [
-            'commands' => [
-                [
-                    'command' => 'start',
-                    'description' => __('telegram.bot.commands.start'),
-                ],
-                [
-                    'command' => 'check',
-                    'description' => __('telegram.bot.commands.check'),
-                ],
-                [
-                    'command' => 'help',
-                    'description' => __('telegram.bot.commands.help'),
-                ],
-            ],
-        ]) !== null;
+        return $this->request('deleteMyCommands') !== null;
+    }
+
+    public function sendCheckButtonToConnectedChat(): bool
+    {
+        $connection = TelegramConnection::query()
+            ->where('connection_key', TelegramConnection::PRIMARY_CONNECTION)
+            ->whereNotNull('chat_id')
+            ->whereNotNull('connected_at')
+            ->first();
+
+        $chatId = $connection?->chat_id;
+
+        if (! is_string($chatId) || $chatId === '') {
+            return true;
+        }
+
+        return $this->sendPrivateMessage($chatId, __('telegram.bot.menu.ready'));
     }
 
     public function sendStartWelcomeMessage(string $chatId): bool
@@ -139,6 +141,12 @@ class TelegramBotService
             'chat_id' => $chatId,
             'text' => $message,
             'disable_web_page_preview' => true,
+            'reply_markup' => [
+                'keyboard' => [[__('telegram.bot.buttons.check')]],
+                'is_persistent' => true,
+                'resize_keyboard' => true,
+                'input_field_placeholder' => __('telegram.bot.buttons.placeholder'),
+            ],
         ]) !== null;
     }
 
