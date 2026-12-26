@@ -245,8 +245,8 @@ class TransitionItemBuilder
     }
 
     /**
-     * Abre automaticamente os pacotes (caixinha/pack) necessários para cobrir as unidades avulsas
-     * (lata/long neck) vendidas. Só vale para VENDA.
+     * Abre automaticamente as embalagens configuradas necessárias para cobrir os produtos avulsos
+     * vendidos. Só vale para VENDA.
      *
      * A abertura é gravada como um Ajuste próprio (pacote sai, unidades entram), para que cada
      * operação continue registrada no seu tipo e o estoque seja atualizado pelo mesmo observer.
