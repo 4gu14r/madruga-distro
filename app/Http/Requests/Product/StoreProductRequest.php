@@ -26,7 +26,7 @@ class StoreProductRequest extends FormRequest
 
     public function rules(): array
     {
-        $packProductUnique = Rule::unique('products', 'pack_product_id')->whereNull('deleted_at');
+        $packProductUnique = Rule::unique('products', 'pack_product_id');
 
         if ($this->route('id')) {
             $packProductUnique->ignore($this->route('id'));
@@ -137,13 +137,13 @@ class StoreProductRequest extends FormRequest
                 return;
             }
 
-            $packIsAlreadyAssigned = Product::query()
+            $packIsAlreadyAssigned = Product::withTrashed()
                 ->where('pack_product_id', $packProduct->id)
                 ->when($ownId > 0, fn ($query) => $query->where('id', '!=', $ownId))
                 ->exists();
 
             $currentProductIsAlreadyAPack = $ownId > 0
-                && Product::query()->where('pack_product_id', $ownId)->exists();
+                && Product::withTrashed()->where('pack_product_id', $ownId)->exists();
 
             $invalidRelationship = $packProduct->id === $ownId
                 || $packProduct->pack_product_id !== null
