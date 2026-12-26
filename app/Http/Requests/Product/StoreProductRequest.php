@@ -26,6 +26,12 @@ class StoreProductRequest extends FormRequest
 
     public function rules(): array
     {
+        $packProductUnique = Rule::unique('products', 'pack_product_id')->whereNull('deleted_at');
+
+        if ($this->route('id')) {
+            $packProductUnique->ignore($this->route('id'));
+        }
+
         return [
             'name' => ['required', 'string'],
             'category_id' => ['required', 'exists:categories,id'],
@@ -34,7 +40,7 @@ class StoreProductRequest extends FormRequest
                 'nullable',
                 'integer',
                 Rule::exists('products', 'id')->whereNull('deleted_at'),
-                Rule::unique('products', 'pack_product_id')->whereNull('deleted_at')->ignore($this->route('id')),
+                $packProductUnique,
             ],
             'units_per_pack' => ['nullable', 'integer', 'min:1', 'required_with:pack_product_id'],
 
@@ -53,6 +59,11 @@ class StoreProductRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'pack_product_id.exists' => 'product.message.packaging.invalid',
+            'pack_product_id.unique' => 'product.message.packaging.invalid',
+            'units_per_pack.required_with' => 'product.message.packaging.units_required',
+            'units_per_pack.integer' => 'product.message.packaging.units_required',
+            'units_per_pack.min' => 'product.message.packaging.units_required',
             'components.required' => 'product.message.components.required',
             'components.*.product_id.required' => 'product.message.component.required',
             'components.*.product_id.exists' => 'product.message.component.required',
