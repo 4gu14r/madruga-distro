@@ -2,15 +2,15 @@
 
 /*
 |--------------------------------------------------------------------------
-| Conversão de pacotes (caixinha/pack/caixa) em unidades avulsas (lata/long neck)
+| Regras legadas de conversão de embalagens (compatibilidade com cadastros antigos)
 |--------------------------------------------------------------------------
 |
-| Arquivo de uso interno, sem tela de edição. Quando uma VENDA precisa de mais
-| unidades avulsas do que existem no estoque, o sistema abre o número mínimo de
-| pacotes necessário (registrado como um Ajuste automático: pacote sai, unidades
-| entram) e a venda segue normalmente.
+| Compatibilidade com conversões antigas que ainda não foram configuradas nos
+| próprios produtos. Novas conversões devem ser cadastradas no formulário do
+| produto avulso, escolhendo a embalagem correspondente e as unidades por embalagem.
+| Essas relações cadastradas no produto têm prioridade sobre as regras deste arquivo.
 |
-| Como o sistema descobre o par "pacote -> unidade":
+| Como as conversões antigas descobrem o par "pacote -> unidade":
 |   1. Só entram produtos das categorias listadas em 'categories'.
 |   2. Pacote  = nome contém alguma palavra de 'pack_words'.
 |      Unidade = nome contém alguma palavra de 'unit_words' (e nenhuma de pack_words).
@@ -25,8 +25,8 @@
 | mais de uma unidade possível ou pacote sem quantidade definida ficam sem conversão.
 | Para conferir o resultado contra o cadastro real:  php artisan packs:check
 |
-| ATENÇÃO: se o cache de configuração estiver ativo em produção, rode
-| `php artisan config:clear` (ou `config:cache`) depois de editar este arquivo.
+| Não adicione novas categorias, marcas ou quantidades aqui. Configure novos pares
+| diretamente no cadastro do produto avulso.
 */
 
 return [
