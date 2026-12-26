@@ -108,12 +108,36 @@ class PackConversion
             return $this->report;
         }
 
+        // Product-configured relationships work across every category and do not rely on names.
+        $manualConversions = Product::query()
+            ->with('packProduct:id,name')
+            ->whereNotNull('pack_product_id')
+            ->whereNotNull('units_per_pack')
+            ->get(['id', 'name', 'pack_product_id', 'units_per_pack'])
+            ->filter(fn (Product $unit) => $unit->packProduct !== null && (int) $unit->units_per_pack > 0)
+            ->map(fn (Product $unit) => [
+                'pack_id' => (int) $unit->pack_product_id,
+                'pack' => $unit->packProduct->name,
+                'unit_id' => (int) $unit->id,
+                'unit' => $unit->name,
+                'units' => (int) $unit->units_per_pack,
+            ])
+            ->values()
+            ->all();
+
+        $manualUnitIds = array_column($manualConversions, 'unit_id');
+        $manualPackIds = array_column($manualConversions, 'pack_id');
+
+        // Keep the previous catalog rules as a compatibility fallback for existing installations.
+        // A product configured in the form always takes precedence over the legacy name-based rule.
         $categories = array_map([self::class, 'normalize'], $this->config['categories'] ?? []);
 
         $products = Product::query()
             ->with('category:id,name')
             ->get(['id', 'name', 'category_id'])
-            ->filter(fn (Product $p) => in_array(self::normalize($p->category?->name), $categories, true));
+            ->filter(fn (Product $p) => in_array(self::normalize($p->category?->name), $categories, true))
+            ->reject(fn (Product $p) => in_array((int) $p->id, $manualUnitIds, true)
+                || in_array((int) $p->id, $manualPackIds, true));
 
         $packWords = $this->config['pack_words'] ?? [];
         $unitWords = $this->config['unit_words'] ?? [];
@@ -170,21 +194,23 @@ class PackConversion
             ];
         }
 
-        // Uma unidade ligada a mais de um pacote é ambígua: não converte nenhum dos dois.
+        // Legacy name-based matches must also be unambiguous before they are enabled.
         $byUnit = [];
         foreach ($report['converted'] as $row) {
             $byUnit[$row['unit_id']][] = $row;
         }
 
-        $report['converted'] = [];
+        $legacyConverted = [];
         foreach ($byUnit as $rows) {
             if (count($rows) > 1) {
                 $report['ambiguous'][] = ['pack' => implode(' / ', array_column($rows, 'pack')), 'units' => [$rows[0]['unit']]];
                 continue;
             }
 
-            $report['converted'][] = $rows[0];
+            $legacyConverted[] = $rows[0];
         }
+
+        $report['converted'] = array_merge($manualConversions, $legacyConverted);
 
         return $this->report = $report;
     }
