@@ -58,7 +58,7 @@ class TelegramIntegrationTest extends TestCase
             && $request['commands'] === [
                 [
                     'command' => 'start',
-                    'description' => 'Iniciar a conexão com o Madruga Distro.',
+                    'description' => 'Iniciar o bot e orientar a conexão.',
                 ],
                 [
                     'command' => 'check',
