@@ -141,7 +141,7 @@ class StoreTransitionRequest extends FormRequest
                 $stored = $builder->storedNetStockEffects($transition);
             }
 
-            // Pacotes (caixinha/pack) só contam como estoque de unidades avulsas em VENDAS.
+            // Embalagens configuradas só contam como estoque de produtos avulsos em VENDAS.
             $isSale = strtoupper($type) === TransitionTypeEnum::SALE->value;
             $conversion = app(PackConversion::class);
             $map = $isSale ? $conversion->map() : [];

@@ -149,6 +149,94 @@ class ProductTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $item->id] + $updateData);
     }
 
+
+    public function test_product_form_exposes_available_packaging_products(): void
+    {
+        $package = Product::factory()->create(['category_id' => $this->category->id]);
+        $unit = Product::factory()->create(['category_id' => $this->category->id]);
+
+        Product::query()->whereKey($unit->id)->update([
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 12,
+        ]);
+
+        $anotherPackage = Product::factory()->create(['category_id' => $this->category->id]);
+
+        $this->actingAs($this->user)
+            ->get(route('products.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Products/Form')
+                ->where('packProductOptions', [
+                    ['value' => $anotherPackage->id, 'label' => $anotherPackage->name],
+                ])
+            );
+    }
+
+    public function test_can_create_a_product_with_a_configured_package_conversion(): void
+    {
+        $package = Product::factory()->create(['category_id' => $this->category->id]);
+
+        $unitData = [
+            'name' => 'Individual unit',
+            'category_id' => $this->category->id,
+            'sale_price' => '2.50',
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 12,
+        ];
+
+        $this->actingAs($this->user)
+            ->post(route('products.store'), $unitData)
+            ->assertRedirect(route('products.index'));
+
+        $this->assertDatabaseHas('products', $unitData);
+    }
+
+    public function test_can_update_a_product_while_preserving_its_packaging_conversion(): void
+    {
+        $package = Product::factory()->create(['category_id' => $this->category->id]);
+        $unit = Product::factory()->create([
+            'category_id' => $this->category->id,
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 12,
+        ]);
+
+        $this->actingAs($this->user)->put(route('products.update', $unit->id), [
+            'name' => 'Updated individual unit',
+            'category_id' => $this->category->id,
+            'sale_price' => '3.00',
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 16,
+        ])->assertRedirect(route('products.index'));
+
+        $this->assertDatabaseHas('products', [
+            'id' => $unit->id,
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 16,
+        ]);
+    }
+
+    public function test_a_package_cannot_be_assigned_to_more_than_one_unit_product(): void
+    {
+        $package = Product::factory()->create(['category_id' => $this->category->id]);
+
+        Product::factory()->create([
+            'category_id' => $this->category->id,
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 12,
+        ]);
+
+        $response = $this->actingAs($this->user)->post(route('products.store'), [
+            'name' => 'Second individual unit',
+            'category_id' => $this->category->id,
+            'sale_price' => '2.50',
+            'pack_product_id' => $package->id,
+            'units_per_pack' => 12,
+        ]);
+
+        $response->assertSessionHasErrors('pack_product_id');
+    }
+
     public function test_can_delete_products(): void
     {
         $item = Product::factory()->create(['category_id' => $this->category->id]);

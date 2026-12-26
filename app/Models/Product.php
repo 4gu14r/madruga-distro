@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Product extends Model
@@ -18,16 +19,31 @@ class Product extends Model
     protected $fillable = [
         'name',
         'sale_price',
-        'category_id'
+        'category_id',
+        'pack_product_id',
+        'units_per_pack'
     ];
 
     protected $casts = [
         'sale_price' => 'decimal:2',
+        'units_per_pack' => 'integer',
     ];
 
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /** Product that contains this product's individual units. */
+    public function packProduct(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'pack_product_id');
+    }
+
+    /** Individual product supplied by this package, when configured. */
+    public function unitProduct(): HasOne
+    {
+        return $this->hasOne(self::class, 'pack_product_id');
     }
 
     /**
