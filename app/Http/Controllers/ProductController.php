@@ -239,7 +239,7 @@ class ProductController extends Controller
             ->whereNotIn('category_id', $comboCategoryIds ?: [0])
             ->whereNull('pack_product_id')
             ->where(function ($query) use ($current): void {
-                $query->whereDoesntHave('unitProduct');
+                $query->whereDoesntHave('unitProduct', fn ($unitQuery) => $unitQuery->withTrashed());
 
                 if ($current?->pack_product_id) {
                     $query->orWhere('id', $current->pack_product_id);
