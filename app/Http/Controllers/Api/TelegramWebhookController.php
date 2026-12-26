@@ -37,7 +37,16 @@ class TelegramWebhookController extends Controller
         $text = trim((string) ($message['text'] ?? ''));
         $chatId = (string) data_get($message, 'chat.id', '');
 
-        if (preg_match('/^\/check(?:@[A-Za-z0-9_]+)?$/D', $text)) {
+        $checkButtonTexts = [
+            __('telegram.bot.buttons.check'),
+            __('telegram.bot.buttons.check', [], 'pt_BR'),
+            __('telegram.bot.buttons.check', [], 'en'),
+        ];
+
+        if (
+            in_array($text, $checkButtonTexts, true)
+            || preg_match('/^\/check(?:@[A-Za-z0-9_]+)?$/D', $text)
+        ) {
             if (preg_match('/^[1-9][0-9]{0,19}$/D', $chatId)) {
                 $telegram->sendManualLowStockCheck($chatId);
             }
