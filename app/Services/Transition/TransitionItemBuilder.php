@@ -289,7 +289,7 @@ class TransitionItemBuilder
         $adjustment = Transition::create([
             'type' => TransitionTypeEnum::ADJUSTMENT->value,
             'supplier_id' => null,
-            'notes' => 'Abertura automática de caixinha',
+            'notes' => 'Abertura automática de embalagem',
             'subtotal' => 0,
         ]);
 
@@ -323,7 +323,7 @@ class TransitionItemBuilder
             return;
         }
 
-        $adjustment->update(['notes' => "Abertura automática de caixinha (venda #{$sale->id})"]);
+        $adjustment->update(['notes' => "Abertura automática de embalagem (venda #{$sale->id})"]);
         app(TransitionAuditLogger::class)->recordCreated($adjustment);
     }
 
