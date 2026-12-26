@@ -100,8 +100,11 @@ class StoreProductRequest extends FormRequest
                     ->get()
                     ->keyBy('id');
 
-                foreach ($this->input('components', []) as $index => $component) {
-                    $componentId = (int) ($component['product_id'] ?? 0);
+                $components = $this->input('components', []);
+                $components = is_array($components) ? $components : [];
+
+                foreach ($components as $index => $component) {
+                    $componentId = (int) (is_array($component) ? ($component['product_id'] ?? 0) : 0);
                     $product = $products->get($componentId);
 
                     if ($componentId === $ownId || ($product && in_array((int) $product->category_id, $comboCategoryIds, true))) {
