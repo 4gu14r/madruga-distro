@@ -14,6 +14,8 @@ return [
         ],
         'check' => [
             'empty' => "✅ Check completed!\n\nNo products currently have low stock.",
+            'not_connected' => "🔒 To check inventory, first connect and confirm this Telegram chat in Madruga Distro.\n\nOpen Profile > Telegram low-stock alerts, click “Connect Telegram”, open the generated link, and then confirm the connection in the application.\n\nSend /help to see the available commands.",
+            'error' => "⚠️ The stock check could not be completed right now. Please try again shortly.",
         ],
         'help' => [
             'message' => "🤖 AVAILABLE COMMANDS\n\n/start — Start the bot and get Telegram connection instructions.\n/check — Manually check products with low stock (after connecting).\n/help — Display this command list.",

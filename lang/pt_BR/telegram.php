@@ -14,6 +14,8 @@ return [
         ],
         'check' => [
             'empty' => "✅ Verificação concluída!\n\nNenhum produto está com estoque baixo no momento.",
+            'not_connected' => "🔒 Para consultar o estoque, primeiro conecte e confirme este Telegram no Madruga Distro.\n\nAcesse Perfil > Alertas de estoque baixo pelo Telegram, clique em “Conectar Telegram”, abra o link gerado e depois confirme a conexão no sistema.\n\nEnvie /help para ver os comandos disponíveis.",
+            'error' => "⚠️ Não foi possível consultar o estoque agora. Tente novamente em instantes.",
         ],
         'help' => [
             'message' => "🤖 COMANDOS DISPONÍVEIS\n\n/start — Iniciar o bot e receber orientações para conectar o Telegram.\n/check — Consultar manualmente os produtos com estoque baixo (após a conexão).\n/help — Exibir esta lista de comandos.",
