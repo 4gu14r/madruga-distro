@@ -77,7 +77,7 @@ class PackOpeningOrderTest extends TestCase
         );
 
         // a observação continua apontando para a venda
-        $this->assertSame("Abertura automática de caixinha (venda #{$sale->id})", $adjustment->notes);
+        $this->assertSame("Abertura automática de embalagem (venda #{$sale->id})", $adjustment->notes);
     }
 
     public function test_the_numbers_still_add_up_open_a_box_then_sell_4(): void
@@ -133,7 +133,7 @@ class PackOpeningOrderTest extends TestCase
         $adjustments = Transition::where('type', 'ADJUSTMENT')->orderBy('id')->get();
         $this->assertCount(2, $adjustments);
         foreach ($adjustments as $adjustment) {
-            $this->assertSame("Abertura automática de caixinha (venda #{$sale->id})", $adjustment->notes);
+            $this->assertSame("Abertura automática de embalagem (venda #{$sale->id})", $adjustment->notes);
         }
 
         $this->assertSame(7, $this->stockOf($this->pack));          // 10 - 1 - 2
