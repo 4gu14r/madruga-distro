@@ -139,7 +139,7 @@ class TelegramIntegrationTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && (string) $request['chat_id'] === '987654321'
             && str_contains($request['text'], 'Para consultar o estoque')
-            && str_contains($request['text'], 'Confirmar a conexão'));
+            && str_contains($request['text'], 'confirme a conexão'));
 
         $this->assertDatabaseCount('telegram_connections', 0);
     }
