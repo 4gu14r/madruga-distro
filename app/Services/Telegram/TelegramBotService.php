@@ -60,6 +60,10 @@ class TelegramBotService
                     'command' => 'check',
                     'description' => __('telegram.bot.commands.check'),
                 ],
+                [
+                    'command' => 'help',
+                    'description' => __('telegram.bot.commands.help'),
+                ],
             ],
         ]) !== null;
     }
@@ -72,6 +76,11 @@ class TelegramBotService
     public function sendStartInstructions(string $chatId): bool
     {
         return $this->sendPrivateMessage($chatId, __('telegram.bot.start.instructions'));
+    }
+
+    public function sendHelpMessage(string $chatId): bool
+    {
+        return $this->sendPrivateMessage($chatId, __('telegram.bot.help.message'));
     }
 
     public function sendInvalidStartLinkMessage(string $chatId): bool

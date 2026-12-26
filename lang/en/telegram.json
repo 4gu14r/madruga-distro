@@ -1,6 +1,6 @@
 {
     "telegram.title": "Telegram low-stock alerts",
-    "telegram.description": "Connect the responsible person's private Telegram chat to receive low-stock alerts. Use /start to link the chat and /check to request a manual stock check.",
+    "telegram.description": "Connect the responsible person's private Telegram chat to receive low-stock alerts. Use /start to link the chat, /check to check stock, and /help to list commands.",
     "telegram.status.connected": "Connected",
     "telegram.status.disconnected": "Not connected",
     "telegram.status.pending": "Confirmation required",
@@ -24,7 +24,8 @@
     "telegram.message.connected": "Telegram connected successfully. The initial low-stock snapshot will be sent when there are items to report.",
     "telegram.message.disconnected": "Telegram disconnected. No further alerts will be sent to the previous chat.",
     "telegram.link.expired": "The Telegram link expired or was already used. Create a new link to connect again.",
-    "telegram.bot.start.welcome": "Hello! 👋 You started connecting to Estoque Madruga.\n\nYour Telegram account was identified successfully. To finish connecting:\n1. Return to Madruga Distro.\n2. Open Profile > Telegram low-stock alerts.\n3. Refresh the connection status.\n4. Click “Confirm connection”.\n\nYou will only start receiving alerts after confirming the connection in the application.",
-    "telegram.bot.start.instructions": "Hello! 👋 I am Estoque Madruga, the low-stock notification bot for Distribuidora Madruga.\n\nTo connect your Telegram, sign in to Madruga Distro, open Profile > Telegram low-stock alerts, and click “Connect Telegram”. Then open the generated link here and press Start.",
-    "telegram.bot.start.invalid_link": "This connection link could not be validated. It may have expired, already been used, or be invalid.\n\nReturn to Madruga Distro, open Profile > Telegram low-stock alerts, and create a new link."
+    "telegram.bot.start.welcome": "Hello! 👋 You started connecting to Estoque Madruga.\n\nYour Telegram account was identified successfully. To finish connecting:\n1. Return to Madruga Distro.\n2. Open Profile > Telegram low-stock alerts.\n3. Refresh the connection status.\n4. Click “Confirm connection”.\n\nAfter confirmation, you will start receiving low-stock alerts. Send /help to see the available commands. Once connected, use /check to request a manual stock check.",
+    "telegram.bot.start.instructions": "Hello! 👋 I am Estoque Madruga, the low-stock notification bot for Distribuidora Madruga.\n\nTo connect your Telegram:\n1. Sign in to Madruga Distro.\n2. Open Profile > Telegram low-stock alerts and click “Connect Telegram”.\n3. Open the link generated in this conversation and press Start.\n4. Return to the application, refresh the status, and click “Confirm connection”.\n\nYou will start receiving alerts after confirmation. Send /help to see the available commands.",
+    "telegram.bot.start.invalid_link": "This connection link could not be validated. It may have expired, already been used, or be invalid.\n\nReturn to Madruga Distro, open Profile > Telegram low-stock alerts, and create a new link.",
+    "telegram.bot.help.message": "🤖 AVAILABLE COMMANDS\n\n/start — Start the bot and get Telegram connection instructions.\n/check — Manually check products with low stock (after connecting).\n/help — Display this command list."
 }

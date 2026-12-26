@@ -45,7 +45,7 @@ class TelegramIntegrationTest extends TestCase
         $this->admin->assignRole($adminRole);
     }
 
-    public function test_command_setup_registers_start_and_check_in_the_telegram_menu(): void
+    public function test_command_setup_registers_start_check_and_help_in_the_telegram_menu(): void
     {
         config(['app.url' => 'https://madruga.example']);
 
@@ -63,6 +63,10 @@ class TelegramIntegrationTest extends TestCase
                 [
                     'command' => 'check',
                     'description' => 'Verificar manualmente o estoque baixo.',
+                ],
+                [
+                    'command' => 'help',
+                    'description' => 'Listar os comandos disponíveis.',
                 ],
             ]);
     }
@@ -180,7 +184,8 @@ class TelegramIntegrationTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && (string) $request['chat_id'] === '987654321'
             && str_contains($request['text'], 'Seu Telegram foi identificado')
-            && str_contains($request['text'], 'Confirmar conexão'));
+            && str_contains($request['text'], 'Confirmar conexão')
+            && str_contains($request['text'], '/help'));
 
         $linkToken = TelegramLinkToken::query()
             ->where('token_hash', hash('sha256', $plainToken))
@@ -356,7 +361,7 @@ class TelegramIntegrationTest extends TestCase
             'update_id' => 103,
             'message' => [
                 'chat' => ['id' => 987654321, 'type' => 'private'],
-                'text' => '/help',
+                'text' => '/unsupported',
             ],
         ], [
             'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
@@ -453,7 +458,8 @@ class TelegramIntegrationTest extends TestCase
 
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && (string) $request['chat_id'] === '987654321'
-            && str_contains($request['text'], 'Conectar Telegram'));
+            && str_contains($request['text'], 'Conectar Telegram')
+            && str_contains($request['text'], '/help'));
 
         $this->assertDatabaseCount('telegram_link_tokens', 0);
         $this->assertDatabaseCount('telegram_connections', 0);
@@ -521,6 +527,27 @@ class TelegramIntegrationTest extends TestCase
         $this->actingAs($this->admin)
             ->delete(route('profile.telegram.disconnect'), ['chat_id' => '123123123'])
             ->assertRedirect();
+
+        $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    public function test_help_command_lists_all_commands_without_a_confirmed_connection(): void
+    {
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 106,
+            'message' => [
+                'chat' => ['id' => 987654321, 'type' => 'private'],
+                'text' => '/help@madruga_low_stock_bot',
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'test-webhook-secret',
+        ])->assertOk();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
+            && (string) $request['chat_id'] === '987654321'
+            && str_contains($request['text'], '/start')
+            && str_contains($request['text'], '/check')
+            && str_contains($request['text'], '/help'));
 
         $this->assertDatabaseCount('telegram_connections', 0);
     }

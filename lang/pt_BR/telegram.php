@@ -3,16 +3,20 @@
 return [
     'bot' => [
         'commands' => [
-            'start' => 'Iniciar a conexão com o Madruga Distro.',
+            'start' => 'Iniciar o bot e orientar a conexão.',
             'check' => 'Verificar manualmente o estoque baixo.',
+            'help' => 'Listar os comandos disponíveis.',
         ],
         'start' => [
-            'welcome' => "Olá! 👋 Você iniciou a conexão com o Estoque Madruga.\n\nSeu Telegram foi identificado com sucesso. Para concluir a conexão:\n1. Volte ao Madruga Distro.\n2. Acesse Perfil > Alertas de estoque baixo pelo Telegram.\n3. Atualize o status da conexão.\n4. Clique em “Confirmar conexão”.\n\nVocê só começará a receber alertas depois dessa confirmação no sistema.",
-            'instructions' => "Olá! 👋 Eu sou o Estoque Madruga, o bot de notificações da Distribuidora Madruga.\n\nPara conectar seu Telegram, entre no Madruga Distro, acesse Perfil > Alertas de estoque baixo pelo Telegram e clique em “Conectar Telegram”. Depois, abra o link gerado aqui e pressione Iniciar.",
+            'welcome' => "Olá! 👋 Você iniciou a conexão com o Estoque Madruga.\n\nSeu Telegram foi identificado com sucesso. Para concluir a conexão:\n1. Volte ao Madruga Distro.\n2. Acesse Perfil > Alertas de estoque baixo pelo Telegram.\n3. Atualize o status da conexão.\n4. Clique em “Confirmar conexão”.\n\nDepois da confirmação, você começará a receber os alertas de estoque baixo. Envie /help para consultar os comandos disponíveis. Depois de conectado, use /check para solicitar uma verificação manual do estoque.",
+            'instructions' => "Olá! 👋 Eu sou o Estoque Madruga, o bot de notificações da Distribuidora Madruga.\n\nPara conectar seu Telegram:\n1. Entre no Madruga Distro.\n2. Acesse Perfil > Alertas de estoque baixo pelo Telegram e clique em “Conectar Telegram”.\n3. Abra o link gerado nesta conversa e pressione Iniciar.\n4. Volte ao sistema, atualize o status e clique em “Confirmar conexão”.\n\nVocê começará a receber alertas após a confirmação. Envie /help para consultar os comandos disponíveis.",
             'invalid_link' => "Não foi possível validar este link de conexão. Ele pode ter expirado, já ter sido utilizado ou ser inválido.\n\nVolte ao Madruga Distro, acesse Perfil > Alertas de estoque baixo pelo Telegram e gere um novo link.",
         ],
         'check' => [
             'empty' => "✅ Verificação concluída!\n\nNenhum produto está com estoque baixo no momento.",
+        ],
+        'help' => [
+            'message' => "🤖 COMANDOS DISPONÍVEIS\n\n/start — Iniciar o bot e receber orientações para conectar o Telegram.\n/check — Consultar manualmente os produtos com estoque baixo (após a conexão).\n/help — Exibir esta lista de comandos.",
         ],
     ],
 ];
