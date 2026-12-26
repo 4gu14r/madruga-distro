@@ -129,8 +129,8 @@ watch(isCombo, (combo) => {
     }
 });
 
-watch(() => form.pack_product_id, (packProductId) => {
-    if (!packProductId) {
+watch(() => form.pack_product_id, (packProductId, previousPackProductId) => {
+    if (!packProductId || (previousPackProductId && packProductId !== previousPackProductId)) {
         form.units_per_pack = '';
     }
 });
